@@ -14,35 +14,35 @@ sealed class Station {
   const Station._(this.framing);
 
   /// The Landing: the hole, seen from [lineUpViewpoint].
-  factory Station.landing(Framing framing) = _LandingStation;
+  factory Station.landing(Framing framing) = LandingStation._;
 
   /// [body], from where [backdrop] shows at its offset from the body.
   factory Station.body(
     Body body,
     Framing framing, {
     required Backdrop backdrop,
-  }) = _BodyStation;
+  }) = BodyStation._;
 
   /// The hole, from [holeViewpoint] turned to [sideOf]'s side, so the move
   /// in from [sideOf] goes nearly straight and keeps the hole in front.
   factory Station.hole(Framing framing, {required Station sideOf}) =
-      _HoleStation;
+      HoleStation._;
 
   final Framing framing;
 
   Camera cameraAt(double orbitTime, {double scrollOffset = 0});
 }
 
-class _LandingStation extends Station {
-  _LandingStation(super.framing) : super._();
+final class LandingStation extends Station {
+  LandingStation._(super.framing) : super._();
 
   @override
   Camera cameraAt(double orbitTime, {double scrollOffset = 0}) => framing
       .cameraAt(Vector3.zero(), lineUpViewpoint, scrollOffset: scrollOffset);
 }
 
-class _BodyStation extends Station {
-  _BodyStation(this.body, super.framing, {required this.backdrop})
+final class BodyStation extends Station {
+  BodyStation._(this.body, super.framing, {required this.backdrop})
     : assert(framing.roll == 0, 'A body station does not roll.'),
       super._();
 
@@ -64,8 +64,8 @@ class _BodyStation extends Station {
   }
 }
 
-class _HoleStation extends Station {
-  _HoleStation(super.framing, {required this.sideOf}) : super._();
+final class HoleStation extends Station {
+  HoleStation._(super.framing, {required this.sideOf}) : super._();
 
   final Station sideOf;
 

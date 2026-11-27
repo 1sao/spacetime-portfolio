@@ -9,22 +9,22 @@ import 'package:spacetime_portfolio/app.dart';
 import 'package:spacetime_portfolio/router.dart';
 import 'package:spacetime_portfolio/scene/render/kepler_textures.dart';
 import 'package:spacetime_portfolio/scene/render/scene_assets.dart';
-import 'package:spacetime_portfolio/scene/scene_running.dart';
+import 'package:spacetime_portfolio/viewport/lifecycle_resumed.dart';
 
 import 'blank_scene.dart';
 import 'fake_bodies.dart';
 
 /// A running scene asks for a frame every frame, so the page never settles
-/// unless the scene stands still. With [loadsBlankScene], the scene's
-/// shader reads blank images: baking the real ones on the test's CPU takes
-/// seconds.
+/// unless the scene stands still (the app is not resumed).
+/// With [loadsBlankScene], the scene's shader reads blank images: baking the
+/// real ones on the test's CPU takes seconds.
 Future<void> pumpApp(
   WidgetTester tester, {
   String firstUrl = '/',
   Size? window,
   bool fakeBodies = true,
   bool loadsBlankScene = false,
-  bool isSceneRunning = false,
+  bool isLifecycleResumed = false,
   List<Override> overrides = const [],
 }) async {
   if (window != null) {
@@ -42,7 +42,9 @@ Future<void> pumpApp(
               ? _loadBlankScene
               : (ref) => Completer<SceneAssets>().future,
         ),
-        isSceneRunningProvider.overrideWithBuild((_, _) => isSceneRunning),
+        isLifecycleResumedProvider.overrideWithBuild(
+          (_, _) => isLifecycleResumed,
+        ),
         if (fakeBodies) ...fakeOverrides,
         ...overrides,
       ],

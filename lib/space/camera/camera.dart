@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:vector_math/vector_math_64.dart';
 
+import 'camera_turn.dart';
 import 'direction_and_distance.dart';
 
 /// A camera that looks at a point, its target.
@@ -88,6 +89,27 @@ class Camera {
   final Vector3 forward;
   final Vector3 right;
   final Vector3 up;
+
+  /// This camera moved around its target by [turn]. The target stays at
+  /// the same screen point.
+  Camera turnedAboutTarget(CameraTurn turn) => Camera(
+    target: target,
+    fromTarget: DirectionAndDistance(
+      azimuth: fromTarget.azimuth + turn.azimuth,
+      elevation: fromTarget.elevation + turn.elevation,
+      distance: fromTarget.distance,
+    ),
+    focalLength: focalLength,
+    screenPoint: screenPoint,
+    roll: roll,
+  );
+
+  /// The move [dx], [dy] on the screen, as this camera would see it with no
+  /// [roll].
+  ({double dx, double dy}) unrolled(double dx, double dy) {
+    final (cos, sin) = (math.cos(roll), math.sin(roll));
+    return (dx: dx * cos + dy * sin, dy: dy * cos - dx * sin);
+  }
 
   /// The same formula as `main()` in `shaders/scene.frag`, so the ray goes
   /// where the shader's ray goes.

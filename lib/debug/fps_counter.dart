@@ -6,8 +6,8 @@ import '../scene/frame_loop.dart';
 import '../space/frame_snapshot.dart';
 
 /// Flutter's `PerformanceOverlay` draws nothing on the web, so this counts
-/// frame snapshots. It times them in the scene's actual time, so a pause is
-/// not a slow frame.
+/// frame snapshots. It times them in the seconds that the scene has run,
+/// so a pause is not a slow frame.
 class FpsCounter extends ConsumerStatefulWidget {
   const FpsCounter({super.key});
 
@@ -19,7 +19,7 @@ class _FpsCounterState extends ConsumerState<FpsCounter> {
   static const _secondsPerUpdate = 0.5;
 
   ValueListenable<FrameSnapshot>? _frames;
-  double? _lastFrameTime;
+  double? _lastFrameElapsedSeconds;
   int _framesSinceUpdate = 0;
   double _secondsSinceUpdate = 0;
 
@@ -34,7 +34,7 @@ class _FpsCounterState extends ConsumerState<FpsCounter> {
     ) {
       _frames?.removeListener(_countFrame);
       _frames = frames..addListener(_countFrame);
-      _lastFrameTime = null;
+      _lastFrameElapsedSeconds = null;
     });
   }
 
@@ -45,15 +45,17 @@ class _FpsCounterState extends ConsumerState<FpsCounter> {
   }
 
   void _countFrame() {
-    final time = _frames!.value.actualTime;
-    final lastTime = _lastFrameTime;
-    _lastFrameTime = time;
+    final elapsedSeconds = _frames!.value.elapsedSeconds;
+    final lastElapsedSeconds = _lastFrameElapsedSeconds;
+    _lastFrameElapsedSeconds = elapsedSeconds;
     // A ticker counts from zero each time it starts, so after a pause the
     // frame loop's first frame has the time of the last frame before it.
-    if (lastTime == null || time <= lastTime) return;
+    if (lastElapsedSeconds == null || elapsedSeconds <= lastElapsedSeconds) {
+      return;
+    }
 
     _framesSinceUpdate++;
-    _secondsSinceUpdate += time - lastTime;
+    _secondsSinceUpdate += elapsedSeconds - lastElapsedSeconds;
     if (_secondsSinceUpdate < _secondsPerUpdate) return;
     setState(() => _fps = (_framesSinceUpdate / _secondsSinceUpdate).round());
     _framesSinceUpdate = 0;

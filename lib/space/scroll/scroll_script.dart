@@ -1,6 +1,7 @@
 import 'package:vector_math/vector_math_64.dart';
 
 import '../camera/camera.dart';
+import '../camera/camera_turn.dart';
 import '../clocks.dart';
 import '../easing.dart';
 import '../range.dart';
@@ -77,11 +78,51 @@ class ScrollScript {
     orElse: () => cues.last,
   );
 
-  double scrollTimeAt(double scrollOffset) =>
-      cueAt(scrollOffset).scrollTimeAt(scrollOffset);
+  Shot shotAt(double scrollOffset, {required double spinDrift}) {
+    final cue = cueAt(scrollOffset);
+    return Shot(
+      clocks: Clocks(
+        scrollTime: cue.scrollTimeAt(scrollOffset),
+        extraSpinTime: spinDrift,
+      ),
+      cue: cue,
+      cameraAt: (orbitTime) => cue.cameraAt(scrollOffset, orbitTime),
+    );
+  }
+}
 
-  Camera cameraAt(double scrollOffset, double orbitTime) =>
-      cueAt(scrollOffset).cameraAt(scrollOffset, orbitTime);
+/// What the scene shows at one moment: the clocks, the cue, and the camera.
+class Shot {
+  Shot({required this.clocks, required this.cue, required this._cameraAt});
+
+  final Clocks clocks;
+
+  /// The cue that the shot is in, or is on its way to.
+  final Cue cue;
+
+  final Camera Function(double orbitTime) _cameraAt;
+
+  late final Camera camera = _cameraAt(clocks.orbitTime);
+
+  Camera cameraAt(double orbitTime) =>
+      orbitTime == clocks.orbitTime ? camera : _cameraAt(orbitTime);
+
+  Shot turnedBy(CameraTurn turn) {
+    if (turn == CameraTurn.none) return this;
+    return copyWith(
+      cameraAt: (orbitTime) => cameraAt(orbitTime).turnedAboutTarget(turn),
+    );
+  }
+
+  Shot copyWith({
+    Clocks? clocks,
+    Cue? cue,
+    Camera Function(double orbitTime)? cameraAt,
+  }) => Shot(
+    clocks: clocks ?? this.clocks,
+    cue: cue ?? this.cue,
+    cameraAt: cameraAt ?? _cameraAt,
+  );
 }
 
 /// A part of a [ScrollScript]: a [Hold] or a [Move].

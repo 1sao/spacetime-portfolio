@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../content/content.dart';
 import '../providers.dart';
 import '../scene/framing/reading_screen_geometry.dart';
+import '../scene/page_scroll.dart';
 import '../scene/render/opaque_surface.dart';
 import '../viewport/reading_panel.dart';
 import '../viewport/window_size.dart';
@@ -58,7 +59,6 @@ class ReadingScreen extends HookConsumerWidget {
       duration: const Duration(milliseconds: 350),
       upperBound: _riseHeight,
     );
-    final isMotionReduced = MediaQuery.disableAnimationsOf(context);
 
     // The scroll offsets at which [section]'s top and bottom reach the top
     // of the view, without the lift that a hover gives the reading screen.
@@ -109,19 +109,13 @@ class ReadingScreen extends HookConsumerWidget {
       return null;
     }, [isLanding]);
 
-    void scrollToAbout() {
-      final target = spanOf(SectionId.about).top - _aboutMargin;
-      // Unlike other animations, a scroll does not shorten with reduced motion.
-      if (isMotionReduced) {
-        scroll.jumpTo(target);
-      } else {
-        scroll.animateTo(
-          target,
+    void scrollToAbout() => ref
+        .read(pageScrollControllerProvider)
+        .animateTo(
+          spanOf(SectionId.about).top - _aboutMargin,
           duration: const Duration(milliseconds: 700),
           curve: Curves.easeInOutCubic,
         );
-      }
-    }
 
     final sections = [
       for (final section in ref.watch(sectionsProvider))

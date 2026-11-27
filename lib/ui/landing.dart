@@ -1,11 +1,15 @@
 import 'dart:math' as math;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../scene/framing/landing_station.dart';
+import '../scene/landing_drag_shot_decorator_provider.dart';
 import '../viewport/reading_panel.dart';
 import '../viewport/window_size.dart';
+import 'hooks.dart';
 import 'reading/heading.dart';
 import 'reading_screen.dart';
 import 'spacing.dart';
@@ -48,6 +52,7 @@ class _LandingState extends ConsumerState<Landing> {
       ),
       child: Stack(
         children: [
+          const Positioned.fill(child: _DragArea()),
           Positioned(
             left: isBesidePanel
                 ? ReadingPanel.of(window.width).left + SiteSpacing.readerPad
@@ -88,5 +93,90 @@ class _LandingState extends ConsumerState<Landing> {
           LandingNavigationOrientation.horizontal => _titleSpaceBelowRow,
           LandingNavigationOrientation.vertical => _titleSpaceBelowColumn,
         };
+  }
+}
+
+/// While the page is at its top, reports a press or a drag on it.
+/// Used for interactivity.
+///
+/// On touch devices, only a horizontal drag is detected,
+/// so that scrolling down is still possible.
+class _DragArea extends HookConsumerWidget {
+  const _DragArea();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final drag = ref.watch(landingDragShotDecoratorProvider);
+    final isDragging = useState(false);
+    final isAtTop = useIsScrolledToTop();
+
+    void start() {
+      isDragging.value = true;
+      drag.startDrag();
+    }
+
+    void end() {
+      if (!isDragging.value) return;
+      isDragging.value = false;
+      drag.endDrag();
+    }
+
+    // The page can scroll under a pointer that is down, such as with a
+    // mouse wheel.
+    useEffect(() {
+      if (!isAtTop) end();
+      return null;
+    }, [isAtTop]);
+
+    void update(DragUpdateDetails details) =>
+        drag.dragBy(details.delta.dx, details.delta.dy);
+
+    void handle(DragGestureRecognizer recognizer) {
+      recognizer
+        // From the press, so the drag counts the recognizer's slop.
+        ..dragStartBehavior = DragStartBehavior.down
+        ..onDown = (_) {
+          start();
+        }
+        ..onUpdate = update
+        ..onCancel = end
+        ..onEnd = (_) {
+          end();
+        };
+    }
+
+    return IgnorePointer(
+      ignoring: !isAtTop,
+      child: MouseRegion(
+        cursor: isDragging.value
+            ? SystemMouseCursors.grabbing
+            : SystemMouseCursors.grab,
+        child: RawGestureDetector(
+          behavior: HitTestBehavior.opaque,
+          gestures: {
+            PanGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<PanGestureRecognizer>(
+                  () => PanGestureRecognizer(
+                    supportedDevices: {PointerDeviceKind.mouse},
+                  ),
+                  handle,
+                ),
+            HorizontalDragGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<
+                  HorizontalDragGestureRecognizer
+                >(
+                  () => HorizontalDragGestureRecognizer(
+                    supportedDevices: {
+                      PointerDeviceKind.touch,
+                      PointerDeviceKind.stylus,
+                      PointerDeviceKind.invertedStylus,
+                    },
+                  ),
+                  handle,
+                ),
+          },
+        ),
+      ),
+    );
   }
 }

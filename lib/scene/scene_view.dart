@@ -3,13 +3,13 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../space/frame_snapshot.dart';
+import '../viewport/lifecycle_resumed.dart';
 import 'frame_loop.dart';
 import 'framing/focal_lengths.dart';
 import 'render/opaque_surface.dart';
 import 'render/scene_assets.dart';
 import 'render/scene_shader.dart';
 import 'render/visible_rects.dart';
-import 'scene_running.dart';
 import 'softness.dart';
 
 class SceneView extends ConsumerWidget {
@@ -20,7 +20,7 @@ class SceneView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentFrame = ref.watch(frameSnapshotListenableProvider);
-    final isRunning = ref.watch(isSceneRunningProvider);
+    final isResumed = ref.watch(isLifecycleResumedProvider);
     // Browser zoom changes it, so the sky's lattice follows the zoom.
     final pixelRatio = MediaQuery.devicePixelRatioOf(context);
     final softness = ref.watch(sceneSoftnessProvider);
@@ -42,7 +42,7 @@ class SceneView extends ConsumerWidget {
                 skyFocalLength,
                 softness,
                 // The page can move over a still scene with no new frame.
-                isRunning ? opaqueSurfaces : null,
+                isResumed ? opaqueSurfaces : null,
                 context,
               ),
             ),

@@ -34,22 +34,64 @@ void main() {
       final binding = tester.binding;
 
       await tester.runSceneFor(seconds: 1);
-      expect(currentFrame.value.actualTime, 1);
+      expect(currentFrame.value.elapsedSeconds, 1);
 
       binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       await tester.pump(const Duration(seconds: 5));
-      expect(currentFrame.value.actualTime, 1, reason: 'paused');
+      expect(currentFrame.value.elapsedSeconds, 1, reason: 'paused');
 
       binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.runSceneFor(seconds: 1);
       expect(
-        currentFrame.value.actualTime,
+        currentFrame.value.elapsedSeconds,
         2,
         reason: 'resumed where it stopped',
       );
     } finally {
       container.dispose();
     }
+  });
+
+  testWidgets('in a window without focus, a scroll glides the camera to '
+      'the page, and then the clock stops', (tester) async {
+    await pumpApp(tester, window: const Size(1280, 800));
+    await tester.pump();
+    final container = tester.container();
+    final about = container
+        .read(scrollScriptProvider)
+        .cues
+        .whereType<Hold>()
+        .elementAt(1)
+        .scrollOffsets
+        .start;
+    FrameSnapshot currentFrame() =>
+        container.read(frameSnapshotListenableProvider).value;
+    final atLanding = currentFrame().camera.position;
+
+    container.read(pageScrollControllerProvider).jumpTo(about);
+    // The glide waits until the page has stood still for a moment.
+    for (var frame = 0; frame < 30; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final gliding = currentFrame().camera.position;
+    expect(gliding.distanceTo(atLanding), greaterThan(0), reason: 'moving');
+    final atAbout = container
+        .read(scrollScriptProvider)
+        .shotAt(about, spinDrift: 0)
+        .camera;
+    expect(
+      gliding.distanceTo(atAbout.position),
+      greaterThan(1),
+      reason: 'no jump',
+    );
+
+    await tester.pumpAndSettle();
+    // In a section, the camera sways about its target.
+    expect(
+      currentFrame().camera.target.distanceTo(atAbout.target),
+      nearlyEquals(0),
+    );
+    expect(tester.binding.transientCallbackCount, 0, reason: 'clock stopped');
   });
 
   testWidgets('while the scene stands still, a resize to a phone frames '
@@ -70,8 +112,8 @@ void main() {
   for (final window in [const Size(1280, 800), const Size(390, 844)]) {
     final width = '${window.width.toInt()} px wide';
 
-    testWidgets('with the scene standing still, each section\'s station '
-        'frames its body, or the hole, $width', (tester) async {
+    testWidgets('once the camera arrives, each section\'s station frames '
+        'its body, or the hole, $width', (tester) async {
       await pumpApp(tester, window: window);
       await tester.pump();
       final container = tester.container();
@@ -84,7 +126,8 @@ void main() {
       final sections = container.read(sectionsProvider);
       for (final (index, section) in sections.indexed) {
         scroll.jumpTo(holds[index + 1].scrollOffsets.at(0.5));
-        await tester.pump();
+        // Wait until the camera arrives.
+        await tester.pumpAndSettle();
         final frame = container.read(frameSnapshotListenableProvider).value;
         final reason = section.id.name;
         switch (fakeBodies[section.id]) {

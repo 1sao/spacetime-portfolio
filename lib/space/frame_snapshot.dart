@@ -5,7 +5,7 @@ import 'system/body.dart';
 /// its mutable vectors, so nothing changes them in place.
 class FrameSnapshot {
   FrameSnapshot({
-    required this.actualTime,
+    required this.elapsedSeconds,
     required this.orbitTime,
     required this.spinTime,
     required this.screen,
@@ -15,13 +15,13 @@ class FrameSnapshot {
 
   FrameSnapshot.of(
     List<Body> bodies, {
-    required double actualTime,
+    required double elapsedSeconds,
     required double orbitTime,
     required double spinTime,
     required Screen screen,
     required Camera camera,
   }) : this(
-         actualTime: actualTime,
+         elapsedSeconds: elapsedSeconds,
          orbitTime: orbitTime,
          spinTime: spinTime,
          screen: screen,
@@ -34,7 +34,7 @@ class FrameSnapshot {
 
   /// The seconds that the frame loop has run. It stands still while the
   /// scene does.
-  final double actualTime;
+  final double elapsedSeconds;
 
   /// The visitor sets the two clocks, so they can go back.
   final double orbitTime;

@@ -2,12 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
-import '../space/clocks.dart';
 import '../space/frame_snapshot.dart';
 import 'framing/scene_screen.dart';
 import 'framing/scroll_script_provider.dart';
 import 'page_scroll.dart';
 import 'scene_clock.dart';
+import 'shot_decorators_provider.dart';
 
 /// The provider changes only with the layout, so a painter listens to the
 /// listenable, which the clock and the scroll set.
@@ -16,24 +16,31 @@ final frameSnapshotListenableProvider =
       final clock = ref.watch(sceneClockProvider);
       final scroll = ref.watch(pageScrollControllerProvider);
       final script = ref.watch(scrollScriptProvider);
+      final shotDecorators = ref.watch(shotDecoratorsProvider);
       final screen = ref.watch(sceneScreenProvider);
       final bodiesInPageOrder = ref.watch(bodiesInPageOrderProvider);
 
+      var lastElapsedSeconds = clock.value.elapsedSeconds;
+
       FrameSnapshot currentSnapshot() {
-        final SceneTime(:actualTime, :spinDrift) = clock.value;
-        // Before the page lays out, the script holds at the Landing.
-        final scrollOffset = scroll.hasClients ? scroll.offset : 0.0;
-        final clocks = Clocks(
-          scrollTime: script.scrollTimeAt(scrollOffset),
-          spinDrift: spinDrift,
+        final SceneTime(:elapsedSeconds, :spinDrift) = clock.value;
+        final shot = shotDecorators.fold(
+          script.shotAt(scroll.pageOffset.value, spinDrift: spinDrift),
+          (shot, decorator) => decorator.decorate(
+            shot,
+            script: script,
+            elapsedSeconds: elapsedSeconds,
+            secondsSinceLastFrame: elapsedSeconds - lastElapsedSeconds,
+          ),
         );
+        lastElapsedSeconds = elapsedSeconds;
         return FrameSnapshot.of(
           bodiesInPageOrder,
-          actualTime: actualTime,
-          orbitTime: clocks.orbitTime,
-          spinTime: clocks.spinTime,
+          elapsedSeconds: elapsedSeconds,
+          orbitTime: shot.clocks.orbitTime,
+          spinTime: shot.clocks.spinTime,
           screen: screen,
-          camera: script.cameraAt(scrollOffset, clocks.orbitTime),
+          camera: shot.camera,
         );
       }
 
@@ -42,7 +49,13 @@ final frameSnapshotListenableProvider =
 
       final changes = Listenable.merge([clock, scroll]);
       changes.addListener(showNewFrame);
+      for (final decorator in shotDecorators) {
+        clock.addTickReason(decorator.isTickNeeded);
+      }
       ref.onDispose(() {
+        for (final decorator in shotDecorators) {
+          clock.removeTickReason(decorator.isTickNeeded);
+        }
         changes.removeListener(showNewFrame);
         currentFrame.dispose();
       });

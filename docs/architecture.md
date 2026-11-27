@@ -24,8 +24,8 @@ page has the intro (the owner's name, role and welcome line on the
 Landing), the reading screen, and the peek (the top of the reading screen,
 under the Landing). The scroll moves the camera from the Landing to each
 section's body and the hole, and sets the clocks (see "Scroll"). The
-camera follows the page at once, with no glide. Drag, titles and URL
-fragments do not yet move the scene.
+camera glides after the page, and a drag on the Landing moves time.
+Titles and URL fragments do not yet move the scene.
 
 ## Rendering
 
@@ -82,15 +82,17 @@ fragments do not yet move the scene.
 lib/
   content/     the sections' ids, titles and descriptors, and the credits:
                data only
-  space/       pure Dart: the two clocks, the per-frame snapshot
+  space/       plain Dart: the two clocks, the per-frame snapshot
     system/    the system: orbits, bodies and their looks
     camera/    the camera, projection and pick, and the vector math
                of aiming and turning it
     station/   the places where the camera holds, and their framing
-    scroll/    the script of holds and moves over the scroll, and the
-               routes between the stations
-  scene/       the frame loop, the scene's widget and its softness, the
-               page's scroll controller, and whether the scene runs
+    scroll/    the script of holds and moves over the scroll, the
+               routes between the stations, and the shot decorators
+               that change the script's shot each frame
+  scene/       the frame loop and its clock, the scene's widget and its
+               softness, the page's scroll controller, and the shot
+               decorators' providers
     framing/   the providers that build the scroll script from the
                screen's size and the page's measurements, one file
                each, with the framings they use
@@ -104,8 +106,8 @@ lib/
                entries, paragraphs, wells, links
   viewport/    the window's width and its width class, its height with
                the address bar shown and hidden, measured in the
-               browser, where the reading panel lies, and the
-               reduced-motion setting
+               browser, where the reading panel lies, the
+               reduced-motion setting, and whether the app is resumed
   debug/       debug tools, kept apart from the rest
   router.dart  the routes
   providers.dart
@@ -120,9 +122,9 @@ LICENSES/      the license texts of works by other authors, one file each,
 bench/, tool/  the performance tour and its driver
 ```
 
-`space/` and `content/` are plain Dart: they import neither Flutter nor
-Riverpod. So their tests need no widgets, and a script run with `dart run`
-can use them.
+`space/` and `content/` are plain Dart: they import no Riverpod. Of
+Flutter, `space/` imports only `foundation`, for its listenables, and
+`content/` imports none. So their tests need no widgets.
 
 ## Rules
 
@@ -209,9 +211,11 @@ can use them.
   repaint from. It reads the scroll offset directly at each tick and at
   each scroll.
 - **The scene stands still** while the app is not resumed: on the web,
-  while the window has no focus or the tab is hidden. The ticker stops,
-  but a scroll still moves the camera and the clocks, because a window
-  without focus can still be scrolled.
+  while the window has no focus or the tab is hidden. The clock stops.
+  The clock ticks while one or more of its tick reasons are true. Each
+  shot decorator gives one, made from its state and its inputs, which are
+  listenables too. So a scroll in a window without focus, or a drag,
+  starts the clock again while a decorator needs ticks.
 - **The reading screen measures itself** after it builds and whenever
   the page height changes, and gives the scene its sections' scroll
   offsets and the page's largest scroll offset, as with the address bar
@@ -245,6 +249,26 @@ shows the system as it was.
 - **Time.** While a station holds, the orbit time runs on slowly with the
   scroll; during a move, it runs on by a fixed amount. Spin time also
   runs with the seconds, so a visitor who waits sees the bodies turn.
+- **Shots.** The script gives a shot for each scroll offset: the clocks,
+  the cue and the camera. Each frame, the frame loop passes the shot at
+  the page's offset through a list of shot decorators, in order. Each
+  decorator keeps its state across layout changes, and gets the
+  functions that read its inputs, such as the page's offset or the
+  reduced-motion setting, when it is made.
+- **Glide.** The first decorator keeps its own offset on the script,
+  which drifts after the page while it scrolls and settles on it when it
+  stops. So a fast scroll does not swing the camera through each station
+  on the way. A scroll animation of the site's own, such as after a
+  click on the peek, says where it ends, and the glide goes there at
+  once.
+- **Drag.** While the page is at its top, a press or a drag on the
+  Landing's sky runs the clocks on and turns the camera about the hole;
+  on release, both run back.
+- **Wobble.** Away from the Landing, the camera sways slowly about its
+  target.
+- **Cursor follow.** On the Landing, the camera turns a little toward the
+  mouse cursor. The page reports the cursor's position; a touch does not
+  move it.
 
 ## Routing
 
@@ -272,7 +296,8 @@ almost none of the site's words.
 ## Accessibility, motion and quality
 
 - **Reduced motion** (`MediaQuery.disableAnimations`): no arrival, no
-  drift, and cuts instead of camera moves.
+  drift and no sway, and the camera follows the page at once instead of
+  gliding.
 - **All the site's text is on the reading screen,** as text with real
   headings, so screen readers and the keyboard reach all of it without the
   scene. Body titles are real, focusable links. The scene is decorative.

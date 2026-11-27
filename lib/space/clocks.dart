@@ -1,21 +1,38 @@
 /// The scene's two clocks, orbit time and spin time, from the terms that
 /// add up to them.
 class Clocks {
-  const Clocks({this.scrollTime = 0, this.spinDrift = 0});
+  const Clocks({
+    this.scrollTime = 0,
+    this.extraOrbitTime = 0,
+    this.extraSpinTime = 0,
+  });
 
   final double scrollTime;
 
-  /// Time added to the spin, but not to the orbit.
-  /// Spins the body while keeping it in the same place.
-  final double spinDrift;
+  /// Orbit time on top of [scrollTime]. It adds no spin.
+  final double extraOrbitTime;
 
-  double get orbitTime => scrollTime;
+  /// Spin time on top of what [scrollTime] adds.
+  /// It spins the bodies, but does not move them.
+  final double extraSpinTime;
 
-  double get spinTime => _spinPerOrbitTime * scrollTime + spinDrift;
+  double get orbitTime => scrollTime + extraOrbitTime;
+
+  double get spinTime => _spinPerScrollTime * scrollTime + extraSpinTime;
+
+  Clocks copyWith({
+    double? scrollTime,
+    double? extraOrbitTime,
+    double? extraSpinTime,
+  }) => Clocks(
+    scrollTime: scrollTime ?? this.scrollTime,
+    extraOrbitTime: extraOrbitTime ?? this.extraOrbitTime,
+    extraSpinTime: extraSpinTime ?? this.extraSpinTime,
+  );
 }
 
 /// Bodies turn faster than they orbit, so a short scroll shows them turn.
-const _spinPerOrbitTime = 2.0;
+const _spinPerScrollTime = 2.0;
 
 /// Time added to the spin, but not to the orbit.
 /// Spins the body while keeping it in the same place.

@@ -3,15 +3,21 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:spacetime_portfolio/scene/cursor_position.dart';
+import 'package:spacetime_portfolio/scene/frame_loop.dart';
 import 'package:spacetime_portfolio/scene/framing/landing_station.dart';
 import 'package:spacetime_portfolio/scene/framing/scene_screen.dart';
+import 'package:spacetime_portfolio/scene/landing_drag_shot_decorator_provider.dart';
+import 'package:spacetime_portfolio/scene/page_scroll.dart';
 import 'package:spacetime_portfolio/scene/render/opaque_surface.dart';
 import 'package:spacetime_portfolio/scene/render/scene_assets.dart';
 import 'package:spacetime_portfolio/scene/render/visible_rects.dart';
 import 'package:spacetime_portfolio/scene/scene_view.dart';
+import 'package:spacetime_portfolio/space/scroll/landing_drag_shot_decorator.dart';
 import 'package:spacetime_portfolio/space/system/system.dart';
 import 'package:spacetime_portfolio/ui/reading_screen.dart';
 import 'package:spacetime_portfolio/viewport/window_size.dart';
+import 'package:vector_math/vector_math_64.dart' show Vector2;
 
 import '../pump_app.dart';
 import '../site_fonts.dart';
@@ -94,13 +100,13 @@ void main() {
     Future<void> pumpAndScroll(
       WidgetTester tester,
       Size window, {
-      required bool isSceneRunning,
+      required bool isLifecycleResumed,
     }) async {
       await pumpApp(
         tester,
         window: window,
         loadsBlankScene: true,
-        isSceneRunning: isSceneRunning,
+        isLifecycleResumed: isLifecycleResumed,
       );
       // The scene's shader loads outside the test's fake time.
       await tester.runAsync(
@@ -122,7 +128,7 @@ void main() {
     for (final MapEntry(key: name, value: window) in windows.entries) {
       testWidgets('with $name, the running scene is drawn only outside the '
           "opaque surfaces' inner rectangles", (tester) async {
-        await pumpAndScroll(tester, window, isSceneRunning: true);
+        await pumpAndScroll(tester, window, isLifecycleResumed: true);
         final hiddenRects = [
           for (final surface in tester.widgetList<OpaqueSurface>(
             find.byType(OpaqueSurface),
@@ -149,7 +155,11 @@ void main() {
     }
 
     testWidgets('the scene that stands still is drawn in full', (tester) async {
-      await pumpAndScroll(tester, windows['a panel']!, isSceneRunning: false);
+      await pumpAndScroll(
+        tester,
+        windows['a panel']!,
+        isLifecycleResumed: false,
+      );
       final scene = tester.getRect(find.byType(SceneView));
       expect(scenePainting(), paints..rect(rect: scene));
       expect(scenePainting(), paintsExactlyCountTimes(#drawRect, 1));
@@ -173,18 +183,49 @@ void main() {
     testWidgets('a tap on it scrolls until About is 40 px below the '
         "window's top, while the Landing shows", (tester) async {
       await pumpPage(tester);
+
       await tester.tapAt(tester.getCenter(find.text('About')));
       await tester.pumpAndSettle();
+
       expect(tester.getTopLeft(find.text('About')).dy, moreOrLessEquals(40));
+    });
+
+    testWidgets('while a tap on it scrolls to About, the scene knows where '
+        'the scroll ends', (tester) async {
+      await pumpPage(tester);
+
+      await tester.tapAt(tester.getCenter(find.text('About')));
+      await tester.pump(const Duration(milliseconds: 100));
+      final destination = tester
+          .container()
+          .read(pageScrollControllerProvider)
+          .pendingDestination
+          .value;
+
+      expect(destination, isNotNull);
+
+      await tester.pumpAndSettle();
+
+      expect(position(tester).pixels, destination);
+      expect(
+        tester
+            .container()
+            .read(pageScrollControllerProvider)
+            .pendingDestination
+            .value,
+        isNull,
+      );
     });
 
     testWidgets('a tap on the sky beside the panel does nothing', (
       tester,
     ) async {
       await pumpPage(tester);
+
       final heading = tester.getCenter(find.text('About'));
       await tester.tapAt(Offset(1200, heading.dy));
       await tester.pumpAndSettle();
+
       expect(position(tester).pixels, 0);
     });
 
@@ -192,15 +233,18 @@ void main() {
       tester,
     ) async {
       await pumpPage(tester);
+
       await scrollTo(tester, 10);
       await tester.tapAt(tester.getCenter(find.text('About')));
       await tester.pumpAndSettle();
+
       expect(position(tester).pixels, 10);
     });
 
     testWidgets('a drag selects no text while the Landing shows, and '
         'selects text once the page has scrolled', (tester) async {
       await pumpPage(tester);
+
       for (final (offset, isSelected) in [(0.0, false), (10.0, true)]) {
         await scrollTo(tester, offset);
         final heading = tester.getRect(find.text('About'));
@@ -219,6 +263,197 @@ void main() {
           reason: 'at $offset px',
         );
       }
+    });
+  });
+
+  group('a drag on the Landing', () {
+    Future<double> orbitTimeAfterDrag(
+      WidgetTester tester, {
+      required Offset Function() from,
+      PointerDeviceKind kind = PointerDeviceKind.mouse,
+      bool isLifecycleResumed = true,
+    }) async {
+      await pumpApp(
+        tester,
+        window: const Size(1280, 800),
+        isLifecycleResumed: isLifecycleResumed,
+      );
+      await tester.pump();
+
+      final drag = await tester.startGesture(from(), kind: kind);
+      for (var step = 0; step < 10; step++) {
+        await drag.moveBy(const Offset(20, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      final orbitTime = tester
+          .container()
+          .read(frameSnapshotListenableProvider)
+          .value
+          .orbitTime;
+      await drag.up();
+      return orbitTime;
+    }
+
+    testWidgets('on the sky moves time', (tester) async {
+      expect(
+        await orbitTimeAfterDrag(tester, from: () => const Offset(1000, 100)),
+        greaterThan(0),
+      );
+    });
+
+    testWidgets('moves time while the app is not resumed', (tester) async {
+      expect(
+        await orbitTimeAfterDrag(
+          tester,
+          from: () => const Offset(1000, 100),
+          isLifecycleResumed: false,
+        ),
+        greaterThan(0),
+      );
+    });
+
+    testWidgets('sideways by touch moves time', (tester) async {
+      expect(
+        await orbitTimeAfterDrag(
+          tester,
+          from: () => const Offset(1000, 100),
+          kind: PointerDeviceKind.touch,
+        ),
+        greaterThan(0),
+      );
+    });
+
+    testWidgets('a vertical touch swipe scrolls the page', (tester) async {
+      await pumpApp(tester, window: const Size(1280, 800));
+      await tester.pump();
+
+      await tester.dragFrom(
+        const Offset(1000, 300),
+        const Offset(0, -200),
+        kind: PointerDeviceKind.touch,
+      );
+      await tester.pump();
+
+      expect(
+        tester
+            .state<ScrollableState>(find.byType(Scrollable).first)
+            .position
+            .pixels,
+        greaterThan(0),
+      );
+    });
+
+    LandingDragShotDecorator dragOf(WidgetTester tester) =>
+        tester.container().read(landingDragShotDecoratorProvider);
+
+    testWidgets('a press with no move ends on release', (tester) async {
+      await pumpApp(
+        tester,
+        window: const Size(1280, 800),
+        isLifecycleResumed: true,
+      );
+      await tester.pump();
+
+      final press = await tester.startGesture(
+        const Offset(1000, 100),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump(const Duration(milliseconds: 16));
+
+      expect(dragOf(tester).isTickNeeded.value, isTrue);
+
+      await press.up();
+      for (var step = 0; step < 90; step++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+
+      expect(dragOf(tester).isTickNeeded.value, isFalse);
+    });
+
+    testWidgets('after the page scrolls, does not move time', (tester) async {
+      await pumpApp(
+        tester,
+        window: const Size(1280, 800),
+        isLifecycleResumed: true,
+      );
+      tester.container().read(pageScrollControllerProvider).jumpTo(100);
+      await tester.pump();
+      final drag = await tester.startGesture(
+        const Offset(1000, 100),
+        kind: PointerDeviceKind.mouse,
+      );
+      await drag.moveBy(const Offset(40, 0));
+
+      expect(dragOf(tester).isTickNeeded.value, isFalse);
+
+      await drag.up();
+    });
+
+    testWidgets('ends when the page scrolls under it', (tester) async {
+      await pumpApp(
+        tester,
+        window: const Size(1280, 800),
+        isLifecycleResumed: true,
+      );
+      await tester.pump();
+
+      final drag = await tester.startGesture(
+        const Offset(1000, 100),
+        kind: PointerDeviceKind.mouse,
+      );
+      await drag.moveBy(const Offset(40, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+      tester.container().read(pageScrollControllerProvider).jumpTo(200);
+      for (var step = 0; step < 90; step++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+
+      expect(dragOf(tester).isTickNeeded.value, isFalse);
+
+      await drag.up();
+    });
+
+    testWidgets('on the intro does not move time', (tester) async {
+      expect(
+        await orbitTimeAfterDrag(
+          tester,
+          from: () => tester.getCenter(find.text('[Name]')),
+        ),
+        0,
+      );
+    });
+  });
+
+  group('the cursor', () {
+    Vector2? cursorOf(WidgetTester tester) =>
+        tester.container().read(cursorPositionProvider).value;
+
+    testWidgets('a mouse sets its position on the window, as a fraction of '
+        'its size, and clears it when it leaves', (tester) async {
+      await pumpApp(tester, window: const Size(1280, 800));
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: const Offset(640, 200));
+      await mouse.moveTo(const Offset(960, 600));
+      await tester.pump();
+
+      expect(cursorOf(tester), Vector2(0.75, 0.75));
+
+      await mouse.removePointer();
+      await tester.pump();
+
+      expect(cursorOf(tester), isNull);
+    });
+
+    testWidgets('a touch does not set it', (tester) async {
+      await pumpApp(tester, window: const Size(1280, 800));
+      await tester.dragFrom(
+        const Offset(960, 600),
+        const Offset(-40, 0),
+        kind: PointerDeviceKind.touch,
+      );
+      await tester.pump();
+
+      expect(cursorOf(tester), isNull);
     });
   });
 }

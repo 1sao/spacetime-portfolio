@@ -14,8 +14,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spacetime_portfolio/app.dart';
 import 'package:spacetime_portfolio/scene/page_scroll.dart';
 import 'package:spacetime_portfolio/scene/render/scene_assets.dart';
-import 'package:spacetime_portfolio/scene/scene_running.dart';
 import 'package:spacetime_portfolio/scene/softness.dart';
+import 'package:spacetime_portfolio/viewport/lifecycle_resumed.dart';
 import 'package:web/web.dart' as web;
 
 import 'src/frame_recorder.dart';
@@ -131,8 +131,8 @@ class _Tour {
       // this read waits for the frame before this one.
       if (_isGpuWaitOn) _readPixel();
     });
-    _container.listen(isSceneRunningProvider, (_, isRunning) {
-      if (!isRunning) _problems.add('The scene stopped during the tour.');
+    _container.listen(isLifecycleResumedProvider, (_, isResumed) {
+      if (!isResumed) _problems.add('The scene stopped during the tour.');
     }, fireImmediately: true);
 
     await _container.read(sceneAssetsProvider.future);

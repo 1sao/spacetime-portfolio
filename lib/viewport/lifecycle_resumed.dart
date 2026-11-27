@@ -2,13 +2,14 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-final isSceneRunningProvider = NotifierProvider<SceneRunning, bool>(
-  SceneRunning.new,
-);
+final isLifecycleResumedProvider =
+    NotifierProvider<LifecycleResumedNotifier, bool>(
+      LifecycleResumedNotifier.new,
+    );
 
-/// The scene stands still while the app is not resumed: on the web, while
-/// the window has no focus or the tab is hidden.
-class SceneRunning extends Notifier<bool> {
+/// Whether the app is resumed. On the web, it is while the window has
+/// focus and this tab is displayed on screen.
+class LifecycleResumedNotifier extends Notifier<bool> {
   @override
   bool build() {
     final lifecycle = AppLifecycleListener(

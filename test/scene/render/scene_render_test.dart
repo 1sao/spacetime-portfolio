@@ -157,7 +157,7 @@ void main() {
 const _screen = Screen(width: 400, height: 250);
 
 FrameSnapshot _frame(Camera camera, List<Sphere> bodies) => FrameSnapshot(
-  actualTime: 0,
+  elapsedSeconds: 0,
   orbitTime: 0,
   spinTime: 0,
   screen: _screen,

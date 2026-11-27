@@ -67,11 +67,11 @@ void main() {
   ) sync* {
     const step = 0.25;
     for (var offset = 0.0; offset <= maxScroll; offset += step) {
-      final time = script.scrollTimeAt(offset);
+      final shot = script.shotAt(offset, spinDrift: 0);
       yield (
         reason: 'at $offset',
-        time: time,
-        camera: script.cameraAt(offset, time),
+        time: shot.clocks.scrollTime,
+        camera: shot.camera,
       );
     }
   }
@@ -173,8 +173,10 @@ void main() {
       final end = script.cues.last.scrollOffsets.end;
       expect(script.cueAt(-200), same(script.cues.first));
       expect(script.cueAt(end + 300), same(script.cues.last));
-      expect(script.scrollTimeAt(-200), script.scrollTimeAt(0));
-      expect(script.scrollTimeAt(end + 300), script.scrollTimeAt(end));
+      double scrollTimeAt(double offset) =>
+          script.shotAt(offset, spinDrift: 0).clocks.scrollTime;
+      expect(scrollTimeAt(-200), scrollTimeAt(0));
+      expect(scrollTimeAt(end + 300), scrollTimeAt(end));
     });
   }
 

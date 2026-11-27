@@ -1,9 +1,12 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vector_math/vector_math_64.dart' show Vector2;
 
 import '../debug/fps_counter.dart';
+import '../scene/cursor_position.dart';
 import '../scene/page_scroll.dart';
 import '../scene/render/opaque_surface.dart';
 import '../scene/scene_view.dart';
@@ -22,42 +25,69 @@ class SitePage extends HookConsumerWidget {
     final opaqueSurfaces = useMemoized(OpaqueSurfaceRegistry.new);
     final pageHeight = useValueNotifier<double?>(null);
     return Scaffold(
-      body: Stack(
-        children: [
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: window.largeHeight,
-            child: SceneView(opaqueSurfaces: opaqueSurfaces),
-          ),
-          NotificationListener<ScrollMetricsNotification>(
-            onNotification: (notification) {
-              if (notification.depth > 0) return false;
-              final metrics = notification.metrics;
-              pageHeight.value =
-                  metrics.maxScrollExtent + metrics.viewportDimension;
-              return false;
-            },
-            child: SingleChildScrollView(
-              controller: ref.watch(pageScrollControllerProvider),
-              child: Column(
-                children: [
-                  const Landing(),
-                  ReadingScreen(
-                    opaqueSurfaces: opaqueSurfaces,
-                    pageHeight: pageHeight,
-                  ),
-                ],
+      body: _CursorArea(
+        child: Stack(
+          children: [
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: window.largeHeight,
+              child: SceneView(opaqueSurfaces: opaqueSurfaces),
+            ),
+            NotificationListener<ScrollMetricsNotification>(
+              onNotification: (notification) {
+                if (notification.depth > 0) return false;
+                final metrics = notification.metrics;
+                pageHeight.value =
+                    metrics.maxScrollExtent + metrics.viewportDimension;
+                return false;
+              },
+              child: SingleChildScrollView(
+                controller: ref.watch(pageScrollControllerProvider),
+                child: Column(
+                  children: [
+                    const Landing(),
+                    ReadingScreen(
+                      opaqueSurfaces: opaqueSurfaces,
+                      pageHeight: pageHeight,
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          if (kDebugMode)
-            const SafeArea(
-              child: Align(alignment: Alignment.topLeft, child: FpsCounter()),
-            ),
-        ],
+            if (kDebugMode)
+              const SafeArea(
+                child: Align(alignment: Alignment.topLeft, child: FpsCounter()),
+              ),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+/// Reports the mouse cursor's position to the scene.
+class _CursorArea extends ConsumerWidget {
+  const _CursorArea({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cursor = ref.watch(cursorPositionProvider);
+    return MouseRegion(
+      opaque: false,
+      onHover: (event) {
+        if (event.kind != PointerDeviceKind.mouse) return;
+        final size = MediaQuery.sizeOf(context);
+        cursor.value = Vector2(
+          event.position.dx / size.width,
+          event.position.dy / size.height,
+        );
+      },
+      onExit: (_) => cursor.value = null,
+      child: child,
     );
   }
 }
