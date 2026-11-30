@@ -4,7 +4,6 @@ import 'package:vector_math/vector_math_64.dart';
 import '../camera/camera.dart';
 import '../camera/camera_turn.dart';
 import '../easing.dart';
-import '../station/station.dart';
 import 'eased_cue_fraction.dart';
 import 'scroll_script.dart';
 import 'shot_decorator.dart';
@@ -64,10 +63,7 @@ class FollowCursorShotDecorator implements ShotDecorator {
 }
 
 /// The intensity of the cursor follow, depending on where the page is.
-double followCursorFractionOf(Cue cue) => switch (cue) {
-  Hold(station: LandingStation()) => 1,
-  Hold() || Move() => 0,
-};
+double followCursorFractionOf(Cue cue) => cue.isLandingHold ? 1 : 0;
 
 extension on Camera {
   /// On a camera turned on its side, the cursor's x tilts it up or down.

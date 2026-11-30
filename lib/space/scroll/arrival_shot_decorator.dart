@@ -1,0 +1,67 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+
+import '../combined_value.dart';
+import '../easing.dart';
+import 'arrival.dart';
+import 'scroll_script.dart';
+import 'shot_decorator.dart';
+
+/// Plays an [Arrival] once, when the scene is ready. It starts only on the
+/// Landing.
+class ArrivalShotDecorator implements ShotDecorator {
+  ArrivalShotDecorator(
+    this.arrival, {
+    required this.isSceneReady,
+    required this.isMotionReduced,
+  });
+
+  final Arrival arrival;
+  final ValueListenable<bool> isSceneReady;
+  final ValueListenable<bool> isMotionReduced;
+
+  /// From 0 to 1. At 1, the arrival is over or skipped.
+  final _progress = ValueNotifier(0.0);
+
+  var _hasStarted = false;
+
+  bool get _isOver => _progress.value == 1;
+
+  @override
+  late final CombinedValue<bool> isTickNeeded = combine2(
+    isSceneReady,
+    _progress,
+    (isSceneReady, progress) => isSceneReady && progress < 1,
+  );
+
+  @override
+  void dispose() {
+    isTickNeeded.dispose();
+    _progress.dispose();
+  }
+
+  @override
+  Shot decorate(
+    Shot shot, {
+    required ScrollScript script,
+    required double elapsedSeconds,
+    required double secondsSinceLastFrame,
+  }) {
+    if (_isSkippedAt(shot.cue)) _progress.value = 1;
+    if (isSceneReady.value) {
+      _hasStarted = true;
+      _advance(secondsSinceLastFrame);
+    }
+    if (_isOver) return shot;
+    return arrival.shotAt(shot, remaining: 1 - easeOutCubic(_progress.value));
+  }
+
+  bool _isSkippedAt(Cue cue) =>
+      isMotionReduced.value || (!_hasStarted && !cue.isLandingHold);
+
+  void _advance(double seconds) {
+    final step = seconds / arrival.durationSeconds;
+    _progress.value = math.min(1, _progress.value + step);
+  }
+}

@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spacetime_portfolio/app.dart';
 import 'package:spacetime_portfolio/scene/page_scroll.dart';
 import 'package:spacetime_portfolio/scene/render/scene_assets.dart';
+import 'package:spacetime_portfolio/scene/shot_decorators_provider.dart';
 import 'package:spacetime_portfolio/scene/softness.dart';
 import 'package:spacetime_portfolio/viewport/lifecycle_resumed.dart';
 import 'package:web/web.dart' as web;
@@ -146,12 +147,20 @@ class _Tour {
     if (!web.window.crossOriginIsolated) _sceneMs = _sinceNavigationMs;
     _downloadedBytesToScene = _downloadedBytes;
     await SchedulerBinding.instance.endOfFrames(_warmUpFrames);
+    await _sceneAtRest();
     await _measure('Landing');
     await _measureScroll();
 
     final softness = _container.read(sceneSoftnessProvider);
     softness.value = SceneSoftness.soft;
     await _measure('Landing soft');
+  }
+
+  Future<void> _sceneAtRest() async {
+    final shotDecorators = _container.read(shotDecoratorsProvider);
+    while (shotDecorators.any((decorator) => decorator.isTickNeeded.value)) {
+      await SchedulerBinding.instance.endOfFrame;
+    }
   }
 
   /// Waits for the scene to settle, then measures it, if the query asks for

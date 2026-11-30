@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 
 import '../camera/camera_turn.dart';
-import '../station/station.dart';
 import 'eased_cue_fraction.dart';
 import 'scroll_script.dart';
 import 'shot_decorator.dart';
@@ -46,10 +45,7 @@ class WobbleShotDecorator implements ShotDecorator {
 }
 
 /// The intensity of the sway, depending on where the page is.
-double wobbleFractionOf(Cue cue) => switch (cue) {
-  Hold(station: LandingStation()) => 0,
-  Hold() || Move() => 1,
-};
+double wobbleFractionOf(Cue cue) => cue.isLandingHold ? 0 : 1;
 
 /// The full sway once the scene has run for [elapsedSeconds].
 CameraTurn _swayAt(double elapsedSeconds) => CameraTurn(

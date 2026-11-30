@@ -36,7 +36,6 @@ class FrameSnapshot {
   /// scene does.
   final double elapsedSeconds;
 
-  /// The visitor sets the two clocks, so they can go back.
   final double orbitTime;
   final double spinTime;
 

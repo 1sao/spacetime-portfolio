@@ -31,8 +31,7 @@ class GlideShotDecorator implements ShotDecorator {
   double _turnSpeed = 0;
 
   @override
-  ValueListenable<bool> get isTickNeeded => _isTickNeeded;
-  late final _isTickNeeded = combine2(
+  late final CombinedValue<bool> isTickNeeded = combine2(
     inputs,
     _state,
     (inputs, state) => switch (state) {
@@ -44,7 +43,7 @@ class GlideShotDecorator implements ShotDecorator {
 
   @override
   void dispose() {
-    _isTickNeeded.dispose();
+    isTickNeeded.dispose();
     _state.dispose();
   }
 

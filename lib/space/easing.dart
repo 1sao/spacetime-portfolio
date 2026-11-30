@@ -11,6 +11,13 @@ double easeInOutCubic(double progress) {
   return 1 - fromEnd * fromEnd * fromEnd / 2;
 }
 
+/// Fast at the start, and slower toward the end. [progress] outside 0 to 1
+/// clamps.
+double easeOutCubic(double progress) {
+  final fromEnd = 1 - progress.clamp(0.0, 1.0);
+  return 1 - fromEnd * fromEnd * fromEnd;
+}
+
 extension ApproachedDouble on double {
   /// This value after it moves toward [target] for [seconds]. Each
   /// [halfLifeSeconds], half of the gap that is left closes.

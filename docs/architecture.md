@@ -11,11 +11,8 @@ Credits, which frames the hole.
   system. Below it, the reading screen, a panel that scrolls over the
   scene, has the text of every section. While the visitor reads a section,
   the scene frames its body.
-- The system moves only when the visitor moves its clocks. Orbit time moves
-  the bodies along their orbits, and spin time turns them on their axes.
-  The scroll position sets the clocks and the camera, so they can go back.
-  A drag on the Landing moves time, and the clocks run back when the
-  visitor lets go.
+- Two clocks move the system, and both can go back: orbit time moves the
+  bodies along their orbits, and spin time turns them on their axes.
 - Content comes first: the page works fully while the scene loads, or if it
   never does.
 
@@ -269,6 +266,8 @@ shows the system as it was.
 - **Cursor follow.** On the Landing, the camera turns a little toward the
   mouse cursor. The page reports the cursor's position; a touch does not
   move it.
+- **Arrival.** Once the scene is ready, the camera and the bodies arrive
+  at the Landing.
 
 ## Routing
 

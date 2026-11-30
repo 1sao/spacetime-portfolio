@@ -34,8 +34,7 @@ class LandingDragShotDecorator implements ShotDecorator {
       _pendingEvents.value = [..._pendingEvents.value, event];
 
   @override
-  ValueListenable<bool> get isTickNeeded => _isTickNeeded;
-  late final _isTickNeeded = combine2(
+  late final CombinedValue<bool> isTickNeeded = combine2(
     _pendingEvents,
     _state,
     (events, state) => events.isNotEmpty || state is! _Still,
@@ -43,7 +42,7 @@ class LandingDragShotDecorator implements ShotDecorator {
 
   @override
   void dispose() {
-    _isTickNeeded.dispose();
+    isTickNeeded.dispose();
     _pendingEvents.dispose();
     _state.dispose();
   }

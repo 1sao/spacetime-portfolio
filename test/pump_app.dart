@@ -37,11 +37,9 @@ Future<void> pumpApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        sceneAssetsProvider.overrideWith(
-          loadsBlankScene
-              ? _loadBlankScene
-              : (ref) => Completer<SceneAssets>().future,
-        ),
+        loadsBlankScene
+            ? sceneAssetsProvider.overrideWith(_loadBlankScene)
+            : sceneNeverLoads,
         isLifecycleResumedProvider.overrideWithBuild(
           (_, _) => isLifecycleResumed,
         ),
@@ -52,6 +50,10 @@ Future<void> pumpApp(
     ),
   );
 }
+
+final sceneNeverLoads = sceneAssetsProvider.overrideWith(
+  (ref) => Completer<SceneAssets>().future,
+);
 
 /// The app's state, for a test that [pumpApp] started.
 extension AppState on WidgetTester {

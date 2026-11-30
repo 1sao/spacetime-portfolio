@@ -134,6 +134,11 @@ sealed class Cue {
   /// The scroll time at the start and the end of [scrollOffsets].
   final Range scrollTimes;
 
+  bool get isLandingHold => switch (this) {
+    Hold(station: LandingStation()) => true,
+    Hold() || Move() => false,
+  };
+
   double scrollTimeAt(double scrollOffset);
 
   Camera cameraAt(double scrollOffset, double orbitTime);

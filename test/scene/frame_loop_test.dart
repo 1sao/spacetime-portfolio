@@ -9,6 +9,7 @@ import 'package:spacetime_portfolio/scene/frame_loop.dart';
 import 'package:spacetime_portfolio/scene/framing/reading_screen_geometry.dart';
 import 'package:spacetime_portfolio/scene/framing/scroll_script_provider.dart';
 import 'package:spacetime_portfolio/scene/page_scroll.dart';
+import 'package:spacetime_portfolio/scene/render/scene_ready.dart';
 import 'package:spacetime_portfolio/space/frame_snapshot.dart';
 import 'package:spacetime_portfolio/space/scroll/scroll_script.dart';
 import 'package:spacetime_portfolio/space/system/system.dart';
@@ -26,7 +27,9 @@ void main() {
   testWidgets('the scene stands still while the app is not resumed', (
     tester,
   ) async {
-    final container = ProviderContainer.test(overrides: fakeOverrides);
+    final container = ProviderContainer.test(
+      overrides: [...fakeOverrides, sceneNeverLoads],
+    );
     // Disposed here, not in the container's own teardown, which runs after
     // Flutter fails a test that ends with a ticker running.
     try {
@@ -85,13 +88,13 @@ void main() {
       reason: 'no jump',
     );
 
+    // Times out if the clock does not stop.
     await tester.pumpAndSettle();
     // In a section, the camera sways about its target.
     expect(
       currentFrame().camera.target.distanceTo(atAbout.target),
       nearlyEquals(0),
     );
-    expect(tester.binding.transientCallbackCount, 0, reason: 'clock stopped');
   });
 
   testWidgets('while the scene stands still, a resize to a phone frames '
@@ -99,7 +102,12 @@ void main() {
     addTearDown(tester.view.reset);
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1280, 800);
-    await pumpApp(tester);
+    await pumpApp(
+      tester,
+      overrides: [isSceneReadyProvider.overrideWithValue(true)],
+    );
+    // Wait until the camera arrives.
+    await tester.pumpAndSettle();
     FrameSnapshot currentFrame() =>
         tester.container().read(frameSnapshotListenableProvider).value;
     expect(currentFrame().camera.roll, 0);

@@ -104,6 +104,29 @@ class Camera {
     roll: roll,
   );
 
+  /// This camera turned up by [angle], in rad, about its own right axis. Its
+  /// target moves, and its elevation can pass [maxElevation].
+  Camera turnedUp(double angle) {
+    final (cos, sin) = (math.cos(angle), math.sin(angle));
+    final turnedForward = forward * cos + up * sin;
+    final turnedFromTarget = turnedForward * -fromTarget.distance;
+    return Camera._(
+      target: position - turnedFromTarget,
+      fromTarget: DirectionAndDistance.of(turnedFromTarget),
+      focalLength: focalLength,
+      screenPoint: screenPoint,
+      roll: _rollOf(right, forward: turnedForward),
+      position: position,
+      forward: turnedForward,
+      right: right,
+      up: up * cos - forward * sin,
+    );
+  }
+
+  /// The angle, in rad, of a turn about the camera's right or up axis that
+  /// moves the target by [pixels] (logical) on the screen.
+  double angleToMoveTargetBy(double pixels) => math.atan(pixels / focalLength);
+
   /// The move [dx], [dy] on the screen, as this camera would see it with no
   /// [roll].
   ({double dx, double dy}) unrolled(double dx, double dy) {
@@ -134,6 +157,13 @@ class Camera {
   /// A sphere away from the middle of the view looks a little larger.
   double projectedRadius(Vector3 center, double radius) =>
       radius * focalLength / (center - position).dot(forward);
+}
+
+/// The roll of a camera with this [right] and [forward].
+double _rollOf(Vector3 right, {required Vector3 forward}) {
+  final levelRight = forward.cross(Vector3(0, 1, 0)).normalized();
+  final levelUp = levelRight.cross(forward);
+  return math.atan2(right.dot(levelUp), right.dot(levelRight));
 }
 
 /// The screen a [Camera] projects onto, in logical pixels.

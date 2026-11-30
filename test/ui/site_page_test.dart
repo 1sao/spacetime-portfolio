@@ -267,7 +267,7 @@ void main() {
   });
 
   group('a drag on the Landing', () {
-    Future<double> orbitTimeAfterDrag(
+    Future<double> orbitTimeAddedByDrag(
       WidgetTester tester, {
       required Offset Function() from,
       PointerDeviceKind kind = PointerDeviceKind.mouse,
@@ -279,31 +279,33 @@ void main() {
         isLifecycleResumed: isLifecycleResumed,
       );
       await tester.pump();
+      double orbitTime() => tester
+          .container()
+          .read(frameSnapshotListenableProvider)
+          .value
+          .orbitTime;
+      final before = orbitTime();
 
       final drag = await tester.startGesture(from(), kind: kind);
       for (var step = 0; step < 10; step++) {
         await drag.moveBy(const Offset(20, 0));
         await tester.pump(const Duration(milliseconds: 16));
       }
-      final orbitTime = tester
-          .container()
-          .read(frameSnapshotListenableProvider)
-          .value
-          .orbitTime;
+      final added = orbitTime() - before;
       await drag.up();
-      return orbitTime;
+      return added;
     }
 
     testWidgets('on the sky moves time', (tester) async {
       expect(
-        await orbitTimeAfterDrag(tester, from: () => const Offset(1000, 100)),
+        await orbitTimeAddedByDrag(tester, from: () => const Offset(1000, 100)),
         greaterThan(0),
       );
     });
 
     testWidgets('moves time while the app is not resumed', (tester) async {
       expect(
-        await orbitTimeAfterDrag(
+        await orbitTimeAddedByDrag(
           tester,
           from: () => const Offset(1000, 100),
           isLifecycleResumed: false,
@@ -314,7 +316,7 @@ void main() {
 
     testWidgets('sideways by touch moves time', (tester) async {
       expect(
-        await orbitTimeAfterDrag(
+        await orbitTimeAddedByDrag(
           tester,
           from: () => const Offset(1000, 100),
           kind: PointerDeviceKind.touch,
@@ -415,7 +417,7 @@ void main() {
 
     testWidgets('on the intro does not move time', (tester) async {
       expect(
-        await orbitTimeAfterDrag(
+        await orbitTimeAddedByDrag(
           tester,
           from: () => tester.getCenter(find.text('[Name]')),
         ),

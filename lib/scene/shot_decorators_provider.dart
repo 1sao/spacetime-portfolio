@@ -1,21 +1,32 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../space/combined_value.dart';
+import '../space/scroll/arrival_shot_decorator.dart';
 import '../space/scroll/follow_cursor_shot_decorator.dart';
 import '../space/scroll/glide_shot_decorator.dart';
+import '../space/scroll/line_up_arrival.dart';
 import '../space/scroll/shot_decorator.dart';
+import '../space/scroll/tilt_down_arrival.dart';
 import '../space/scroll/wobble_shot_decorator.dart';
 import '../viewport/motion.dart';
 import 'cursor_position.dart';
+import 'framing/scene_screen.dart';
 import 'landing_drag_shot_decorator_provider.dart';
 import 'page_scroll.dart';
 import 'ref_value_listenable.dart';
+import 'render/scene_ready.dart';
 
 final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
   final scroll = ref.watch(pageScrollControllerProvider);
   final cursor = ref.watch(cursorPositionProvider);
   final isMotionReduced = ref.valueListenable(isMotionReducedProvider);
+  final isSceneReady = ref.valueListenable(isSceneReadyProvider);
 
+  final lineUp = ArrivalShotDecorator(
+    const LineUpArrival(),
+    isSceneReady: isSceneReady,
+    isMotionReduced: isMotionReduced,
+  );
   final glideInputs = combine3(
     scroll.pageOffset,
     scroll.pendingDestination,
@@ -27,6 +38,7 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
     ),
   );
   final glide = GlideShotDecorator(glideInputs);
+  final drag = ref.watch(landingDragShotDecoratorProvider);
   final wobble = WobbleShotDecorator(
     fractionOf: wobbleFractionOf,
     isMotionReduced: isMotionReduced,
@@ -36,16 +48,25 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
     fractionOf: followCursorFractionOf,
     isMotionReduced: isMotionReduced,
   );
+  final tiltDown = ArrivalShotDecorator(
+    TiltDownArrival(ref.valueListenable(sceneScreenProvider)),
+    isSceneReady: isSceneReady,
+    isMotionReduced: isMotionReduced,
+  );
   ref.onDispose(() {
+    lineUp.dispose();
     glide.dispose();
+    glideInputs.dispose();
     wobble.dispose();
     followCursor.dispose();
-    glideInputs.dispose();
+    tiltDown.dispose();
   });
   return List.unmodifiable([
+    lineUp,
     glide,
-    ref.watch(landingDragShotDecoratorProvider),
+    drag,
     wobble,
     followCursor,
+    tiltDown,
   ]);
 });
