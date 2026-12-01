@@ -79,7 +79,8 @@ class Lighting {
 }
 
 /// How the hole and its disk are drawn, from nethe550's "Black Hole"
-/// (`shaders/hole.glsl`). Its size is in `lib/space/system.dart`.
+/// (`shaders/include/hole.glsl`). Its size is in
+/// `lib/space/system/system.dart`.
 class HoleLook {
   const HoleLook({
     this.pull = 0.0025,
@@ -95,11 +96,11 @@ class HoleLook {
   });
 
   /// How strongly the hole bends light: the turn of a ray, in rad, for each
-  /// step of 0.02 at 1 hole unit (see `shaders/hole.glsl`) from the hole,
-  /// before it fades toward the edge of the sphere it bends light in. A weak
-  /// pull bends the rays just outside the shadow little. A pull that is too
-  /// strong catches some of them before they leave the sphere, which shows as a
-  /// ragged edge around the shadow.
+  /// step of 0.02 at 1 hole unit (see `shaders/include/hole.glsl`) from the
+  /// hole, before it fades toward the edge of the sphere it bends light in. A
+  /// weak pull bends the rays just outside the shadow little. A pull that is
+  /// too strong catches some of them before they leave the sphere, which shows
+  /// as a ragged edge around the shadow.
   final double pull;
 
   /// The disk's color near the hole and farther out.

@@ -111,8 +111,8 @@ lib/
                providers for content/ and space/
   third_party_licenses.dart
                adds the licenses in LICENSES/ to Flutter's license page
-shaders/       scene.frag and its includes, and the shaders that bake
-               its textures
+shaders/       scene.frag, and the shaders that bake its textures
+  include/     the files that they include
 fonts/         the two bundled fonts
 LICENSES/      the license texts of works by other authors, one file each,
                whose first line is the name of the work

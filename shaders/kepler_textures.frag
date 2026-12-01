@@ -4,8 +4,8 @@
 // License: MIT. The full license text is in LICENSES/hash-without-sine.txt.
 
 // Textures for planet_kepler.glsl, baked once at load by
-// lib/scene/kepler_textures.dart. Each one tiles, and has a border of one
-// texel copied from the opposite edge, so that bilinear filtering wraps
+// lib/scene/render/kepler_textures.dart. Each one tiles, and has a border of
+// one texel copied from the opposite edge, so that bilinear filtering wraps
 // (Flutter's samplers clamp).
 //   uKind 0: the surface, 1024 texels. R: streaks, for the clouds. G:
 //            rounded blobs with dark gaps between, for the land. B:

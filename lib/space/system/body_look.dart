@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import '../rgb.dart';
 
-/// How a body is drawn. `shaders/scene.frag` shades each kind.
+/// How a body is drawn. `shaders/include/shade_body.glsl` shades each kind.
 sealed class BodyLook {
   const BodyLook();
 
@@ -21,7 +21,7 @@ final class FlatLook extends BodyLook {
 }
 
 /// A banded planet, with or without rings, from mrange's "Planet Shader"
-/// (`shaders/planet_ringed.glsl`).
+/// (`shaders/include/planet_ringed.glsl`).
 final class RingedLook extends BodyLook {
   const RingedLook({
     this.base = const Rgb.gray(0.8),
@@ -69,7 +69,8 @@ final class RingedLook extends BodyLook {
   final (double, double, double, double) ringLayout;
 
   /// The outer edge of the rings, or the planet's surface if that is
-  /// farther out. The same as `distanceToBody` in `shaders/scene.frag`.
+  /// farther out. The same as `distanceToBody` in
+  /// `shaders/include/find_bodies.glsl`.
   @override
   double get reachInRadii {
     final (middle, first, second, third) = ringLayout;
@@ -111,7 +112,7 @@ final class RingedLook extends BodyLook {
 }
 
 /// A planet with oceans, land, ice caps, clouds and a glowing atmosphere,
-/// from otaviogood's "Kepler 256o" (`shaders/planet_kepler.glsl`).
+/// from otaviogood's "Kepler 256o" (`shaders/include/planet_kepler.glsl`).
 ///
 /// The defaults are the original's values, written as the original
 /// writes them.
@@ -136,7 +137,7 @@ final class KeplerLook extends BodyLook {
   });
 
   /// The edge of the atmosphere's glow: `keplerGlowRadius` in
-  /// `shaders/planet_kepler.glsl`.
+  /// `shaders/include/planet_kepler.glsl`.
   @override
   double get reachInRadii => 1.05;
 

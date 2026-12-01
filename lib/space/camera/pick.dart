@@ -49,7 +49,8 @@ int? pickBody(FrameSnapshot frame, Vector2 pixel) {
 }
 
 /// [direction] has length 1. Null if the ray misses [sphere] or enters it
-/// behind [origin]. The same as `distanceToSphere` in `shaders/scene.frag`.
+/// behind [origin]. The same as `distanceToSphere` in
+/// `shaders/include/sphere.glsl`.
 double? _entryDistance(Vector3 origin, Vector3 direction, Sphere sphere) {
   final toCenter = sphere.center - origin;
   // How far along the ray it comes nearest the sphere's center.

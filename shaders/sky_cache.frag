@@ -1,9 +1,9 @@
 #version 460 core
 #include <flutter/runtime_effect.glsl>
-#include "sky.glsl"
+#include "include/sky.glsl"
 
 // The sky baked on the lattice of uSkyCells cells on each face of the cube
-// (see latticePlace in sky.glsl), by lib/scene/sky_cache.dart. The faces
+// (see latticePlace in sky.glsl), by lib/scene/render/sky_cache.dart. The faces
 // are in 3 columns and 2 rows, one pixel for each cell, which holds
 // sqrt(color / 2): the square root keeps more of the dim colors in 8
 // bits.

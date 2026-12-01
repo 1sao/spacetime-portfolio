@@ -134,8 +134,8 @@ class Camera {
     return (dx: dx * cos + dy * sin, dy: dy * cos - dx * sin);
   }
 
-  /// The same formula as `main()` in `shaders/scene.frag`, so the ray goes
-  /// where the shader's ray goes.
+  /// The same formula as `rayThrough` in `shaders/include/camera.glsl`, so the
+  /// ray goes where the shader's ray goes.
   Vector3 rayThrough(Vector2 pixel, Screen screen) {
     final slope = (pixel - targetPixel(screen)) / focalLength;
     return (forward + right * slope.x - up * slope.y).normalized();

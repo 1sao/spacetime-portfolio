@@ -10,7 +10,7 @@
 // (kepler_textures.frag).
 
 // An Earth-like planet, for scene.frag. KeplerLook in
-// lib/space/body_look.dart holds the look's values.
+// lib/space/system/body_look.dart holds the look's values.
 //
 // The planet's space: the planet's center is at 0, its radius is 1, and y
 // is its axis.
@@ -34,7 +34,7 @@ struct Kepler {
 };
 
 // The edge of the atmosphere's glow, in planet radii. distanceToBody in
-// scene.frag finds the planet by it.
+// find_bodies.glsl finds the planet by it.
 const float keplerGlowRadius = 1.05;
 
 const float keplerPi = 3.14159265;

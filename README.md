@@ -29,8 +29,3 @@ GPU, by default with the frame rate unlocked. It prints the start-up times
 and the frame times of each segment of the tour. `--compiler js` measures
 the JavaScript build, and `--help` lists the other options. It looks for
 Chrome where macOS puts it; `--chrome` gives another path.
-
-`pubspec.yaml` lists `shaders/scene.frag` only. `flutter test` and
-`flutter build` do not see a change to a file that it includes, such as
-`shaders/sky.glsl`, and keep the old compiled shader. After such a change,
-touch `shaders/scene.frag`. `flutter run` sees the change.

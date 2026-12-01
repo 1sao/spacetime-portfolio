@@ -43,6 +43,11 @@ flutter:
     - shaders/sky_cache.frag
   assets:
     - LICENSES/
+    # Only for flutter test, which compiles the shaders again only when a listed
+    # asset changes. It ignores `platforms`, and the site is never built for
+    # Linux, so no build includes these files.
+    - path: shaders/include/
+      platforms: [linux]
   fonts:
     - family: Saira
       fonts:

@@ -27,7 +27,8 @@ class HoleTextures {
       return shader.bakeAndDispose(width, height);
     }
 
-    // The path table is pathColumns by pathRows texels (shaders/hole.glsl).
+    // The path table is pathColumns by pathRows texels
+    // (shaders/include/hole.glsl).
     return HoleTextures._(bake(1024, 1024, 0), bake(512, 34, 1));
   }
 
@@ -36,7 +37,7 @@ class HoleTextures {
 
   /// For each distance at which a straight ray would pass the hole: where
   /// the ray goes inside the sphere in which the hole bends light, how far
-  /// it turns there, and the glow it gathers (see `shaders/hole.glsl`).
+  /// it turns there, and the glow it gathers (see `shaders/include/hole.glsl`).
   final Image path;
 
   void dispose() {

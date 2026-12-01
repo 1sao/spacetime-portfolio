@@ -5,8 +5,8 @@ import 'checked_uniforms.dart';
 
 const keplerTexturesAsset = 'shaders/kepler_textures.frag';
 
-/// The three textures that `shaders/planet_kepler.glsl` reads, each with a
-/// border of one texel on each side.
+/// The three textures that `shaders/include/planet_kepler.glsl` reads, each
+/// with a border of one texel on each side.
 class KeplerTextures {
   KeplerTextures._(this.surface, this.noise, this.detail);
 

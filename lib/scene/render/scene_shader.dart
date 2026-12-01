@@ -140,8 +140,8 @@ class SceneShader {
 
   final List<BodyLook> _looks;
 
-  /// The image of each sampler but the sky's, in the order in which
-  /// `shaders/scene.frag` declares them.
+  /// The image of each sampler but the sky's, in the order in which the files
+  /// that `shaders/scene.frag` includes declare them.
   final List<Image> _images;
   final SkyCache _skyCache;
 
@@ -307,7 +307,7 @@ extension on FragmentShader {
 }
 
 /// The number of cells across each face of the sky's lattice
-/// (`latticePlace` in `shaders/sky.glsl`) for [focalLength] and
+/// (`latticePlace` in `shaders/include/sky.glsl`) for [focalLength] and
 /// [pixelRatio], so that every cell gets at least one device pixel.
 ///
 /// A face spans π/2 rad, so each of its N cells spans π/(2N) rad. Take f as
@@ -359,11 +359,11 @@ extension _LookBlocks on FragmentShader {
   }
 }
 
-/// The vec4s of each body's look, `lookSize` in `shaders/scene.frag`.
+/// The vec4s of each body's look, `lookSize` in `shaders/include/bodies.glsl`.
 const _lookSize = 11;
 
 extension on BodyLook {
-  /// The kind of look, as `scene.frag` names it: `flatKind`, `ringedKind`
+  /// The kind of look, as `bodies.glsl` names it: `flatKind`, `ringedKind`
   /// or `keplerKind`.
   double get kind => switch (this) {
     FlatLook() => 0,
@@ -373,7 +373,7 @@ extension on BodyLook {
 }
 
 /// Sets a body's look into its block of vec4s, in the order in which
-/// `shadeBody` in `shaders/scene.frag` reads them.
+/// `shadeBody` in `shaders/include/shade_body.glsl` reads them.
 extension _LookBlock on UniformArray<UniformVec4Slot> {
   void setLook(BodyLook look) {
     final values = switch (look) {
