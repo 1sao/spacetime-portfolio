@@ -9,6 +9,7 @@ import '../../space/rgb.dart';
 import '../../space/system/body.dart';
 import '../../space/system/body_look.dart';
 import '../../space/system/system.dart';
+import 'body_light.dart';
 import 'checked_uniforms.dart';
 import 'hole_textures.dart';
 import 'kepler_textures.dart';
@@ -80,6 +81,16 @@ class SceneShader {
          bodySlots,
          (i) => fragmentShader.getUniformVec4('uSlot$i'),
        ),
+       _mainLights = List.generate(
+         bodySlots,
+         (i) => fragmentShader.getUniformVec4('uMainLight$i'),
+       ),
+       _nightSideReaches = fragmentShader.getUniformVec4('uNightSideReaches'),
+       _fillLightStrengths = fragmentShader.getUniformVec4(
+         'uFillLightStrengths',
+       ),
+       _toFillLight = fragmentShader.getUniformVec3('uToFillLight'),
+       _lighting = looks.lighting,
        _lookBlocks = List.generate(
          bodySlots,
          (i) => fragmentShader.getLookBlock('uLook$i'),
@@ -149,6 +160,11 @@ class SceneShader {
   final UniformFloatSlot _diskAngle;
   final List<UniformVec4Slot> _bodies;
   final List<UniformVec4Slot> _slots;
+  final List<UniformVec4Slot> _mainLights;
+  final UniformVec4Slot _nightSideReaches;
+  final UniformVec4Slot _fillLightStrengths;
+  final UniformVec3Slot _toFillLight;
+  final Lighting _lighting;
   final List<UniformArray<UniformVec4Slot>> _lookBlocks;
 
   /// For each body slot, how far the body is drawn from its center if any
@@ -219,6 +235,29 @@ class SceneShader {
         _bodies[i].set(0, 0, 0, 0);
       }
     }
+    _toFillLight.setVector(
+      (camera.up * _lighting.fillLightHeight - camera.forward).normalized(),
+    );
+    final nightSideReaches = List.filled(bodySlots, 0.0);
+    final fillLightStrengths = List.filled(bodySlots, 0.0);
+    for (final (i, pose) in bodies.indexed) {
+      final light = BodyLight.of(
+        pose.sphere.center,
+        cameraPosition: camera.position,
+        lighting: _lighting,
+      );
+      final BodyLight(:mainLightPosition, :mainLightStrength) = light;
+      _mainLights[i].set(
+        mainLightPosition.x,
+        mainLightPosition.y,
+        mainLightPosition.z,
+        mainLightStrength,
+      );
+      nightSideReaches[i] = light.nightSideReach;
+      fillLightStrengths[i] = light.fillLightStrength;
+    }
+    _nightSideReaches.setAll(nightSideReaches);
+    _fillLightStrengths.setAll(fillLightStrengths);
     double reachIfInLensingRadius(int i) {
       if (i >= bodies.length) return 0;
       final BodyPose(:sphere, :reach) = bodies[i];
@@ -250,6 +289,7 @@ extension on FragmentShader {
     getUniformVec3('uLight').setRgb(lighting.direct);
     getUniformVec3('uAmbient').setRgb(lighting.ambient);
     getSingleUniformFloat('uRim').set(lighting.rim);
+    getSingleUniformFloat('uGlintRim').set(lighting.glintRim);
   }
 
   void setHoleLook(HoleLook look) {
@@ -410,6 +450,11 @@ extension _Vec3Values on UniformVec3Slot {
   void setColor(Color color) => set(color.r, color.g, color.b);
 
   void setRgb(Rgb color) => set(color.red, color.green, color.blue);
+}
+
+extension on UniformVec4Slot {
+  void setAll(List<double> values) =>
+      set(values[0], values[1], values[2], values[3]);
 }
 
 extension _SphereValue on UniformVec4Slot {

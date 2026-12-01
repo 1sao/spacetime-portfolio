@@ -11,6 +11,7 @@ import 'package:spacetime_portfolio/scene/render/scene_shader.dart';
 import 'package:spacetime_portfolio/space/camera/camera.dart';
 import 'package:spacetime_portfolio/space/camera/direction_and_distance.dart';
 import 'package:spacetime_portfolio/space/frame_snapshot.dart';
+import 'package:spacetime_portfolio/space/range.dart';
 import 'package:spacetime_portfolio/space/rgb.dart';
 import 'package:spacetime_portfolio/space/system/body.dart';
 import 'package:spacetime_portfolio/space/system/body_look.dart';
@@ -79,36 +80,17 @@ void main() {
 
   /// The scene shader with [looks], a [FlatLook] of each of [bodyColors]
   /// and the hole drawn in [holeColor].
-  Future<SceneShader> sceneShader() async {
-    final program = await FragmentProgram.fromAsset(sceneShaderAsset);
-    final holeTextures = HoleTextures.bake(
-      await FragmentProgram.fromAsset(holeTexturesAsset),
-      looks.hole,
-    );
-    addTearDown(holeTextures.dispose);
-    // The placeholders leave the sky out, so baking it would be wasted.
-    final skyCache = BlankSky();
-    addTearDown(skyCache.dispose);
-    final keplerTextures = KeplerTextures.blank();
-    addTearDown(keplerTextures.dispose);
-    final shader = SceneShader(
-      program,
-      looks,
-      bodies: [for (final color in bodyColors) FlatLook(color.rgb)],
-      keplerTextures: keplerTextures,
-      holeTextures: holeTextures,
-      skyCache: skyCache,
-      usesPlaceholders: true,
-    );
-    addTearDown(shader.dispose);
-    return shader;
-  }
+  Future<SceneShader> placeholderShader() => _sceneShader(
+    looks,
+    bodies: [for (final color in bodyColors) FlatLook(color.rgb)],
+    usesPlaceholders: true,
+  );
 
   testWidgets('the CPU projection matches where the shader draws the hole '
       'and the bodies outside the lensing distortion', (tester) async {
     // Rendering is engine work, which the test's fake clock would stall.
     await tester.runAsync(() async {
-      final shader = await sceneShader();
+      final shader = await placeholderShader();
       for (final MapEntry(key: name, value: camera) in cameras.entries) {
         final frame = _frame(camera, bodies);
         final pixels = await _render(shader, frame);
@@ -136,7 +118,7 @@ void main() {
 
   testWidgets('a body inside the lensing sphere is drawn', (tester) async {
     await tester.runAsync(() async {
-      final shader = await sceneShader();
+      final shader = await placeholderShader();
       // Between the camera and the hole, so each ray to it enters the
       // sphere first.
       final camera = cameras['aimed at the hole']!;
@@ -151,6 +133,172 @@ void main() {
       expect(_centroid(pixels, _screen, bodyColors[0]), isNotNull);
     });
   });
+
+  for (final look in const <BodyLook>[KeplerLook(), RingedLook()]) {
+    testWidgets('the main light lights a ${look.runtimeType} in front of the '
+        'hole, in every slot', (tester) async {
+      await tester.runAsync(() async {
+        final planet = Sphere.centerRadius(Vector3(0, 0, 14), 2);
+        final camera = Camera.lookingAt(
+          planet.center,
+          from: planet.center + Vector3(8, 0, 12),
+          focalLength: 420,
+        );
+        final outOfSight = Sphere.centerRadius(camera.position * 2, 1);
+        Future<SceneShader> shaderWith(Lighting lighting) => _sceneShader(
+          Looks(lighting: lighting),
+          bodies: List.filled(SceneShader.bodySlots, look),
+        );
+        Future<List<int>> draw(SceneShader shader, {required int slot}) async {
+          final spheres = List.filled(SceneShader.bodySlots, outOfSight)
+            ..[slot] = planet;
+          final pixels = await _render(shader, _frame(camera, spheres));
+          return [for (final pixel in _screen.pixels) pixels.redAt(pixel)];
+        }
+
+        final shader = await shaderWith(const Lighting());
+        final lit = await draw(shader, slot: 0);
+        // With this range, the main light is off at every phase.
+        final unlitShader = await shaderWith(
+          const Lighting(eclipsePhases: Range(-2, -1)),
+        );
+        final unlit = await draw(unlitShader, slot: 0);
+        final litPixels = [
+          for (final (i, red) in lit.indexed)
+            if (red > unlit[i] + 20) i,
+        ];
+        expect(litPixels.length, greaterThan(200));
+        for (var slot = 1; slot < SceneShader.bodySlots; slot++) {
+          expect(await draw(shader, slot: slot), lit, reason: 'slot $slot');
+        }
+      });
+    });
+  }
+
+  // A planet's glow is transparent. The disk behind it must look the same as
+  // without the planet.
+  group("the disk's light shows through a planet's glow", () {
+    /// Draws the scene with [planet] and with the planet out of sight, and
+    /// compares them along the planet's glow.
+    Future<void> expectSeenThroughGlow(
+      Camera camera,
+      Sphere planet, {
+      required Sphere behind,
+    }) async {
+      final shader = await _sceneShader(
+        const Looks(
+          lighting: Lighting(direct: Rgb.gray(0), ambient: Rgb.gray(0)),
+        ),
+        bodies: const [
+          KeplerLook(air: Rgb.gray(0), glare: Rgb.gray(0)),
+          FlatLook(Rgb.gray(0)),
+        ],
+      );
+      final outOfSight = Sphere.centerRadius(camera.position * 2, 1);
+      final withPlanet = await _render(
+        shader,
+        _frame(camera, [planet, behind]),
+      );
+      final without = await _render(
+        shader,
+        _frame(camera, [outOfSight, behind]),
+      );
+
+      var litPixels = 0;
+      for (final pixel in _screen.pixels) {
+        final toCenter = planet.center - camera.position;
+        final ray = camera.rayThrough(pixel, _screen);
+        final missInRadii =
+            (toCenter - ray * toCenter.dot(ray)).length / planet.radius;
+        // Only the middle of the glow, away from the planet's edge.
+        if (missInRadii < 1.015 || missInRadii > 1.035) continue;
+        final expected = without.redAt(pixel);
+        if (expected < _dimRed) continue;
+        litPixels++;
+        expect(
+          withPlanet.redAt(pixel),
+          closeTo(expected, _glowRed),
+          reason: 'at $pixel',
+        );
+      }
+      expect(litPixels, greaterThan(20), reason: 'the disk is behind the glow');
+    }
+
+    testWidgets('with another body behind the disk', (tester) async {
+      await tester.runAsync(() async {
+        final camera = Camera(
+          target: Vector3(0, 0, 5),
+          fromTarget: const DirectionAndDistance(
+            azimuth: 0,
+            elevation: 0.5,
+            distance: 40,
+          ),
+          focalLength: 420,
+        );
+        final toCamera = camera.fromTarget.toVector3();
+        await expectSeenThroughGlow(
+          camera,
+          Sphere.centerRadius(camera.target + toCamera * 0.2, 5),
+          behind: Sphere.centerRadius(toCamera * -1.5, 40),
+        );
+      });
+    });
+
+    testWidgets('with the disk on both sides of the planet', (tester) async {
+      await tester.runAsync(() async {
+        // Low over the disk, so that each ray goes through much of it.
+        final camera = Camera(
+          target: Vector3(8.6, 0, 0),
+          fromTarget: const DirectionAndDistance(
+            azimuth: 0,
+            elevation: 0.02,
+            distance: 30,
+          ),
+          focalLength: 3000,
+        );
+        await expectSeenThroughGlow(
+          camera,
+          Sphere.centerRadius(camera.target, 0.9),
+          behind: Sphere.centerRadius(camera.position * 3, 1),
+        );
+      });
+    });
+  });
+}
+
+/// Pixels with less red than this are not compared.
+const _dimRed = 60;
+
+/// How much red the glow itself can add.
+const _glowRed = 8;
+
+Future<SceneShader> _sceneShader(
+  Looks looks, {
+  required List<BodyLook> bodies,
+  bool usesPlaceholders = false,
+}) async {
+  final program = await FragmentProgram.fromAsset(sceneShaderAsset);
+  final holeTextures = HoleTextures.bake(
+    await FragmentProgram.fromAsset(holeTexturesAsset),
+    looks.hole,
+  );
+  addTearDown(holeTextures.dispose);
+  // No test looks at the sky, so baking it would be wasted.
+  final skyCache = BlankSky();
+  addTearDown(skyCache.dispose);
+  final keplerTextures = KeplerTextures.blank();
+  addTearDown(keplerTextures.dispose);
+  final shader = SceneShader(
+    program,
+    looks,
+    bodies: bodies,
+    keplerTextures: keplerTextures,
+    holeTextures: holeTextures,
+    skyCache: skyCache,
+    usesPlaceholders: usesPlaceholders,
+  );
+  addTearDown(shader.dispose);
+  return shader;
 }
 
 // Not square, so swapped width and height would show.
@@ -263,6 +411,22 @@ extension on Camera {
     final bend = entry(Vector3.zero(), holeLensingRadius);
     return hit != null && (bend == null || hit < bend);
   }
+}
+
+extension on Screen {
+  /// The center of each pixel.
+  Iterable<Vector2> get pixels sync* {
+    for (var y = 0; y < height; y++) {
+      for (var x = 0; x < width; x++) {
+        yield Vector2(x + 0.5, y + 0.5);
+      }
+    }
+  }
+}
+
+extension on ByteData {
+  int redAt(Vector2 pixel) =>
+      getUint8((pixel.y.floor() * _screen.width.toInt() + pixel.x.floor()) * 4);
 }
 
 extension on Color {

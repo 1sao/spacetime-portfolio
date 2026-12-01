@@ -4,7 +4,7 @@
 //
 // Changed for this project: only the planet, its atmosphere's glow and the
 // light's glare through it, as a function of a ray in the planet's own
-// space. One light, the hole, in place of the two moving suns. The
+// space. Lit by BodyLight instead of the two moving suns. The
 // textures are read at the longitude and the height along the axis, so the
 // planet can be seen from every side, and they are procedural
 // (kepler_textures.frag).
@@ -38,6 +38,10 @@ struct Kepler {
 const float keplerGlowRadius = 1.05;
 
 const float keplerPi = 3.14159265;
+
+// The square root at the end of keplerRay makes dim light brighter, so a Kepler
+// planet needs less fill light than a ringed one.
+const float keplerFillLightScale = 0.1;
 
 uniform sampler2D uSurface;
 uniform sampler2D uNoise;
@@ -106,8 +110,8 @@ vec2 spiral(vec2 uv, float blurriness) {
 
 // The premultiplied color and the coverage along the ray from origin along
 // direction, of length 1. The glow around the planet adds light, with a
-// coverage of 0. light is the hole's position.
-vec4 keplerRay(Kepler look, vec3 origin, vec3 direction, vec3 light) {
+// coverage of 0.
+vec4 keplerRay(Kepler look, vec3 origin, vec3 direction, BodyLight light) {
   vec3 glowEntry;
   vec3 glowExit;
   vec3 entry;
@@ -133,7 +137,7 @@ vec4 keplerRay(Kepler look, vec3 origin, vec3 direction, vec3 light) {
 
   // On a miss, entry is the nearest point of the ray to the planet.
   vec3 normal = normalize(entry);
-  vec3 toLight = normalize(light - entry);
+  vec3 toHole = normalize(light.hole - entry);
   // The light is as bright as two suns.
   const float suns = 2.0;
 
@@ -201,18 +205,17 @@ vec4 keplerRay(Kepler look, vec3 origin, vec3 direction, vec3 light) {
     vec3 reflected = normalize(reflect(direction, bumpedNormal));
     reflectionNoise = reflectionNoise * 0.25 + 0.75;
 
-    // Only where the light is behind the planet.
+    // Only where the hole is behind the planet.
     float glance = saturate(
-      dot(reflected, toLight) * saturate(dot(toLight, direction) - 0.65)
+      dot(reflected, toHole) * saturate(dot(toHole, direction) - 0.65)
     );
     float landMask = finalLand.x + finalLand.y * 1.5;
-    glints = oceanGlint(look, reflected, toLight) *
+    glints = oceanGlint(look, reflected, toHole) *
       (1.0 - saturate(landMask * 3.5)) *
       (1.0 - cloudTex) *
       reflectionNoise;
     glints = mix(glints, look.glint, glance) * suns;
   }
-  c += glints;
 
   float outerGlow = pow(
     1.0 - clamp(distanceFromSphere * 20.0, 0.0, 1.0),
@@ -220,14 +223,27 @@ vec4 keplerRay(Kepler look, vec3 origin, vec3 direction, vec3 light) {
   );
   c += (look.air + vec3(0.2)) * outerGlow * (1.0 - isHit);
 
-  float lit = saturate(dot(toLight, bumpedNormal)) * suns;
+  float lit = (mainDiffuse(light, entry, bumpedNormal) +
+    fillDiffuse(light, bumpedNormal) * light.fillLightStrength *
+      keplerFillLightScale) * suns;
+  float litByHole = saturate(dot(toHole, bumpedNormal)) * suns;
   // The small constant is the light of the stars.
-  c *= lit * 0.75 * uLight + 0.001 + uAmbient;
+  vec3 starlight = 0.001 + uAmbient;
+  c *= lit * 0.75 * uLight + starlight;
+  // The glints are reflections of the hole, so the main light is not used here.
+  c += glints * (litByHole * 0.75 * uLight + starlight);
+  float edgeness = max(1.0 - abs(dot(direction, normal)), 0.0);
+  // Only the edge on the hole's side is bright. The change is gradual, so the
+  // bright side does not jump when the hole passes behind the planet.
+  float holeSide = smoothstep(-0.35, 0.35, dot(toHole, normal));
+  float holeBehind = smoothstep(0.65, 0.95, dot(toHole, direction));
+  c += isHit * uGlintRim * look.glint * uLight *
+    (edgeness * edgeness * holeSide * holeBehind);
   c += isHit * uRim * uAmbient *
-    pow(1.0 - abs(dot(direction, normal)), 3.0);
+    pow(edgeness, 3.0);
 
   float scattering = isGlowHit == 1.0 ? distance(glowEntry, glowExit) : 0.0;
-  scattering *= pow(saturate(dot(direction, toLight) - 0.96), 2.0);
+  scattering *= pow(saturate(dot(direction, toHole) - 0.96), 2.0);
   scattering *= isGlowHit * (1.0 - isHit) * outerGlow * suns;
   c += look.glare * scattering;
 

@@ -60,11 +60,25 @@ uniform float uJetLength;
 uniform vec3 uGlowColor;
 uniform vec3 uTint;
 uniform vec3 uContrast;
-// The light that the hole gives the bodies; the light that reaches every
-// side of them; and how much brighter that is at their edges.
+// The color of the main light and the fill light.
 uniform vec3 uLight;
+// The light on every side of a body, and how much brighter it is at the edge.
 uniform vec3 uAmbient;
 uniform float uRim;
+// How bright the edge of a Kepler planet is when the hole is behind it.
+uniform float uGlintRim;
+// Each body's main light (see lib/scene/render/body_light.dart): its position
+// in xyz and its strength in w.
+uniform vec4 uMainLight0;
+uniform vec4 uMainLight1;
+uniform vec4 uMainLight2;
+uniform vec4 uMainLight3;
+// For each body, how far its main light wraps around to the night side, and
+// how bright its fill light is.
+uniform vec4 uNightSideReaches;
+uniform vec4 uFillLightStrengths;
+// The direction to the fill light, of length 1.
+uniform vec3 uToFillLight;
 // Each body's sphere: its center in xyz and its radius in w. A radius of 0
 // leaves the slot empty. The radius is the planet's own; its rings and glow
 // go farther.
@@ -93,6 +107,34 @@ uniform vec4 uLook3[lookSize];
 // sky and the disk. 0 draws the scene.
 uniform float uPlaceholders;
 uniform vec3 uPlaceholderHole;
+
+// The light on a body. hole and mainLight are positions in the body's space,
+// and toFillLight is a direction in it.
+struct BodyLight {
+  vec3 hole;
+  vec3 mainLight;
+  float mainLightStrength;
+  float nightSideReach;
+  vec3 toFillLight;
+  float fillLightStrength;
+};
+
+// How bright the main light is on the surface at point. It fades out across
+// the edge of the night side. nightSideReach is how wide that fade is.
+float mainDiffuse(BodyLight light, vec3 point, vec3 normal) {
+  float cosine = dot(normalize(light.mainLight - point), normal);
+  float nightSideReach = light.nightSideReach;
+  // If nightSideReach is 0, the code below would divide 0 by 0.
+  if (cosine >= nightSideReach || nightSideReach <= 0.0) {
+    return max(cosine, 0.0) * light.mainLightStrength;
+  }
+  float fade = max(cosine + nightSideReach, 0.0);
+  return fade * fade / (4.0 * nightSideReach) * light.mainLightStrength;
+}
+
+float fillDiffuse(BodyLight light, vec3 normal) {
+  return max(dot(light.toFillLight, normal), 0.0);
+}
 
 #include "planet_ringed.glsl"
 #include "planet_kepler.glsl"
@@ -249,6 +291,22 @@ vec3 toBodyPoint(BodySpace space, vec3 point) {
   return toBodyDirection(space, point - space.center);
 }
 
+BodyLight lightIn(
+  BodySpace space,
+  vec4 mainLight,
+  float nightSideReach,
+  float fillLightStrength
+) {
+  return BodyLight(
+    toBodyPoint(space, vec3(0.0)) * space.scale,
+    toBodyPoint(space, mainLight.xyz) * space.scale,
+    mainLight.w,
+    nightSideReach,
+    toBodyDirection(space, uToFillLight),
+    fillLightStrength
+  );
+}
+
 // The premultiplied color and the coverage of the body in slot at pixel,
 // along the ray from origin in direction. maxDistance is where that ray
 // meets the body behind it, or noHit.
@@ -261,6 +319,9 @@ vec4 shadeBody(
 ) {
   vec4 body;
   vec4 info;
+  vec4 mainLight;
+  float nightSideReach;
+  float fillLightStrength;
   vec4 look[lookSize];
   for (int i = 0; i < lookSize; i++) {
     if (slot == 0) {
@@ -276,15 +337,27 @@ vec4 shadeBody(
   if (slot == 0) {
     body = uBody0;
     info = uSlot0;
+    mainLight = uMainLight0;
+    nightSideReach = uNightSideReaches.x;
+    fillLightStrength = uFillLightStrengths.x;
   } else if (slot == 1) {
     body = uBody1;
     info = uSlot1;
+    mainLight = uMainLight1;
+    nightSideReach = uNightSideReaches.y;
+    fillLightStrength = uFillLightStrengths.y;
   } else if (slot == 2) {
     body = uBody2;
     info = uSlot2;
+    mainLight = uMainLight2;
+    nightSideReach = uNightSideReaches.z;
+    fillLightStrength = uFillLightStrengths.z;
   } else {
     body = uBody3;
     info = uSlot3;
+    mainLight = uMainLight3;
+    nightSideReach = uNightSideReaches.w;
+    fillLightStrength = uFillLightStrengths.w;
   }
 
   float kind = info.w;
@@ -313,7 +386,7 @@ vec4 shadeBody(
       kepler,
       toBodyPoint(space, origin) * space.scale,
       toBodyDirection(space, direction),
-      toBodyPoint(space, vec3(0.0)) * space.scale
+      lightIn(space, mainLight, nightSideReach, fillLightStrength)
     );
   }
 
@@ -334,7 +407,12 @@ vec4 shadeBody(
   );
   vec3 bodyOrigin = toBodyPoint(space, origin) * space.scale;
   vec3 bodyDirection = toBodyDirection(space, direction);
-  vec3 light = toBodyPoint(space, vec3(0.0)) * space.scale;
+  BodyLight light = lightIn(
+    space,
+    mainLight,
+    nightSideReach,
+    fillLightStrength
+  );
   float maxBodyDistance = maxDistance * space.scale;
   bool isSmooth = isRingedSmooth(
     ringed,
@@ -385,7 +463,7 @@ vec4 shadeBody(
       ringPlaneRadius(sampleOrigins[3], sampleDirections[3]);
     float footprint =
       max(length(vec2(across1, across2)) * 4.0 / sqrt(10.0), 1e-4);
-    ring = ringsAlong(ringed, bodyOrigin, bodyDirection, light, footprint);
+    ring = ringsAlong(ringed, bodyOrigin, bodyDirection, light.hole, footprint);
   }
   vec4 c = vec4(0.0);
   for (int i = 0; i < 4; i++) {
@@ -467,9 +545,8 @@ void meetBody(
 }
 
 // Adds nearest and next, the bodies that one piece of the ray meets, to
-// front and back, the first two bodies on the whole ray. Returns whether it
-// set front.
-bool keepMeetings(
+// front and back, the first two bodies on the whole ray.
+void keepMeetings(
   Meeting nearest,
   Meeting next,
   vec3 origin,
@@ -477,27 +554,25 @@ bool keepMeetings(
   inout Hit front,
   inout Hit back
 ) {
-  if (nearest.slot < 0) return false;
+  if (nearest.slot < 0) return;
   if (front.slot >= 0) {
     back = hitOf(nearest, origin, direction);
-    return false;
+    return;
   }
   front = hitOf(nearest, origin, direction);
   if (next.slot >= 0) back = hitOf(next, origin, direction);
-  return true;
 }
 
 // Adds the bodies that the straight piece from origin along direction
 // meets within len to the first two bodies along the ray, front and back.
-// Returns whether it found the front body.
-bool findBodies(
+void findBodies(
   vec3 origin,
   vec3 direction,
   float len,
   inout Hit front,
   inout Hit back
 ) {
-  if (back.slot >= 0) return false;
+  if (back.slot >= 0) return;
   Meeting nearest = Meeting(noHit, -1);
   Meeting next = nearest;
   meetBody(0, uBody0, uSlot0, uLook0[ringLayoutElement], origin, direction,
@@ -508,7 +583,7 @@ bool findBodies(
     len, front, back, nearest, next);
   meetBody(3, uBody3, uSlot3, uLook3[ringLayoutElement], origin, direction,
     len, front, back, nearest, next);
-  return keepMeetings(nearest, next, origin, direction, front, back);
+  keepMeetings(nearest, next, origin, direction, front, back);
 }
 
 // Whether the piece from a to b can come within reach of the center of
@@ -523,19 +598,18 @@ bool canMeet(vec3 a, vec3 b, vec4 body, float reach) {
 }
 
 // As findBodies, for the piece of the bent path from a to b inside the
-// lensing sphere, and only for the slots in candidates. Returns where the
-// new front body is along the piece, from 0 to 1, or 2 if there is none.
-float findBodiesInside(
+// lensing sphere, and only for the slots in candidates.
+void findBodiesInside(
   vec3 a,
   vec3 b,
   bvec4 candidates,
   inout Hit front,
   inout Hit back
 ) {
-  if (back.slot >= 0) return 2.0;
+  if (back.slot >= 0) return;
   vec3 direction = b - a;
   float len = length(direction);
-  if (len <= 0.0) return 2.0;
+  if (len <= 0.0) return;
   direction /= len;
   Meeting nearest = Meeting(noHit, -1);
   Meeting next = nearest;
@@ -555,8 +629,7 @@ float findBodiesInside(
     meetBody(3, uBody3, uSlot3, uLook3[ringLayoutElement], a, direction,
       len, front, back, nearest, next);
   }
-  if (!keepMeetings(nearest, next, a, direction, front, back)) return 2.0;
-  return distance(a, front.point) / len;
+  keepMeetings(nearest, next, a, direction, front, back);
 }
 
 // asinh(x), which this GLSL lacks.
@@ -718,9 +791,49 @@ vec3 grade(vec3 c) {
   return pow(max(c, vec3(0.0)), uContrast) * uTint;
 }
 
-// The straight piece of the ray from origin along direction, of length len:
-// adds the bodies on it to front and back, and the hole's light on it to
-// emission, or to frontEmission for the light in front of a new front body.
+// The hole's light along a ray, in three layers: in front of the first body,
+// between the two bodies, and behind the second.
+struct LayeredLight {
+  vec3 front;
+  vec3 middle;
+  vec3 back;
+};
+
+// How far from a the front and the middle layer end, on the piece of the ray
+// that starts at a. hadFront and hadBack say if the ray met the front and the
+// back body before a.
+vec2 layerEnds(
+  vec3 a,
+  float len,
+  bool hadFront,
+  bool hadBack,
+  Hit front,
+  Hit back
+) {
+  return vec2(
+    hadFront ? 0.0 : front.slot >= 0 ? distance(a, front.point) : len,
+    hadBack ? 0.0 : back.slot >= 0 ? distance(a, back.point) : len
+  );
+}
+
+// The layer that the ray is in: 0 before it meets a body, 1 after the first
+// body, 2 after the second.
+int layerBehind(Hit front, Hit back) {
+  return front.slot < 0 ? 0 : back.slot < 0 ? 1 : 2;
+}
+
+void addLight(vec3 light, int layer, inout LayeredLight sum) {
+  if (layer == 0) {
+    sum.front += light;
+  } else if (layer == 1) {
+    sum.middle += light;
+  } else {
+    sum.back += light;
+  }
+}
+
+// Follows a straight piece of the ray, of length len. Adds the bodies that it
+// meets to front and back, and the hole's light to emission.
 void straightPiece(
   vec3 origin,
   vec3 direction,
@@ -729,31 +842,77 @@ void straightPiece(
   float sphere,
   inout Hit front,
   inout Hit back,
-  inout vec3 emission,
-  inout vec3 frontEmission
+  inout LayeredLight emission
 ) {
-  bool isNewFront = findBodies(origin, direction, len, front, back);
+  bool hadFront = front.slot >= 0;
+  bool hadBack = back.slot >= 0;
+  findBodies(origin, direction, len, front, back);
   if (uPlaceholders > 0.5) return;
-  float cut = isNewFront ? distance(origin, front.point) : len;
-  emission += straightLight(origin, direction, cut, unit, sphere);
-  if (isNewFront) {
-    frontEmission = emission;
-    emission = straightLight(origin + direction * cut, direction, len - cut,
-      unit, sphere);
+  // Most pieces meet no new body, so all their light goes to one layer. This
+  // skips the slow loop below.
+  if (hadFront == (front.slot >= 0) && hadBack == (back.slot >= 0)) {
+    addLight(straightLight(origin, direction, len, unit, sphere),
+      layerBehind(front, back), emission);
+    return;
+  }
+  vec2 ends = layerEnds(origin, len, hadFront, hadBack, front, back);
+  float start = 0.0;
+  for (int layer = 0; layer < 3; layer++) {
+    float end = layer == 0 ? ends.x : layer == 1 ? ends.y : len;
+    if (end <= start) continue;
+    vec3 light = straightLight(origin + direction * start, direction,
+      end - start, unit, sphere);
+    addLight(light, layer, emission);
+    start = end;
+  }
+}
+
+// Follows a piece of the bent ray inside the lensing sphere, from a to b, in
+// hole units. Adds the bodies that it meets to front and back, and the hole's
+// light to emission. Looks only for the bodies in candidates.
+void bentPiece(
+  vec3 a,
+  vec3 b,
+  float unit,
+  float sphere,
+  bvec4 candidates,
+  inout Hit front,
+  inout Hit back,
+  inout LayeredLight emission
+) {
+  bool hadFront = front.slot >= 0;
+  bool hadBack = back.slot >= 0;
+  if (any(candidates)) {
+    findBodiesInside(a * unit, b * unit, candidates, front, back);
+  }
+  if (uPlaceholders > 0.5) return;
+  if (hadFront == (front.slot >= 0) && hadBack == (back.slot >= 0)) {
+    addLight(lightAlong(a, b, sphere, true), layerBehind(front, back),
+      emission);
+    return;
+  }
+  float len = distance(a, b);
+  vec2 ends = layerEnds(a * unit, len * unit, hadFront, hadBack, front,
+    back) / (len * unit);
+  float start = 0.0;
+  for (int layer = 0; layer < 3; layer++) {
+    float end = layer == 0 ? ends.x : layer == 1 ? ends.y : 1.0;
+    if (end <= start) continue;
+    vec3 light = lightAlong(mix(a, b, start), mix(a, b, end), sphere, true);
+    addLight(light, layer, emission);
+    start = end;
   }
 }
 
 // Follows the ray from the camera along direction past the hole. Adds the
-// bodies it meets to front and back, and the hole's light to emission
-// (behind the front body) or frontEmission (in front of it). Sets
+// bodies it meets to front and back, and the hole's light to emission. Sets
 // skyDirection to where the ray ends, and returns how much of the sky
 // shows there: 0 if the hole catches the ray.
 float traceRay(
   vec3 direction,
   inout Hit front,
   inout Hit back,
-  inout vec3 emission,
-  inout vec3 frontEmission,
+  inout LayeredLight emission,
   out vec3 skyDirection
 ) {
   float unit = holeUnit(uDiskOuter);
@@ -772,14 +931,14 @@ float traceRay(
       ? along - sqrt(uHoleShadowRadius * uHoleShadowRadius - b * b)
       : noHit;
     straightPiece(uCamera, direction, len, unit, sphere, front, back,
-      emission, frontEmission);
+      emission);
     return isCaught ? 0.0 : 1.0;
   }
 
   // To the lensing sphere.
   float entry = along - sqrt(uLensingRadius * uLensingRadius - b * b);
   straightPiece(uCamera, direction, entry, unit, sphere,
-    front, back, emission, frontEmission);
+    front, back, emission);
 
   // Inside it, along the path. The hole pulls the ray only toward itself,
   // so the path stays in the plane through the hole and the straight ray.
@@ -793,7 +952,6 @@ float traceRay(
     reach.z > 0.0 && abs(dot(uBody2.xyz, normal)) < reach.z,
     reach.w > 0.0 && abs(dot(uBody3.xyz, normal)) < reach.w
   );
-  bool hasCandidates = any(candidates);
   float share = b / uLensingRadius;
   vec3 point = (uCamera + direction * entry) / unit;
   for (int k = 0; k < pathPoints; k++) {
@@ -804,19 +962,7 @@ float traceRay(
     vec3 next = xy.x * direction + xy.y * across;
     // The points after the path's end are all its last point.
     if (distance(next, point) < 1e-4) break;
-    float cut = hasCandidates
-      ? findBodiesInside(point * unit, next * unit, candidates, front, back)
-      : 2.0;
-    if (uPlaceholders < 0.5) {
-      if (cut <= 1.0) {
-        // The light in front of the new front body, and behind it.
-        vec3 meeting = mix(point, next, cut);
-        frontEmission = emission + lightAlong(point, meeting, sphere, true);
-        emission = lightAlong(meeting, next, sphere, true);
-      } else {
-        emission += lightAlong(point, next, sphere, true);
-      }
-    }
+    bentPiece(point, next, unit, sphere, candidates, front, back, emission);
     point = next;
   }
   if (isCaught) return 0.0;
@@ -825,10 +971,11 @@ float traceRay(
   float turn = pathValue(share, turnRow) * turnLimit;
   skyDirection = cos(turn) * direction - sin(turn) * across;
   if (uPlaceholders < 0.5) {
-    emission += uGlowColor * pathValue(share, glowRow) * glowLimit;
+    addLight(uGlowColor * pathValue(share, glowRow) * glowLimit,
+      layerBehind(front, back), emission);
   }
   straightPiece(point * unit, skyDirection, noHit, unit, sphere,
-    front, back, emission, frontEmission);
+    front, back, emission);
   return 1.0;
 }
 
@@ -837,45 +984,51 @@ void main() {
   vec3 direction = rayThrough(pixel);
   Hit front = noBody();
   Hit back = noBody();
-  vec3 emission = vec3(0.0);
-  vec3 frontEmission = vec3(0.0);
+  LayeredLight emission = LayeredLight(vec3(0.0), vec3(0.0), vec3(0.0));
   vec3 skyDirection;
   float skyShare = traceRay(
     direction,
     front,
     back,
     emission,
-    frontEmission,
     skyDirection
   );
 
-  // What shows behind the bodies, and the light in front of the front body.
-  vec3 background;
-  vec3 frontLight = vec3(0.0);
+  // Each layer's light is the difference that it makes to the graded total.
+  // If the layers were graded one by one, the edges of transparent parts, such
+  // as a planet's glow, would show.
+  vec3 sky;
+  LayeredLight light = LayeredLight(vec3(0.0), vec3(0.0), vec3(0.0));
   if (uPlaceholders > 0.5) {
-    background = skyShare > 0.0 ? vec3(0.0) : uPlaceholderHole;
+    sky = skyShare > 0.0 ? vec3(0.0) : uPlaceholderHole;
   } else {
-    background = cachedSky(skyDirection) * skyShare;
-    if (dot(emission, emission) > 0.0) background += grade(emission);
-    if (front.slot >= 0 && dot(frontEmission, frontEmission) > 0.0) {
-      frontLight = grade(frontEmission);
+    sky = cachedSky(skyDirection) * skyShare;
+    light.front = grade(emission.front);
+    if (front.slot >= 0) {
+      vec3 toBack = grade(emission.front + emission.middle);
+      light.middle = toBack - light.front;
+      light.back =
+        grade(emission.front + emission.middle + emission.back) - toBack;
     }
   }
 
   // The front body, then the back one where the front lets it show. The
   // back body hides a ringed planet behind its rings. One call of
   // shadeBody, so the shading is compiled once.
-  vec4 body = vec4(0.0);
+  vec4 c = vec4(light.front, 0.0);
   for (int layer = 0; layer < 2; layer++) {
     Hit hit = layer == 0 ? front : back;
-    if (hit.slot < 0 || body.a >= 1.0) break;
-    body += shadeBody(
-      hit.slot,
-      pixel,
-      hit.origin,
-      hit.direction,
-      layer == 0 && back.slot >= 0 ? length(back.point - front.origin) : noHit
-    ) * (1.0 - body.a);
+    if (c.a >= 1.0) break;
+    if (hit.slot >= 0) {
+      c += shadeBody(
+        hit.slot,
+        pixel,
+        hit.origin,
+        hit.direction,
+        layer == 0 && back.slot >= 0 ? length(back.point - front.origin) : noHit
+      ) * (1.0 - c.a);
+    }
+    c.rgb += (layer == 0 ? light.middle : light.back) * (1.0 - c.a);
   }
-  fragColor = vec4(frontLight + body.rgb + background * (1.0 - body.a), 1.0);
+  fragColor = vec4(c.rgb + sky * (1.0 - c.a), 1.0);
 }

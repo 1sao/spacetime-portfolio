@@ -3,7 +3,7 @@
 // License: CC0
 //
 // Changed for this project: only the planet and its rings, as a function of
-// a ray in the planet's own space, lit from the hole. tanh is
+// a ray in the planet's own space, lit by BodyLight. tanh is
 // written out, because Flutter's web shaders do not have it.
 
 // A banded planet with rings, for scene.frag. RingedLook in
@@ -47,6 +47,10 @@ float ringHalfWidth(vec4 ringLayout) {
   return ringLayout.y + ringLayout.z + ringLayout.w;
 }
 const float ringedPi = 3.141592654;
+
+// ringedPostProcess makes dim light dimmer, so a ringed planet needs more
+// ambient light than a Kepler one.
+const float ringedAmbientScale = 3.0;
 
 vec3 tanh3(vec3 c) {
   return 1.0 - 2.0 / (exp(2.0 * c) + 1.0);
@@ -156,21 +160,22 @@ vec4 rings(
 }
 
 // The planet's color where the ray hits it, from planetSpan.x to
-// planetSpan.y along the ray. light is the hole's position.
+// planetSpan.y along the ray.
 vec3 ringedPlanet(
   Ringed look,
   vec3 origin,
   vec3 direction,
   vec2 planetSpan,
-  vec3 light
+  BodyLight light
 ) {
   vec3 point = origin + direction * planetSpan.x;
   vec3 normal = normalize(point);
-  vec3 toLight = normalize(light - point);
+  vec3 toHole = normalize(light.hole - point);
   vec3 reflected = reflect(direction, normal);
-  vec3 reflection = lightGlow(reflected, toLight);
+  vec3 reflection = lightGlow(reflected, toHole);
   float fresnel = pow(1.0 - abs(dot(direction, normal)), 15.0);
-  float diffuse = max(dot(toLight, normal), 0.0);
+  float diffuse = pow(mainDiffuse(light, point, normal), 0.75) +
+    pow(fillDiffuse(light, normal), 0.75) * light.fillLightStrength;
   // How much of the planet the ray goes through, from 0 at the edge to 1
   // through the center. Light shines through where it is thin.
   float thickness = (planetSpan.y - planetSpan.x) / (2.0 * ringedRadius);
@@ -193,8 +198,8 @@ vec3 ringedPlanet(
   c += look.rim * edgeness;
 
   return fresnel * reflection +
-    pow(lightGlow(direction, toLight), vec3(0.85)) * throughEdge +
-    c * (pow(diffuse, 0.75) + uAmbient) +
+    pow(lightGlow(direction, toHole), vec3(0.85)) * throughEdge +
+    c * (diffuse + uAmbient * ringedAmbientScale) +
     uRim * uAmbient * edgeness;
 }
 
@@ -211,7 +216,7 @@ vec4 ringsAlong(
   Ringed look,
   vec3 origin,
   vec3 direction,
-  vec3 light,
+  vec3 hole,
   float footprint
 ) {
   float toRingPlane = -origin.y / direction.y;
@@ -229,7 +234,7 @@ vec4 ringsAlong(
   // The planet's shadow on the rings.
   vec2 shadowChord = ringedSphereSpan(
     ringPoint,
-    normalize(light - ringPoint),
+    normalize(hole - ringPoint),
     ringedRadius
   );
   float shadowDepth = (shadowChord.y - shadowChord.x) / (2.0 * ringedRadius);
@@ -244,7 +249,7 @@ vec4 ringedRay(
   Ringed look,
   vec3 origin,
   vec3 direction,
-  vec3 light,
+  BodyLight light,
   float maxDistance,
   vec4 ring
 ) {
