@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
-import 'package:web_address_bar/web_address_bar.dart';
 
 import 'app.dart';
 import 'third_party_licenses.dart';
@@ -9,8 +8,10 @@ import 'third_party_licenses.dart';
 void main() {
   setUrlStrategy(_CollapsingPathUrlStrategy());
   addThirdPartyLicenses();
-  // Lets a phone's browser hide its address bar as the page scrolls.
-  WebAddressBar.enable();
+  // TODO: Test WebAddressBar.enable() on the live site over HTTPS. Over
+  //  plain HTTP, Chrome on Android throttles the touch moves that it
+  //  rebuilds, so the page scrolls in jumps and loses flings. Also, the
+  //  area under the address bar stays black while a finger is down.
   runApp(const ProviderScope(child: App()));
 }
 

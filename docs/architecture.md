@@ -230,6 +230,7 @@ Flutter, `space/` imports only `foundation`, for its listenables, and
   hidden (CSS `lvh`), and the page's layout, such as the Landing's height,
   uses the window's height with the bar shown (`svh`). Neither changes
   when the bar moves, so the layout does not jump during a scroll.
+  The package is off until it is tested on the live site over HTTPS.
 - **Vectors:** `vector_math_64`. Azimuth 0 points along +z. A camera that
   does not roll has forward × world up as its right; a roll turns right and
   up about forward.
