@@ -9,8 +9,11 @@ final sectionsProvider = Provider<List<Section>>((ref) => sections);
 
 final bodiesProvider = Provider<Map<SectionId, Body>>((ref) => bodies);
 
-final bodiesInPageOrderProvider = Provider<List<Body>>((ref) {
-  final sections = ref.watch(sectionsProvider);
+/// In page order.
+final bodiesBySectionProvider = Provider<Map<Section, Body>>((ref) {
   final bodies = ref.watch(bodiesProvider);
-  return [for (final section in sections) ?bodies[section.id]];
+  return {
+    for (final section in ref.watch(sectionsProvider))
+      section: ?bodies[section.id],
+  };
 });

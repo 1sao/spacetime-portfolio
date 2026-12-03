@@ -9,6 +9,7 @@ import '../scene/framing/landing_station.dart';
 import '../scene/landing_drag_shot_decorator_provider.dart';
 import '../viewport/reading_panel.dart';
 import '../viewport/window_size.dart';
+import 'body_titles/body_titles.dart';
 import 'hooks.dart';
 import 'reading/heading.dart';
 import 'reading_screen.dart';
@@ -25,11 +26,8 @@ class Landing extends ConsumerStatefulWidget {
 class _LandingState extends ConsumerState<Landing> {
   final _introKey = GlobalKey();
 
-  static const _bodyTitleHeight = 34.0;
   static const _introMaxWidth = 490.0;
-  static const _titleSpaceBelowRow =
-      SiteSpacing.titleRow + _bodyTitleHeight + SiteSpacing.titleTier;
-  static const _titleSpaceBelowColumn = 30.0;
+  static const _floorAboveIntro = 44.0;
 
   @override
   Widget build(BuildContext context) {
@@ -40,9 +38,7 @@ class _LandingState extends ConsumerState<Landing> {
     final isCompact = widthClass == WidthClass.compact;
     // The intro's height changes with the text size.
     MediaQuery.textScalerOf(context);
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _setLandingFloor(widthClass.landingNavigationOrientation),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _setLandingFloor());
 
     return SizedBox(
       height: math.max(
@@ -53,6 +49,7 @@ class _LandingState extends ConsumerState<Landing> {
       child: Stack(
         children: [
           const Positioned.fill(child: _DragArea()),
+          const Positioned.fill(child: BodyTitles()),
           Positioned(
             left: isBesidePanel
                 ? ReadingPanel.of(window.width).left + SiteSpacing.readerPad
@@ -80,7 +77,7 @@ class _LandingState extends ConsumerState<Landing> {
     );
   }
 
-  void _setLandingFloor(LandingNavigationOrientation orientation) {
+  void _setLandingFloor() {
     if (!mounted) return;
     final intro = _introKey.currentContext!.findRenderObject()! as RenderBox;
     // At scroll 0 the Landing's top is the scene's top.
@@ -88,11 +85,7 @@ class _LandingState extends ConsumerState<Landing> {
         .localToGlobal(Offset.zero, ancestor: context.findRenderObject())
         .dy;
     ref.read(measuredLandingFloorProvider.notifier).floor =
-        introTop -
-        switch (orientation) {
-          LandingNavigationOrientation.horizontal => _titleSpaceBelowRow,
-          LandingNavigationOrientation.vertical => _titleSpaceBelowColumn,
-        };
+        introTop - _floorAboveIntro;
   }
 }
 

@@ -7,6 +7,8 @@ class Range {
 
   double get length => end - start;
 
+  double clamp(double value) => value.clamp(start, end);
+
   double at(double fraction) => start + length * fraction;
 
   /// Clamped to 0 to 1. 0 in an interval of no length.

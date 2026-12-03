@@ -9,7 +9,6 @@ import 'package:material_ui/material_ui.dart';
 import '../content/content.dart';
 import '../providers.dart';
 import '../scene/framing/reading_screen_geometry.dart';
-import '../scene/page_scroll.dart';
 import '../scene/render/opaque_surface.dart';
 import '../viewport/reading_panel.dart';
 import '../viewport/window_size.dart';
@@ -18,6 +17,7 @@ import 'corners.dart';
 import 'enamel.dart';
 import 'hooks.dart';
 import 'previews.dart';
+import 'section_scroller.dart';
 import 'sections/about_section.dart';
 import 'sections/contact_section.dart';
 import 'sections/credits_section.dart';
@@ -43,7 +43,6 @@ class ReadingScreen extends HookConsumerWidget {
   };
 
   static const _riseHeight = 6.0;
-  static const _aboutMargin = 40.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -109,14 +108,6 @@ class ReadingScreen extends HookConsumerWidget {
       return null;
     }, [isLanding]);
 
-    void scrollToAbout() => ref
-        .read(pageScrollControllerProvider)
-        .animateTo(
-          spanOf(SectionId.about).top - _aboutMargin,
-          duration: const Duration(milliseconds: 700),
-          curve: Curves.easeInOutCubic,
-        );
-
     final sections = [
       for (final section in ref.watch(sectionsProvider))
         KeyedSubtree(key: sectionKeys[section.id], child: section.id.widget),
@@ -124,7 +115,8 @@ class ReadingScreen extends HookConsumerWidget {
     final cover = isLanding
         ? _LandingCover(
             onHover: (isHovered) => riseTo(isHovered ? _riseHeight : 0),
-            onTap: scrollToAbout,
+            onTap: () =>
+                ref.read(sectionScrollerProvider).scrollTo(SectionId.about),
           )
         : null;
     return AnimatedBuilder(

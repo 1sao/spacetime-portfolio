@@ -1,21 +1,17 @@
 import 'content.dart';
 
 const List<Section> sections = [
-  Section(id: SectionId.about, title: 'About', descriptor: '[Who I am]'),
-  Section(
-    id: SectionId.work,
-    title: 'Work',
-    descriptor: '13 tenants · 1M+ downloads',
-  ),
+  Section(id: SectionId.about, title: 'About', descriptor: 'Who I am'),
+  Section(id: SectionId.work, title: 'Portfolio', descriptor: 'Best works'),
   Section(
     id: SectionId.personal,
-    title: 'Personal',
-    descriptor: '[Side projects]',
+    title: 'Experiments',
+    descriptor: 'Side projects',
   ),
   Section(
     id: SectionId.contact,
-    title: 'CV & Contact',
-    descriptor: '[CV, LinkedIn, GitHub, email]',
+    title: 'CV & Contacts',
+    descriptor: 'GitHub, socials',
   ),
   Section(id: SectionId.credits, title: 'Credits'),
 ];

@@ -18,11 +18,11 @@ Credits, which frames the hole.
 
 This document describes the design that the code is built toward. Today the
 page has the intro (the owner's name, role and welcome line on the
-Landing), the reading screen, and the peek (the top of the reading screen,
-under the Landing). The scroll moves the camera from the Landing to each
-section's body and the hole, and sets the clocks (see "Scroll"). The
-camera glides after the page, and a drag on the Landing moves time.
-Titles and URL fragments do not yet move the scene.
+Landing), the body titles, the reading screen, and the peek (the top of
+the reading screen, under the Landing). The scroll moves the camera from
+the Landing to each section's body and the hole, and sets the clocks (see
+"Scroll"). The camera glides after the page, and a drag on the Landing
+moves time. URL fragments do not yet move the scene.
 
 ## Rendering
 
@@ -52,10 +52,10 @@ Titles and URL fragments do not yet move the scene.
   `scene/framing/` gives these three for the scene's size. Material 3's
   window size classes set two choices, which the page uses too: the
   orientation of the Landing's navigation, and whether the sections are
-  in a panel or on cards. Under 600 px wide, the Landing's line of bodies
+  in a panel or on cards. Under 840 px wide, the Landing's line of bodies
   stands upright, with a quarter turn of roll.
-  The page gives the Landing a floor, which is the room for the body
-  titles above the top of the intro. The Landing's line moves up until
+  The page gives the Landing a floor a little above the top of the
+  intro. The Landing's line moves up until
   the hole and the bodies are above the floor, but no higher than the top
   of the screen. The sky's set of directions is made for the shortest
   focal length of the framings, so that every star gets a pixel in every
@@ -65,6 +65,11 @@ Titles and URL fragments do not yet move the scene.
   leaders, placed by the CPU projection. It does not bend rays: the design
   keeps the bodies that have titles out of the region where the hole's
   bending shows, and a test checks this.
+- **Body titles:** a leader goes from each body up at 45° to the corner
+  of its title. The title is a link to its section. Where the titles lie
+  is a choice by the window's size: in one row above the bodies, or each
+  beside its body in the column. The titles show while the bodies are
+  lined up, at orbit time 0, and fade out as the orbit time goes from it.
 - **Shader language limits** (impellerc compiles to SkSL on the web):
   - Loop bounds are constants; use `if (i >= n) break;` for a variable count.
   - No `uint` and no bit operations.
@@ -99,6 +104,8 @@ lib/
   ui/          the page: the Landing, the reading screen, the colors and
                the type
     sections/  one widget for each section, with its text
+    body_titles/
+               the titles of the bodies on the Landing, and their leaders
     reading/   the pieces that the sections are built from: headings,
                entries, paragraphs, wells, links
   viewport/    the window's width and its width class, its height with
@@ -126,7 +133,7 @@ Flutter, `space/` imports only `foundation`, for its listenables, and
 ## Rules
 
 1. **Compute each frame once.** One immutable snapshot per tick holds the
-   camera, the two clocks and the body positions. The shader's uniforms and
+   camera, the clocks and the body positions. The shader's uniforms and
    every overlay read that same snapshot, so overlays never drift from the
    scene. Its `vector_math` vectors are mutable, so nothing changes them in
    place.
@@ -268,6 +275,9 @@ shows the system as it was.
   move it.
 - **Arrival.** Once the scene is ready, the camera and the bodies arrive
   at the Landing.
+- **Highlight spin.** A hover on a body or its title, or the focus on its
+  title, highlights the body, and it spins. Its spin time then differs
+  from the one that the hole and the other bodies share.
 
 ## Routing
 
@@ -295,8 +305,8 @@ almost none of the site's words.
 ## Accessibility, motion and quality
 
 - **Reduced motion** (`MediaQuery.disableAnimations`): no arrival, no
-  drift and no sway, and the camera follows the page at once instead of
-  gliding.
+  drift, no sway and no highlight spin, and the camera follows the page at
+  once instead of gliding.
 - **All the site's text is on the reading screen,** as text with real
   headings, so screen readers and the keyboard reach all of it without the
   scene. Body titles are real, focusable links. The scene is decorative.

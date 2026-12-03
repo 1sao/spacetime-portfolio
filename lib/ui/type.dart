@@ -10,9 +10,6 @@ abstract final class SiteFonts {
 }
 
 /// The site's type styles for one set of window widths.
-///
-/// A [TextStyle] cannot change the case, so the text of [roleLabel] and
-/// [listLabel] is in uppercase already.
 class SiteType extends ThemeExtension<SiteType> {
   const SiteType({
     required this.ownerName,
@@ -24,37 +21,39 @@ class SiteType extends ThemeExtension<SiteType> {
     required this.entryDetails,
     required this.roleLabel,
     required this.listLabel,
+    required this.bodyTitle,
+    required this.bodyDescriptor,
   });
 
-  SiteType._({required bool isCompact})
+  SiteType._(WidthClass widthClass)
     : this(
         ownerName: _saira(
-          size: isCompact ? 34 : 44,
+          size: widthClass.isCompact ? 34 : 44,
           weight: 700,
           width: 115,
-          letterSpacing: isCompact ? -0.17 : -0.22,
+          letterSpacing: widthClass.isCompact ? -0.17 : -0.22,
           color: SiteColors.lampWhite,
         ),
         sectionHeading: _saira(
-          size: isCompact ? 46 : 64,
+          size: widthClass.isCompact ? 46 : 64,
           weight: 700,
           width: 118,
-          letterSpacing: isCompact ? -0.46 : -0.64,
+          letterSpacing: widthClass.isCompact ? -0.46 : -0.64,
           color: SiteColors.lampWhite,
         ),
         entryHeading: _saira(
-          size: isCompact ? 25 : 30,
+          size: widthClass.isCompact ? 25 : 30,
           weight: 650,
           width: 105,
           height: 1.2,
           color: SiteColors.lampWhite,
         ),
         firstLine: _atkinson(
-          size: isCompact ? 20 : 22,
+          size: widthClass.isCompact ? 20 : 22,
           height: 1.5,
           color: SiteColors.lampWhite,
         ),
-        welcome: _atkinson(size: isCompact ? 17 : 19, height: 1.5),
+        welcome: _atkinson(size: widthClass.isCompact ? 17 : 19, height: 1.5),
         body: _atkinson(size: 18, height: 1.6),
         entryDetails: _atkinson(
           size: 15,
@@ -75,13 +74,26 @@ class SiteType extends ThemeExtension<SiteType> {
           letterSpacing: 0.56,
           color: SiteColors.dialGray,
         ),
+        bodyTitle: _saira(
+          size: widthClass == WidthClass.large ? 16 : 14,
+          weight: 600,
+          width: 108,
+          letterSpacing: widthClass == WidthClass.large ? 1.12 : 0.98,
+          color: SiteColors.signalAmber,
+        ),
+        bodyDescriptor: _atkinson(
+          size: widthClass.isCompact ? 12.5 : 13.5,
+          height: 1.2,
+          color: SiteColors.dialGray,
+        ),
       );
 
-  static final _compact = SiteType._(isCompact: true);
-  static final _standard = SiteType._(isCompact: false);
+  static final _typesByWidthClass = {
+    for (final widthClass in WidthClass.values)
+      widthClass: SiteType._(widthClass),
+  };
 
-  static SiteType of(WidthClass widthClass) =>
-      widthClass == WidthClass.compact ? _compact : _standard;
+  static SiteType of(WidthClass widthClass) => _typesByWidthClass[widthClass]!;
 
   final TextStyle ownerName;
   final TextStyle sectionHeading;
@@ -98,6 +110,12 @@ class SiteType extends ThemeExtension<SiteType> {
   /// The terms of a list, such as the contact list.
   final TextStyle listLabel;
 
+  /// The titles of the bodies on the Landing.
+  final TextStyle bodyTitle;
+
+  /// The line under a body title.
+  final TextStyle bodyDescriptor;
+
   @override
   SiteType copyWith({
     TextStyle? ownerName,
@@ -109,6 +127,8 @@ class SiteType extends ThemeExtension<SiteType> {
     TextStyle? entryDetails,
     TextStyle? roleLabel,
     TextStyle? listLabel,
+    TextStyle? bodyTitle,
+    TextStyle? bodyDescriptor,
   }) => SiteType(
     ownerName: ownerName ?? this.ownerName,
     sectionHeading: sectionHeading ?? this.sectionHeading,
@@ -119,6 +139,8 @@ class SiteType extends ThemeExtension<SiteType> {
     entryDetails: entryDetails ?? this.entryDetails,
     roleLabel: roleLabel ?? this.roleLabel,
     listLabel: listLabel ?? this.listLabel,
+    bodyTitle: bodyTitle ?? this.bodyTitle,
+    bodyDescriptor: bodyDescriptor ?? this.bodyDescriptor,
   );
 
   @override
@@ -135,6 +157,8 @@ class SiteType extends ThemeExtension<SiteType> {
       entryDetails: mix(entryDetails, other.entryDetails),
       roleLabel: mix(roleLabel, other.roleLabel),
       listLabel: mix(listLabel, other.listLabel),
+      bodyTitle: mix(bodyTitle, other.bodyTitle),
+      bodyDescriptor: mix(bodyDescriptor, other.bodyDescriptor),
     );
   }
 }
@@ -171,3 +195,7 @@ TextStyle _atkinson({
   height: height,
   color: color,
 );
+
+extension on WidthClass {
+  bool get isCompact => this == WidthClass.compact;
+}

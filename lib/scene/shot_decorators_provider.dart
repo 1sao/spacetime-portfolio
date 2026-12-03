@@ -4,6 +4,7 @@ import '../space/combined_value.dart';
 import '../space/scroll/arrival_shot_decorator.dart';
 import '../space/scroll/follow_cursor_shot_decorator.dart';
 import '../space/scroll/glide_shot_decorator.dart';
+import '../space/scroll/highlight_spin_shot_decorator.dart';
 import '../space/scroll/line_up_arrival.dart';
 import '../space/scroll/shot_decorator.dart';
 import '../space/scroll/tilt_down_arrival.dart';
@@ -11,6 +12,7 @@ import '../space/scroll/wobble_shot_decorator.dart';
 import '../viewport/motion.dart';
 import 'cursor_position.dart';
 import 'framing/scene_screen.dart';
+import 'highlighted_body.dart';
 import 'landing_drag_shot_decorator_provider.dart';
 import 'page_scroll.dart';
 import 'ref_value_listenable.dart';
@@ -53,6 +55,10 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
     isSceneReady: isSceneReady,
     isMotionReduced: isMotionReduced,
   );
+  final highlightSpin = HighlightSpinShotDecorator(
+    highlightedBody: ref.watch(highlightedBodyProvider),
+    isMotionReduced: isMotionReduced,
+  );
   ref.onDispose(() {
     lineUp.dispose();
     glide.dispose();
@@ -60,6 +66,7 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
     wobble.dispose();
     followCursor.dispose();
     tiltDown.dispose();
+    highlightSpin.dispose();
   });
   return List.unmodifiable([
     lineUp,
@@ -68,5 +75,6 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
     wobble,
     followCursor,
     tiltDown,
+    highlightSpin,
   ]);
 });

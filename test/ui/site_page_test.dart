@@ -60,8 +60,9 @@ void main() {
       Size(1600, 1000),
       Size(1280, 720),
       Size(2560, 900),
+      Size(840, 800),
+      Size(839, 800),
       Size(600, 800),
-      Size(599, 800),
       Size(390, 844),
       sideways,
     ];
@@ -283,6 +284,7 @@ void main() {
           .container()
           .read(frameSnapshotListenableProvider)
           .value
+          .clocks
           .orbitTime;
       final before = orbitTime();
 

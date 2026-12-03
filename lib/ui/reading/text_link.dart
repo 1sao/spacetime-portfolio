@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/link.dart';
 
 import '../colors.dart';
+import '../keyboard_focus_painter.dart';
 import '../previews.dart';
 import '../type.dart';
 
@@ -18,7 +19,7 @@ class TextLink extends StatefulWidget {
 }
 
 class _TextLinkState extends State<TextLink> {
-  var _hasFocusHighlight = false;
+  var _hasKeyboardFocus = false;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +37,7 @@ class _TextLinkState extends State<TextLink> {
             ? MouseCursor.defer
             : SystemMouseCursors.click,
         onShowFocusHighlight: (isShown) =>
-            setState(() => _hasFocusHighlight = isShown),
+            setState(() => _hasKeyboardFocus = isShown),
         actions: {
           ActivateIntent: CallbackAction<ActivateIntent>(
             onInvoke: (_) => followLink?.call(),
@@ -45,8 +46,10 @@ class _TextLinkState extends State<TextLink> {
         child: GestureDetector(
           onTap: followLink,
           child: CustomPaint(
-            foregroundPainter: _hasFocusHighlight
-                ? const _FocusHighlightPainter()
+            foregroundPainter: _hasKeyboardFocus
+                ? const KeyboardFocusPainter(
+                    borderRadius: BorderRadius.all(Radius.circular(3)),
+                  )
                 : null,
             child: Text(widget.text, style: style),
           ),
@@ -54,25 +57,6 @@ class _TextLinkState extends State<TextLink> {
       ),
     );
   }
-}
-
-class _FocusHighlightPainter extends CustomPainter {
-  const _FocusHighlightPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) => canvas.drawRRect(
-    RRect.fromRectAndRadius(
-      (Offset.zero & size).inflate(4),
-      const Radius.circular(3),
-    ),
-    Paint()
-      ..color = SiteColors.signalAmber
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2,
-  );
-
-  @override
-  bool shouldRepaint(_FocusHighlightPainter oldDelegate) => false;
 }
 
 @ReadingPreview('TextLink')

@@ -81,10 +81,8 @@ class ScrollScript {
   Shot shotAt(double scrollOffset, {required double spinDrift}) {
     final cue = cueAt(scrollOffset);
     return Shot(
-      clocks: Clocks(
-        scrollTime: cue.scrollTimeAt(scrollOffset),
-        extraSpinTime: spinDrift,
-      ),
+      clocks: Clocks(scrollTime: cue.scrollTimeAt(scrollOffset))
+          .advance(spinTime: spinDrift),
       cue: cue,
       cameraAt: (orbitTime) => cue.cameraAt(scrollOffset, orbitTime),
     );

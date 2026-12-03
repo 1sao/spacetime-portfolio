@@ -20,7 +20,7 @@ final landingStationProvider = Provider<Station>(
     landingFraming(
       ref.watch(sceneScreenProvider),
       focalLength: ref.watch(focalLengthsProvider).landing,
-      bodies: ref.watch(bodiesInPageOrderProvider),
+      bodies: ref.watch(bodiesBySectionProvider).values.toList(),
       floor: ref.watch(measuredLandingFloorProvider),
     ),
   ),

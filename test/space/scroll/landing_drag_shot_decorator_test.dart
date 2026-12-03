@@ -29,7 +29,7 @@ void main() {
     final dragged = run.frame(frameSeconds);
 
     expect(dragged.clocks.orbitTime, greaterThan(still.clocks.orbitTime));
-    expect(dragged.clocks.spinTime, greaterThan(still.clocks.spinTime));
+    expect(dragged.clocks.holeSpinTime, greaterThan(still.clocks.holeSpinTime));
     expect(
       dragged.camera.fromTarget.azimuth,
       isNot(nearlyEquals(still.camera.fromTarget.azimuth)),
@@ -44,7 +44,7 @@ void main() {
 
     expect(run.drag.isTickNeeded.value, isFalse);
     expect(rewound.clocks.orbitTime, still.clocks.orbitTime);
-    expect(rewound.clocks.spinTime, still.clocks.spinTime);
+    expect(rewound.clocks.holeSpinTime, still.clocks.holeSpinTime);
     expect(
       rewound.camera.position.distanceTo(still.camera.position),
       nearlyEquals(0),

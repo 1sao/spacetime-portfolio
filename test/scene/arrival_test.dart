@@ -103,7 +103,7 @@ extension on WidgetTester {
 
   Camera get camera => frame.camera;
 
-  double get orbitTime => frame.orbitTime;
+  double get orbitTime => frame.clocks.orbitTime;
 
   Camera get landingCamera =>
       container().read(scrollScriptProvider).shotAt(0, spinDrift: 0).camera;

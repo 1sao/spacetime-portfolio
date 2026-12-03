@@ -68,12 +68,11 @@ class LandingDragShotDecorator implements ShotDecorator {
     final offsets = _state.value.offsets;
     if (offsets.isNone) return shot;
 
-    final clocks = shot.clocks;
     return shot
         .copyWith(
-          clocks: clocks.copyWith(
-            extraOrbitTime: clocks.extraOrbitTime + offsets.orbitTime,
-            extraSpinTime: clocks.extraSpinTime + offsets.spinTime,
+          clocks: shot.clocks.advance(
+            orbitTime: offsets.orbitTime,
+            spinTime: offsets.spinTime,
           ),
         )
         .turnedBy(offsets.turn);

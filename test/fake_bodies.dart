@@ -14,7 +14,7 @@ final fakeBodies = {
     radius: 0.5,
     spinRate: 1,
     obliquity: 0.2,
-    look: FlatLook(Rgb.gray(1)),
+    look: const FlatLook(Rgb.gray(1)),
     cameraDistanceInRadii: 10,
   ),
 };

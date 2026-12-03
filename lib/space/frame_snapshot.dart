@@ -1,4 +1,5 @@
 import 'camera/camera.dart';
+import 'clocks.dart';
 import 'system/body.dart';
 
 /// Everything that moves, at one moment. Every reader of the frame shares
@@ -6,8 +7,7 @@ import 'system/body.dart';
 class FrameSnapshot {
   FrameSnapshot({
     required this.elapsedSeconds,
-    required this.orbitTime,
-    required this.spinTime,
+    required this.clocks,
     required this.screen,
     required this.camera,
     required List<BodyPose> bodies,
@@ -16,19 +16,20 @@ class FrameSnapshot {
   FrameSnapshot.of(
     List<Body> bodies, {
     required double elapsedSeconds,
-    required double orbitTime,
-    required double spinTime,
+    required Clocks clocks,
     required Screen screen,
     required Camera camera,
   }) : this(
          elapsedSeconds: elapsedSeconds,
-         orbitTime: orbitTime,
-         spinTime: spinTime,
+         clocks: clocks,
          screen: screen,
          camera: camera,
          bodies: [
            for (final body in bodies)
-             body.poseAt(orbitTime: orbitTime, spinTime: spinTime),
+             body.poseAt(
+               orbitTime: clocks.orbitTime,
+               spinTime: clocks.spinTimeOf(body),
+             ),
          ],
        );
 
@@ -36,8 +37,7 @@ class FrameSnapshot {
   /// scene does.
   final double elapsedSeconds;
 
-  final double orbitTime;
-  final double spinTime;
+  final Clocks clocks;
 
   final Screen screen;
   final Camera camera;

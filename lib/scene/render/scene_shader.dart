@@ -221,7 +221,9 @@ class SceneShader {
     _right.setVector(camera.right);
     _up.setVector(camera.up);
     // Wrapped to a turn, so that a 32-bit float keeps its precision.
-    _diskAngle.set((holeDiskSpinRate * frame.spinTime) % (2 * math.pi));
+    _diskAngle.set(
+      (holeDiskSpinRate * frame.clocks.holeSpinTime) % (2 * math.pi),
+    );
     for (var i = 0; i < bodySlots; i++) {
       if (i < bodies.length) {
         final pose = bodies[i];

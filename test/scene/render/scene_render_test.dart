@@ -10,6 +10,7 @@ import 'package:spacetime_portfolio/scene/render/scene_assets.dart';
 import 'package:spacetime_portfolio/scene/render/scene_shader.dart';
 import 'package:spacetime_portfolio/space/camera/camera.dart';
 import 'package:spacetime_portfolio/space/camera/direction_and_distance.dart';
+import 'package:spacetime_portfolio/space/clocks.dart';
 import 'package:spacetime_portfolio/space/frame_snapshot.dart';
 import 'package:spacetime_portfolio/space/range.dart';
 import 'package:spacetime_portfolio/space/rgb.dart';
@@ -306,8 +307,7 @@ const _screen = Screen(width: 400, height: 250);
 
 FrameSnapshot _frame(Camera camera, List<Sphere> bodies) => FrameSnapshot(
   elapsedSeconds: 0,
-  orbitTime: 0,
-  spinTime: 0,
+  clocks: const Clocks(scrollTime: 0),
   screen: _screen,
   camera: camera,
   bodies: [

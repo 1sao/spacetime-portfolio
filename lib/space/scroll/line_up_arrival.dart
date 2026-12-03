@@ -9,14 +9,9 @@ class LineUpArrival implements Arrival {
   double get durationSeconds => 3.6;
 
   @override
-  Shot shotAt(Shot shot, {required double remaining}) {
-    final clocks = shot.clocks;
-    return shot.copyWith(
-      clocks: clocks.copyWith(
-        extraOrbitTime: clocks.extraOrbitTime - remaining * _orbitTimeToLineUp,
-      ),
-    );
-  }
+  Shot shotAt(Shot shot, {required double remaining}) => shot.copyWith(
+    clocks: shot.clocks.advance(orbitTime: -remaining * _orbitTimeToLineUp),
+  );
 }
 
 const _orbitTimeToLineUp = 10.0;

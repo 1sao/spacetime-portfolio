@@ -18,7 +18,10 @@ final frameSnapshotListenableProvider =
       final script = ref.watch(scrollScriptProvider);
       final shotDecorators = ref.watch(shotDecoratorsProvider);
       final screen = ref.watch(sceneScreenProvider);
-      final bodiesInPageOrder = ref.watch(bodiesInPageOrderProvider);
+      final bodiesInPageOrder = ref
+          .watch(bodiesBySectionProvider)
+          .values
+          .toList();
 
       var lastElapsedSeconds = clock.value.elapsedSeconds;
 
@@ -37,8 +40,7 @@ final frameSnapshotListenableProvider =
         return FrameSnapshot.of(
           bodiesInPageOrder,
           elapsedSeconds: elapsedSeconds,
-          orbitTime: shot.clocks.orbitTime,
-          spinTime: shot.clocks.spinTime,
+          clocks: shot.clocks,
           screen: screen,
           camera: shot.camera,
         );

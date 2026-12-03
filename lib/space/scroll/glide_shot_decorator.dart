@@ -148,7 +148,7 @@ final class _Resting extends _GlideState {
   Shot shot(Shot pageShot, ScrollScript script) {
     final own = script.shotAt(offset, spinDrift: 0);
     return pageShot.copyWith(
-      clocks: pageShot.clocks.copyWith(scrollTime: own.clocks.scrollTime),
+      clocks: pageShot.clocks.withScrollTime(own.clocks.scrollTime),
       cue: own.cue,
       cameraAt: own.cameraAt,
     );
@@ -376,8 +376,8 @@ class _Flight {
     final to = script.shotAt(targetOffset, spinDrift: 0);
     final route = script.routeInto(to.cue);
     return pageShot.copyWith(
-      clocks: pageShot.clocks.copyWith(
-        scrollTime: mix(fromScrollTime, to.clocks.scrollTime, fraction),
+      clocks: pageShot.clocks.withScrollTime(
+        mix(fromScrollTime, to.clocks.scrollTime, fraction),
       ),
       cue: to.cue,
       cameraAt: (orbitTime) => route == null

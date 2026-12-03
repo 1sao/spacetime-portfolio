@@ -39,7 +39,7 @@ final Map<SectionId, Body> bodies = {
     cameraDistanceInRadii: 10,
   ),
   SectionId.work: _body(
-    alongLine: -5.2,
+    alongLine: -7,
     towardViewpoint: 10,
     radius: 0.78,
     tilt: -0.16,
@@ -49,7 +49,7 @@ final Map<SectionId, Body> bodies = {
     cameraDistanceInRadii: 10.5,
   ),
   SectionId.personal: _body(
-    alongLine: 5.3,
+    alongLine: 6.6,
     towardViewpoint: 8.7,
     radius: 0.58,
     tilt: 0.34,

@@ -1,38 +1,58 @@
+import 'system/body.dart';
+
 /// The scene's two clocks, orbit time and spin time, from the terms that
-/// add up to them.
+/// add up to them. A body can spin ahead of the shared spin time.
 class Clocks {
-  const Clocks({
-    this.scrollTime = 0,
-    this.extraOrbitTime = 0,
-    this.extraSpinTime = 0,
-  });
+  const Clocks({required this.scrollTime})
+    : _extraOrbitTime = 0,
+      _extraSpinTime = 0,
+      _ownSpinTimes = const {};
+
+  const Clocks._(
+    this.scrollTime,
+    this._extraOrbitTime,
+    this._extraSpinTime,
+    this._ownSpinTimes,
+  );
 
   final double scrollTime;
 
   /// Orbit time on top of [scrollTime]. It adds no spin.
-  final double extraOrbitTime;
+  final double _extraOrbitTime;
 
   /// Spin time on top of what [scrollTime] adds.
   /// It spins the bodies, but does not move them.
-  final double extraSpinTime;
+  final double _extraSpinTime;
 
-  double get orbitTime => scrollTime + extraOrbitTime;
+  final Map<Body, double> _ownSpinTimes;
 
-  double get spinTime => _spinPerScrollTime * scrollTime + extraSpinTime;
+  double get orbitTime => scrollTime + _extraOrbitTime;
 
-  Clocks copyWith({
-    double? scrollTime,
-    double? extraOrbitTime,
-    double? extraSpinTime,
-  }) => Clocks(
-    scrollTime: scrollTime ?? this.scrollTime,
-    extraOrbitTime: extraOrbitTime ?? this.extraOrbitTime,
-    extraSpinTime: extraSpinTime ?? this.extraSpinTime,
+  double get holeSpinTime => _sharedSpinTime;
+
+  double spinTimeOf(Body body) => _sharedSpinTime + (_ownSpinTimes[body] ?? 0);
+
+  double get _sharedSpinTime =>
+      _spinPerScrollTime * scrollTime + _extraSpinTime;
+
+  Clocks withScrollTime(double scrollTime) =>
+      Clocks._(scrollTime, _extraOrbitTime, _extraSpinTime, _ownSpinTimes);
+
+  Clocks advance({double orbitTime = 0, double spinTime = 0}) => Clocks._(
+    scrollTime,
+    _extraOrbitTime + orbitTime,
+    _extraSpinTime + spinTime,
+    _ownSpinTimes,
+  );
+
+  /// Adds spin time to one body only.
+  Clocks advanceOwnSpinTime(Body body, double spinTime) => Clocks._(
+    scrollTime,
+    _extraOrbitTime,
+    _extraSpinTime,
+    {..._ownSpinTimes, body: (_ownSpinTimes[body] ?? 0) + spinTime},
   );
 }
-
-/// Bodies turn faster than they orbit, so a short scroll shows them turn.
-const _spinPerScrollTime = 2.0;
 
 /// Time added to the spin, but not to the orbit.
 /// Spins the body while keeping it in the same place.
@@ -44,3 +64,6 @@ class SpinDrift {
 }
 
 const _spinDriftPerSecond = 0.1;
+
+/// Bodies turn faster than they orbit, so a short scroll shows them turn.
+const _spinPerScrollTime = 2.0;

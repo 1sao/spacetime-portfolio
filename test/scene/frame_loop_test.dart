@@ -141,7 +141,9 @@ void main() {
         switch (fakeBodies[section.id]) {
           case final body?:
             expect(
-              frame.camera.target.distanceTo(body.positionAt(frame.orbitTime)),
+              frame.camera.target.distanceTo(
+                body.positionAt(frame.clocks.orbitTime),
+              ),
               nearlyEquals(0),
               reason: reason,
             );

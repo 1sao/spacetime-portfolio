@@ -49,7 +49,7 @@ final sceneShaderProvider = Provider.autoDispose<AsyncValue<SceneShader>>((
   ref,
 ) {
   final looks = ref.watch(looksProvider);
-  final bodies = ref.watch(bodiesInPageOrderProvider);
+  final bodies = ref.watch(bodiesBySectionProvider).values;
   return ref.watch(sceneAssetsProvider).whenData((assets) {
     final shader = SceneShader(
       assets.program,

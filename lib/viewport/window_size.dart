@@ -38,30 +38,35 @@ class WindowSize {
   int get hashCode => Object.hash(width, smallHeight, largeHeight);
 }
 
-/// The first three of Material 3's window size classes. [expanded] also
-/// covers the wider classes.
+/// The first four of Material 3's window size classes. [large] also covers
+/// the wider classes.
 enum WidthClass {
   compact,
   medium,
-  expanded;
+  expanded,
+  large;
 
   static WidthClass of(double width) => switch (width) {
     < 600 => compact,
     < 840 => medium,
-    _ => expanded,
+    < 1200 => expanded,
+    _ => large,
   };
 
   LandingNavigationOrientation get landingNavigationOrientation =>
-      this == compact
-      ? LandingNavigationOrientation.vertical
-      : LandingNavigationOrientation.horizontal;
+      switch (this) {
+        compact || medium => LandingNavigationOrientation.vertical,
+        expanded || large => LandingNavigationOrientation.horizontal,
+      };
 
-  SectionLayout get sectionLayout =>
-      this == expanded ? SectionLayout.panel : SectionLayout.cards;
+  SectionLayout get sectionLayout => switch (this) {
+    compact || medium => SectionLayout.cards,
+    expanded || large => SectionLayout.panel,
+  };
 }
 
 /// How the Landing lines up the hole and the bodies, which lead to the
-/// sections. On a phone held upright, a column leaves the bodies larger.
+/// sections.
 enum LandingNavigationOrientation { horizontal, vertical }
 
 /// How the reading screen shows the sections: in a panel beside the scene,

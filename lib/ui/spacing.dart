@@ -21,11 +21,9 @@ abstract final class SiteSpacing {
   /// The space between a heading and the text under it.
   static const headingGap = 28.0;
 
-  /// The space between the lowest body and the row of body titles.
-  static const titleRow = 44.0;
-
-  /// How far a body title moves down when it would overlap another.
-  static const titleTier = 48.0;
+  /// The most space between the highest body and the row of body titles
+  /// above it. Smaller bodies get less.
+  static const titleRow = 52.0;
 
   /// The space between the entries of a section.
   static const entryGap = 56.0;
