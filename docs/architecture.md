@@ -265,6 +265,8 @@ shows the system as it was.
   on the way. A scroll animation of the site's own, such as after a
   click on the peek, says where it ends, and the glide goes there at
   once.
+- **Mouse wheel.** Each notch eases the page to its new offset, as a
+  browser does. A trackpad moves the page directly.
 - **Drag.** While the page is at its top, a press or a drag on the
   Landing's sky runs the clocks on and turns the camera about the hole;
   on release, both run back.

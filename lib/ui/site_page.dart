@@ -13,6 +13,7 @@ import '../scene/scene_view.dart';
 import '../viewport/window_size.dart';
 import 'landing.dart';
 import 'reading_screen.dart';
+import 'smooth_wheel_scroll.dart';
 
 class SitePage extends HookConsumerWidget {
   const SitePage({super.key});
@@ -45,14 +46,16 @@ class SitePage extends HookConsumerWidget {
               },
               child: SingleChildScrollView(
                 controller: ref.watch(pageScrollControllerProvider),
-                child: Column(
-                  children: [
-                    const Landing(),
-                    ReadingScreen(
-                      opaqueSurfaces: opaqueSurfaces,
-                      pageHeight: pageHeight,
-                    ),
-                  ],
+                child: SmoothWheelScroll(
+                  child: Column(
+                    children: [
+                      const Landing(),
+                      ReadingScreen(
+                        opaqueSurfaces: opaqueSurfaces,
+                        pageHeight: pageHeight,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

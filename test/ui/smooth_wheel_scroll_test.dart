@@ -1,0 +1,173 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:spacetime_portfolio/ui/smooth_wheel_scroll.dart';
+
+void main() {
+  testWidgets('a mouse wheel notch moves the page over several frames', (
+    tester,
+  ) async {
+    final page = await _pumpPage(tester);
+
+    await _scroll(tester, by: 100);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(page.offset, inExclusiveRange(0, 100));
+
+    await tester.pumpAndSettle();
+    expect(page.offset, 100);
+  });
+
+  testWidgets('quick mouse wheel notches add up', (tester) async {
+    final page = await _pumpPage(tester);
+
+    await _scroll(tester, by: 100);
+    await tester.pump(const Duration(milliseconds: 50));
+    await _scroll(tester, by: 100);
+    await tester.pumpAndSettle();
+
+    expect(page.offset, 200);
+  });
+
+  testWidgets('a trackpad scrolls the page at once', (tester) async {
+    final page = await _pumpPage(tester);
+
+    await _scroll(tester, by: 100, kind: PointerDeviceKind.trackpad);
+
+    expect(page.offset, 100);
+  });
+
+  testWidgets(
+    'a notch scrolls an inner scroll view, and at its end, the page',
+    (tester) async {
+      final inner = ScrollController();
+      addTearDown(inner.dispose);
+      final page = await _pumpPage(
+        tester,
+        top: SizedBox(
+          height: 200,
+          child: SingleChildScrollView(
+            controller: inner,
+            child: const SmoothWheelScroll(
+              child: SizedBox(width: double.infinity, height: 300),
+            ),
+          ),
+        ),
+      );
+
+      await _scroll(tester, by: 100);
+      await tester.pumpAndSettle();
+      expect(inner.offset, 100);
+      expect(page.offset, 0);
+
+      await _scroll(tester, by: 100);
+      await tester.pumpAndSettle();
+      expect(inner.offset, 100);
+      expect(page.offset, 100);
+    },
+  );
+
+  testWidgets('a notch ends at its target while the page grows', (
+    tester,
+  ) async {
+    final topHeight = ValueNotifier(0.0);
+    addTearDown(topHeight.dispose);
+    final page = await _pumpPage(
+      tester,
+      top: ValueListenableBuilder(
+        valueListenable: topHeight,
+        builder: (_, height, _) => SizedBox(height: height),
+      ),
+    );
+
+    await _scroll(tester, by: 100);
+    await tester.pump(const Duration(milliseconds: 50));
+    topHeight.value = 400;
+    await tester.pumpAndSettle();
+
+    expect(page.offset, 100);
+  });
+
+  testWidgets('with reduced motion, a notch scrolls the page at once', (
+    tester,
+  ) async {
+    final dispatcher = tester.binding.platformDispatcher;
+    dispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      disableAnimations: true,
+    );
+    addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+    final page = await _pumpPage(tester);
+
+    await _scroll(tester, by: 100);
+
+    expect(page.offset, 100);
+  });
+
+  testWidgets('a notch scrolls a NestedScrollView at once', (tester) async {
+    final outer = ScrollController();
+    addTearDown(outer.dispose);
+    await _pumpWindow(
+      tester,
+      NestedScrollView(
+        controller: outer,
+        headerSliverBuilder: (_, _) => [
+          const SliverToBoxAdapter(child: SizedBox(height: 200)),
+        ],
+        body: const SingleChildScrollView(
+          child: SmoothWheelScroll(
+            child: SizedBox(width: double.infinity, height: 1600),
+          ),
+        ),
+      ),
+    );
+
+    await _scroll(tester, by: 100);
+
+    expect(outer.offset, 100);
+  });
+}
+
+/// Pumps a page that is taller than the window, with [top] at its top.
+Future<ScrollController> _pumpPage(
+  WidgetTester tester, {
+  Widget top = const SizedBox.shrink(),
+}) async {
+  final page = ScrollController();
+  addTearDown(page.dispose);
+  await _pumpWindow(
+    tester,
+    SingleChildScrollView(
+      controller: page,
+      child: SmoothWheelScroll(
+        child: Column(children: [top, const SizedBox(height: 1600)]),
+      ),
+    ),
+  );
+  return page;
+}
+
+/// Pumps [content] in a window 400 pixels wide and 600 pixels high.
+Future<void> _pumpWindow(WidgetTester tester, Widget content) async {
+  tester.view.physicalSize = const Size(400, 600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    Directionality(textDirection: TextDirection.ltr, child: content),
+  );
+}
+
+/// Scrolls with the pointer 100 pixels below the top of the window, and
+/// pumps one frame.
+Future<void> _scroll(
+  WidgetTester tester, {
+  required double by,
+  PointerDeviceKind kind = PointerDeviceKind.mouse,
+}) async {
+  tester.binding.handlePointerEvent(
+    PointerScrollEvent(
+      position: const Offset(200, 100),
+      scrollDelta: Offset(0, by),
+      kind: kind,
+    ),
+  );
+  await tester.pump();
+}
