@@ -10,8 +10,8 @@ import '../../matchers.dart';
 import 'scripts.dart';
 
 void main() {
-  final about = wideWindowScript().cues.whereType<Hold>().elementAt(1);
-  final aboutPage = about.scrollOffsets.start;
+  final about = wideWindowScript().stations[1];
+  final aboutPage = about.middleOffset;
 
   test('the arrival waits until the scene is ready, and ends on the shot '
       'itself', () {

@@ -1,5 +1,6 @@
 import 'camera/camera.dart';
 import 'clocks.dart';
+import 'scene_softness.dart';
 import 'system/body.dart';
 
 /// Everything that moves, at one moment. Every reader of the frame shares
@@ -11,6 +12,8 @@ class FrameSnapshot {
     required this.screen,
     required this.camera,
     required List<BodyPose> bodies,
+    this.outgoingFrame,
+    this.softness = SceneSoftness.sharp,
   }) : bodies = List.unmodifiable(bodies);
 
   FrameSnapshot.of(
@@ -19,11 +22,15 @@ class FrameSnapshot {
     required Clocks clocks,
     required Screen screen,
     required Camera camera,
+    ({FrameSnapshot frame, double opacity})? outgoingFrame,
+    SceneSoftness softness = SceneSoftness.sharp,
   }) : this(
          elapsedSeconds: elapsedSeconds,
          clocks: clocks,
          screen: screen,
          camera: camera,
+         outgoingFrame: outgoingFrame,
+         softness: softness,
          bodies: [
            for (final body in bodies)
              body.poseAt(
@@ -41,6 +48,12 @@ class FrameSnapshot {
 
   final Screen screen;
   final Camera camera;
+
+  /// The frame that fades into this one, and how much of it still shows,
+  /// from 0 to 1. Null outside a crossfade.
+  final ({FrameSnapshot frame, double opacity})? outgoingFrame;
+
+  final SceneSoftness softness;
 
   /// In page order.
   final List<BodyPose> bodies;

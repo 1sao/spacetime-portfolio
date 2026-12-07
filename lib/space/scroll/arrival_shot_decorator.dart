@@ -48,7 +48,7 @@ class ArrivalShotDecorator implements ShotDecorator {
     required double elapsedSeconds,
     required double secondsSinceLastFrame,
   }) {
-    if (_isSkippedAt(shot.cue)) _progress.value = 1;
+    if (_isSkippedAt(shot.station)) _progress.value = 1;
     if (isSceneReady.value) {
       _hasStarted = true;
       _advance(secondsSinceLastFrame);
@@ -57,8 +57,8 @@ class ArrivalShotDecorator implements ShotDecorator {
     return arrival.shotAt(shot, remaining: 1 - easeOutCubic(_progress.value));
   }
 
-  bool _isSkippedAt(Cue cue) =>
-      isMotionReduced.value || (!_hasStarted && !cue.isLandingHold);
+  bool _isSkippedAt(PositionedStation station) =>
+      isMotionReduced.value || (!_hasStarted && !station.isLanding);
 
   void _advance(double seconds) {
     final step = seconds / arrival.durationSeconds;

@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spacetime_portfolio/scene/softness.dart';
+import 'package:spacetime_portfolio/space/scene_softness.dart';
 
 void main() {
   test('Rect.offset is the rectangle itself on the sharp scene', () {

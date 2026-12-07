@@ -15,7 +15,7 @@ import 'scripts.dart';
 
 void main() {
   final script = wideWindowScript();
-  final about = script.cues.whereType<Hold>().elementAt(1);
+  final about = script.stations[1];
 
   test('on the Landing, the camera turns toward the cursor, slowly', () {
     final run = _FollowRun(script, page: 0)..cursor = Vector2(1, 0.5);
@@ -44,7 +44,7 @@ void main() {
   });
 
   test('in a section, the camera does not turn toward the cursor', () {
-    final run = _FollowRun(script, page: about.scrollOffsets.start)
+    final run = _FollowRun(script, page: about.middleOffset)
       ..cursor = Vector2(1, 1);
     final turn = run.turnAfter(seconds: 4);
 
@@ -54,7 +54,7 @@ void main() {
 
   test('on a Landing turned on its side, a cursor to the side tilts the '
       'camera up or down', () {
-    final turned = ScrollScript.holding(
+    final turned = ScrollScript.showing(
       Station.landing(
         Framing(
           screenPoint: ScreenPoint.fixed(Vector2(0.3, 0.36)),

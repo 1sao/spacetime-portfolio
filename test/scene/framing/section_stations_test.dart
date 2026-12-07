@@ -6,6 +6,7 @@ import 'package:spacetime_portfolio/scene/framing/reading_screen_geometry.dart';
 import 'package:spacetime_portfolio/scene/framing/section_framing.dart';
 import 'package:spacetime_portfolio/scene/framing/section_stations.dart';
 import 'package:spacetime_portfolio/space/camera/camera.dart';
+import 'package:spacetime_portfolio/space/scroll/section_span.dart';
 import 'package:spacetime_portfolio/space/station/station.dart';
 import 'package:spacetime_portfolio/space/system/system.dart';
 
@@ -21,7 +22,7 @@ void main() {
     return ReadingScreenGeometry(
       sections: [
         for (var section = 0; section < sections.length; section++)
-          (
+          SectionSpan(
             top: height * (1 + 4 / 3 * section),
             bottom: height * (2 + 4 / 3 * section),
           ),

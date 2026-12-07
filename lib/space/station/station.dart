@@ -8,7 +8,7 @@ import '../system/system.dart';
 import 'backdrop.dart';
 import 'framing.dart';
 
-/// A place on the scroll where the camera holds: what it looks at, and
+/// A place on the scroll where the camera stays: what it looks at, and
 /// from where.
 sealed class Station {
   const Station._(this.framing);

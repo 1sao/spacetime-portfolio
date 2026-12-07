@@ -17,7 +17,7 @@ import 'screens.dart';
 void main() {
   final pageOrder = [for (final section in sections) ?bodies[section.id]];
 
-  Shot landingShot(Screen screen) => ScrollScript.holding(
+  Shot landingShot(Screen screen) => ScrollScript.showing(
     Station.landing(
       landingFraming(
         screen,

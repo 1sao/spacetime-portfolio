@@ -9,7 +9,7 @@ import 'scripts.dart';
 
 void main() {
   final script = wideWindowScript();
-  final about = script.cues.whereType<Hold>().elementAt(1);
+  final about = script.stations[1];
 
   /// How far the camera is from where it would be with no wobble, at
   /// [elapsedSeconds], after [seconds] at [page]. Before that, the wobble saw
@@ -50,7 +50,7 @@ void main() {
     return wobbled.camera.position.distanceTo(shot.camera.position);
   }
 
-  final page = about.scrollOffsets.start;
+  final page = about.middleOffset;
 
   test('the camera sways in a section, not on the Landing', () {
     expect(swayAt(10, seconds: 4, page: page), greaterThan(0));

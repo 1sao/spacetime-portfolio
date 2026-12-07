@@ -32,6 +32,11 @@ class CombinedValue<T> extends ChangeNotifier implements ValueListenable<T> {
   }
 }
 
+extension MappedValue<A> on ValueListenable<A> {
+  CombinedValue<T> map<T>(T Function(A value) make) =>
+      CombinedValue._([this], () => make(value));
+}
+
 CombinedValue<T> combine2<A, B, T>(
   ValueListenable<A> a,
   ValueListenable<B> b,

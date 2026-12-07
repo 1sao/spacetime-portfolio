@@ -78,11 +78,13 @@ class HighlightSpinShotDecorator implements ShotDecorator {
     }
     _isAnySpinning.value = _speeds.isNotEmpty;
 
-    var clocks = shot.clocks;
-    for (final MapEntry(key: body, value: spinTime) in _ownSpinTimes.entries) {
-      clocks = clocks.advanceOwnSpinTime(body, spinTime);
-    }
-    return shot.copyWith(clocks: clocks);
+    return shot.mapClocks((clocks) {
+      for (final MapEntry(key: body, value: spinTime)
+          in _ownSpinTimes.entries) {
+        clocks = clocks.advanceOwnSpinTime(body, spinTime);
+      }
+      return clocks;
+    });
   }
 }
 

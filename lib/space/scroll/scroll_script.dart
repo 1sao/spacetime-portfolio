@@ -1,104 +1,92 @@
-import 'package:vector_math/vector_math_64.dart';
-
 import '../camera/camera.dart';
 import '../camera/camera_turn.dart';
 import '../clocks.dart';
-import '../easing.dart';
 import '../range.dart';
+import '../scene_softness.dart';
 import '../station/station.dart';
-import 'camera_route.dart';
 
-/// What the camera does over the whole scroll: it holds at each station,
-/// and moves from each station to the next.
+/// Which station the page shows at each scroll offset.
 class ScrollScript {
-  /// [holdOffsets] has the scroll offsets where each of [stations] holds,
-  /// and every move takes [route].
+  /// The page shows each of [stations] while it scrolls through its
+  /// [stationOffsets]. Each station's offsets start where the ones before
+  /// them end.
   factory ScrollScript({
     required List<Station> stations,
-    required List<Range> holdOffsets,
-    required CameraRoute route,
-    required double viewHeight,
+    required List<Range> stationOffsets,
   }) {
-    assert(holdOffsets.length == stations.length);
-    final cues = <Cue>[];
-    var scrollTime = 0.0;
-    Range nextScrollTimes(double length) {
-      final start = scrollTime;
-      scrollTime += length;
-      return Range(start, scrollTime);
-    }
-
-    for (final (station, offsets) in holdOffsets.indexed) {
-      cues.add(
-        Hold(
-          stations[station],
-          scrollOffsets: offsets,
-          scrollTimes: nextScrollTimes(
-            _holdScrollTimePerViewHeight * offsets.length / viewHeight,
+    assert(stationOffsets.length == stations.length);
+    return ScrollScript._(
+      List.unmodifiable([
+        for (final (index, offsets) in stationOffsets.indexed)
+          PositionedStation(
+            stations[index],
+            scrollOffsets: offsets,
+            scrollTime: index * _scrollTimePerStation,
           ),
-        ),
-      );
-      if (station + 1 == stations.length) break;
-      cues.add(
-        Move(
-          stations[station],
-          stations[station + 1],
-          route,
-          scrollOffsets: Range(offsets.end, holdOffsets[station + 1].start),
-          scrollTimes: nextScrollTimes(_moveScrollTime),
-        ),
-      );
-    }
-    return ScrollScript._(List.unmodifiable(cues));
+      ]),
+    );
   }
 
-  /// Holds at [station] at every scroll offset, with the scroll time at 0.
-  ScrollScript.holding(Station station)
-    : cues = List.unmodifiable([
-        Hold(
+  /// Shows [station] at every scroll offset, with the scroll time at 0.
+  ScrollScript.showing(Station station)
+    : stations = List.unmodifiable([
+        PositionedStation(
           station,
           scrollOffsets: const Range(0, 0),
-          scrollTimes: const Range(0, 0),
+          scrollTime: 0,
         ),
       ]);
 
-  ScrollScript._(this.cues);
+  ScrollScript._(this.stations);
 
-  /// A hold for each station, with a move between each two.
-  final List<Cue> cues;
+  /// The index of the Landing's station in [stations].
+  static const landingIndex = 0;
 
-  /// A scroll past either end of the page, as a bounce does, gives the
-  /// cue at that end.
-  Cue cueAt(double scrollOffset) => cues.firstWhere(
-    // A move ends where the next hold starts.
-    (cue) => switch (cue) {
-      Hold() => scrollOffset <= cue.scrollOffsets.end,
-      Move() => scrollOffset < cue.scrollOffsets.end,
-    },
-    orElse: () => cues.last,
-  );
+  /// In page order.
+  final List<PositionedStation> stations;
+
+  /// The index of the station in [stations] that shows at [scrollOffset].
+  int stationIndexAt(double scrollOffset) {
+    final index = stations.indexWhere(
+      (station) => scrollOffset <= station.scrollOffsets.end,
+    );
+    return index == -1 ? stations.length - 1 : index;
+  }
 
   Shot shotAt(double scrollOffset, {required double spinDrift}) {
-    final cue = cueAt(scrollOffset);
+    final station = stations[stationIndexAt(scrollOffset)];
     return Shot(
-      clocks: Clocks(scrollTime: cue.scrollTimeAt(scrollOffset))
+      clocks: Clocks(scrollTime: station.scrollTime)
           .advance(spinTime: spinDrift),
-      cue: cue,
-      cameraAt: (orbitTime) => cue.cameraAt(scrollOffset, orbitTime),
+      station: station,
+      cameraAt: (orbitTime) => station.cameraAt(scrollOffset, orbitTime),
     );
   }
 }
 
-/// What the scene shows at one moment: the clocks, the cue, and the camera.
+/// What the scene shows at one moment: the clocks, the station, and the
+/// camera.
 class Shot {
-  Shot({required this.clocks, required this.cue, required this._cameraAt});
+  Shot({
+    required this.clocks,
+    required this.station,
+    required this._cameraAt,
+    this.outgoingShot,
+    this.softness = SceneSoftness.sharp,
+  });
 
   final Clocks clocks;
 
-  /// The cue that the shot is in, or is on its way to.
-  final Cue cue;
+  /// The station that the shot shows, or is on its way to.
+  final PositionedStation station;
 
   final Camera Function(double orbitTime) _cameraAt;
+
+  /// The shot that fades into this one, and how much of it still shows,
+  /// from 0 to 1. Null outside a crossfade.
+  final ({Shot shot, double opacity})? outgoingShot;
+
+  final SceneSoftness softness;
 
   late final Camera camera = _cameraAt(clocks.orbitTime);
 
@@ -109,101 +97,62 @@ class Shot {
     if (turn == CameraTurn.none) return this;
     return copyWith(
       cameraAt: (orbitTime) => cameraAt(orbitTime).turnedAboutTarget(turn),
+      outgoingShot: switch (outgoingShot) {
+        (:final shot, :final opacity) => (
+          shot: shot.turnedBy(turn),
+          opacity: opacity,
+        ),
+        null => null,
+      },
     );
   }
+
+  /// Applies [change] to this shot's clocks and to [outgoingShot]'s.
+  Shot mapClocks(Clocks Function(Clocks clocks) change) => copyWith(
+    clocks: change(clocks),
+    outgoingShot: switch (outgoingShot) {
+      (:final shot, :final opacity) => (
+        shot: shot.mapClocks(change),
+        opacity: opacity,
+      ),
+      null => null,
+    },
+  );
 
   Shot copyWith({
     Clocks? clocks,
-    Cue? cue,
+    PositionedStation? station,
     Camera Function(double orbitTime)? cameraAt,
+    ({Shot shot, double opacity})? outgoingShot,
+    SceneSoftness? softness,
   }) => Shot(
     clocks: clocks ?? this.clocks,
-    cue: cue ?? this.cue,
+    station: station ?? this.station,
     cameraAt: cameraAt ?? _cameraAt,
+    outgoingShot: outgoingShot ?? this.outgoingShot,
+    softness: softness ?? this.softness,
   );
 }
 
-/// A part of a [ScrollScript]: a [Hold] or a [Move].
-sealed class Cue {
-  const Cue({required this.scrollOffsets, required this.scrollTimes});
+/// A [Station] positioned on the page at [scrollOffsets].
+final class PositionedStation {
+  const PositionedStation(
+    this._station, {
+    required this.scrollOffsets,
+    required this.scrollTime,
+  });
 
+  final Station _station;
   final Range scrollOffsets;
 
-  /// The scroll time at the start and the end of [scrollOffsets].
-  final Range scrollTimes;
+  /// Where the bodies are in their orbits while the page shows this station.
+  final double scrollTime;
 
-  bool get isLandingHold => switch (this) {
-    Hold(station: LandingStation()) => true,
-    Hold() || Move() => false,
-  };
+  bool get isLanding => _station is LandingStation;
 
-  double scrollTimeAt(double scrollOffset);
-
-  Camera cameraAt(double scrollOffset, double orbitTime);
-}
-
-/// While the camera holds at [station], the time runs on slowly with the
-/// scroll.
-final class Hold extends Cue {
-  const Hold(
-    this.station, {
-    required super.scrollOffsets,
-    required super.scrollTimes,
-  });
-
-  final Station station;
-
-  @override
-  double scrollTimeAt(double scrollOffset) =>
-      scrollTimes.at(scrollOffsets.fractionAt(scrollOffset));
-
-  @override
   Camera cameraAt(double scrollOffset, double orbitTime) =>
-      station.cameraAt(orbitTime, scrollOffset: scrollOffset);
+      _station.cameraAt(orbitTime, scrollOffset: scrollOffset);
 }
 
-/// The camera moves from [from] to [to] along [route], and the time eases
-/// on by a fixed amount.
-final class Move extends Cue {
-  const Move(
-    this.from,
-    this.to,
-    this.route, {
-    required super.scrollOffsets,
-    required super.scrollTimes,
-  });
-
-  final Station from;
-  final Station to;
-  final CameraRoute route;
-
-  @override
-  double scrollTimeAt(double scrollOffset) =>
-      scrollTimes.at(easeInOutCubic(scrollOffsets.fractionAt(scrollOffset)));
-
-  /// Both stations' cameras follow their bodies to [orbitTime], so the move
-  /// ends on the next body where it is now.
-  @override
-  Camera cameraAt(double scrollOffset, double orbitTime) {
-    Camera cameraOf(Station station, double orbitTime) =>
-        station.cameraAt(orbitTime, scrollOffset: scrollOffset);
-    final departureOrbitTime = Clocks(scrollTime: scrollTimes.start).orbitTime;
-    return mixCameras(
-      cameraOf(from, orbitTime),
-      cameraOf(to, orbitTime),
-      smoothStep(0, 1, scrollOffsets.fractionAt(scrollOffset)),
-      route,
-      fromAtDeparture: cameraOf(from, departureOrbitTime),
-      toAtDeparture: cameraOf(to, departureOrbitTime),
-    );
-  }
-}
-
-/// While a station holds, the scroll time follows the scroll: it runs on
-/// by this much for each view height that the page scrolls.
-const _holdScrollTimePerViewHeight = 0.27;
-
-/// Each move adds this much to the scroll time, however long its scroll
-/// is. The time eases in and out, so the bodies move fastest in the
-/// middle of the move.
-const _moveScrollTime = 3.0;
+/// Each station's scroll time is this much more than the one above it.
+const _scrollTimePerStation = 3.3;

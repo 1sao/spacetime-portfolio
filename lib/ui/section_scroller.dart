@@ -6,7 +6,6 @@ import '../providers.dart';
 import '../scene/framing/reading_screen_geometry.dart';
 import '../scene/framing/scroll_script_provider.dart';
 import '../scene/page_scroll.dart';
-import '../space/scroll/scroll_script.dart';
 
 final sectionScrollerProvider = Provider<SectionScroller>(SectionScroller.new);
 
@@ -24,17 +23,13 @@ class SectionScroller {
     final index = _ref
         .read(sectionsProvider)
         .indexWhere((section) => section.id == id);
-    final hold = _ref
-        .read(scrollScriptProvider)
-        .cues
-        .whereType<Hold>()
-        // The Landing is the first hold, find the hold for this section.
-        .elementAt(index + 1);
+    // The Landing's station is first.
+    final station = _ref.read(scrollScriptProvider).stations[index + 1];
     _ref
         .read(pageScrollControllerProvider)
         .animateTo(
-          hold.scrollOffsets.clamp(
-            geometry.sectionTops[index] - _marginAboveSection,
+          station.scrollOffsets.clamp(
+            geometry.sections[index].top - _marginAboveSection,
           ),
           duration: const Duration(milliseconds: 700),
           curve: Curves.easeInOutCubic,

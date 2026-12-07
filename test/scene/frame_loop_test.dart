@@ -11,7 +11,7 @@ import 'package:spacetime_portfolio/scene/framing/scroll_script_provider.dart';
 import 'package:spacetime_portfolio/scene/page_scroll.dart';
 import 'package:spacetime_portfolio/scene/render/scene_ready.dart';
 import 'package:spacetime_portfolio/space/frame_snapshot.dart';
-import 'package:spacetime_portfolio/space/scroll/scroll_script.dart';
+import 'package:spacetime_portfolio/space/scroll/section_span.dart';
 import 'package:spacetime_portfolio/space/system/system.dart';
 import 'package:spacetime_portfolio/ui/sections/about_section.dart';
 import 'package:spacetime_portfolio/ui/sections/contact_section.dart';
@@ -22,6 +22,7 @@ import 'package:spacetime_portfolio/ui/sections/work_section.dart';
 import '../fake_bodies.dart';
 import '../matchers.dart';
 import '../pump_app.dart';
+import '../space/scroll/scripts.dart';
 
 void main() {
   testWidgets('the scene stands still while the app is not resumed', (
@@ -55,24 +56,22 @@ void main() {
     }
   });
 
-  testWidgets('in a window without focus, a scroll glides the camera to '
-      'the page, and then the clock stops', (tester) async {
+  testWidgets('in a window without focus, a scroll flies the camera to '
+      'the section, and then the clock stops', (tester) async {
     await pumpApp(tester, window: const Size(1280, 800));
     await tester.pump();
     final container = tester.container();
     final about = container
         .read(scrollScriptProvider)
-        .cues
-        .whereType<Hold>()
-        .elementAt(1)
+        .stations[1]
         .scrollOffsets
-        .start;
+        .at(0.5);
     FrameSnapshot currentFrame() =>
         container.read(frameSnapshotListenableProvider).value;
     final atLanding = currentFrame().camera.position;
 
     container.read(pageScrollControllerProvider).jumpTo(about);
-    // The glide waits until the page has stood still for a moment.
+    // About half a second into the flight.
     for (var frame = 0; frame < 30; frame++) {
       await tester.pump(const Duration(milliseconds: 16));
     }
@@ -126,14 +125,10 @@ void main() {
       await tester.pump();
       final container = tester.container();
       final scroll = container.read(pageScrollControllerProvider);
-      final holds = container
-          .read(scrollScriptProvider)
-          .cues
-          .whereType<Hold>()
-          .toList();
+      final stations = container.read(scrollScriptProvider).stations;
       final sections = container.read(sectionsProvider);
       for (final (index, section) in sections.indexed) {
-        scroll.jumpTo(holds[index + 1].scrollOffsets.at(0.5));
+        scroll.jumpTo(stations[index + 1].middleOffset);
         // Wait until the camera arrives.
         await tester.pumpAndSettle();
         final frame = container.read(frameSnapshotListenableProvider).value;
@@ -172,7 +167,7 @@ void main() {
           ContactSection,
           CreditsSection,
         ])
-          (
+          SectionSpan(
             top: tester.getRect(find.byType(type)).top,
             bottom: tester.getRect(find.byType(type)).bottom,
           ),

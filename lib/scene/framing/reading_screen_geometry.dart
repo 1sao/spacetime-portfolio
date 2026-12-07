@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../space/scroll/section_span.dart';
+
 // TODO: Measure the sections during layout, not after the frame, so that
 // the scene gets them in the same frame and the notifier needs no clear().
 final measuredReadingScreenGeometryProvider =
@@ -34,14 +36,11 @@ class ReadingScreenGeometry {
   }) : sections = List.unmodifiable(sections),
        assert(maxScroll >= 0);
 
-  /// The scroll offsets at which each section's top and bottom reach the
-  /// top of the view, in page order.
+  /// In page order.
   final List<SectionSpan> sections;
 
   /// With the address bar hidden.
   final double maxScroll;
-
-  List<double> get sectionTops => [for (final section in sections) section.top];
 
   /// The scroll offset at which the middle of the space above [section]
   /// reaches the top of the view. The space above the first section is as
@@ -66,5 +65,3 @@ class ReadingScreenGeometry {
   @override
   int get hashCode => Object.hash(Object.hashAll(sections), maxScroll);
 }
-
-typedef SectionSpan = ({double top, double bottom});

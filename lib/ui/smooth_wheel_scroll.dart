@@ -73,13 +73,7 @@ class _NotchMotion extends BallisticScrollActivity {
     required TickerProvider vsync,
   }) : super(
          delegate,
-         SpringSimulation(
-           _spring,
-           from,
-           target,
-           velocity,
-           snapToEnd: true,
-         ),
+         SpringSimulation(_spring, from, target, velocity, snapToEnd: true),
          vsync,
          // Otherwise the scroll view takes the next notch and jumps.
          false,

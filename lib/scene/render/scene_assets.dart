@@ -45,21 +45,29 @@ final sceneAssetsProvider = FutureProvider<SceneAssets>((ref) async {
   return SceneAssets(program, keplerTextures, holeTextures, skyCache);
 });
 
-final sceneShaderProvider = Provider.autoDispose<AsyncValue<SceneShader>>((
+/// [current] is the shader that is always displayed. [outgoing] is blended
+/// with [current] during transitions. Their resources are shared.
+typedef SceneShaders = ({SceneShader current, SceneShader outgoing});
+
+final sceneShadersProvider = Provider.autoDispose<AsyncValue<SceneShaders>>((
   ref,
 ) {
   final looks = ref.watch(looksProvider);
   final bodies = ref.watch(bodiesBySectionProvider).values;
   return ref.watch(sceneAssetsProvider).whenData((assets) {
-    final shader = SceneShader(
-      assets.program,
-      looks,
-      bodies: [for (final body in bodies) body.look],
-      keplerTextures: assets.keplerTextures,
-      holeTextures: assets.holeTextures,
-      skyCache: assets.skyCache,
-    );
-    ref.onDispose(shader.dispose);
-    return shader;
+    SceneShader createShader() {
+      final shader = SceneShader(
+        assets.program,
+        looks,
+        bodies: [for (final body in bodies) body.look],
+        keplerTextures: assets.keplerTextures,
+        holeTextures: assets.holeTextures,
+        skyCache: assets.skyCache,
+      );
+      ref.onDispose(shader.dispose);
+      return shader;
+    }
+
+    return (current: createShader(), outgoing: createShader());
   });
 });

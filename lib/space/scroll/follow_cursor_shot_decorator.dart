@@ -4,18 +4,18 @@ import 'package:vector_math/vector_math_64.dart';
 import '../camera/camera.dart';
 import '../camera/camera_turn.dart';
 import '../easing.dart';
-import 'eased_cue_fraction.dart';
+import 'eased_station_fraction.dart';
 import 'scroll_script.dart';
 import 'shot_decorator.dart';
 
 /// Turns the camera a little toward the cursor. The turn eases in and out
-/// as the cue changes, by the fraction that `fractionOf` gives it.
+/// as the station changes, by the fraction that `fractionOf` gives it.
 class FollowCursorShotDecorator implements ShotDecorator {
   FollowCursorShotDecorator({
     required this.cursorPosition,
-    required double Function(Cue cue) fractionOf,
+    required double Function(PositionedStation station) fractionOf,
     required this.isMotionReduced,
-  }) : _fraction = EasedCueFraction(
+  }) : _fraction = EasedStationFraction(
          fractionOf,
          halfLifeSeconds: _fractionHalfLifeSeconds,
        );
@@ -26,7 +26,7 @@ class FollowCursorShotDecorator implements ShotDecorator {
   final ValueListenable<Vector2?> cursorPosition;
 
   final ValueListenable<bool> isMotionReduced;
-  final EasedCueFraction _fraction;
+  final EasedStationFraction _fraction;
 
   /// The position that the camera turns toward. It follows the cursor
   /// slowly, and goes back to the middle when the cursor leaves.
@@ -50,7 +50,7 @@ class FollowCursorShotDecorator implements ShotDecorator {
       _followedPosition = _middle;
       return shot;
     }
-    _fraction.follow(shot.cue, seconds: secondsSinceLastFrame);
+    _fraction.follow(shot.station, seconds: secondsSinceLastFrame);
     _followedPosition = _followedPosition.approached(
       cursorPosition.value ?? _middle,
       seconds: secondsSinceLastFrame,
@@ -63,7 +63,8 @@ class FollowCursorShotDecorator implements ShotDecorator {
 }
 
 /// The intensity of the cursor follow, depending on where the page is.
-double followCursorFractionOf(Cue cue) => cue.isLandingHold ? 1 : 0;
+double followCursorFractionOf(PositionedStation station) =>
+    station.isLanding ? 1 : 0;
 
 extension on Camera {
   /// On a camera turned on its side, the cursor's x tilts it up or down.
@@ -86,5 +87,5 @@ const _elevationAtScreenEdge = 0.03;
 /// How quickly the camera follows the cursor.
 const _followHalfLifeSeconds = 0.62;
 
-/// How quickly the turn changes to the fraction of a new cue.
+/// How quickly the turn changes to the fraction of a new station.
 const _fractionHalfLifeSeconds = 0.55;

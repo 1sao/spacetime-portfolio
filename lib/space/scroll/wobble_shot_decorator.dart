@@ -3,24 +3,24 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 
 import '../camera/camera_turn.dart';
-import 'eased_cue_fraction.dart';
+import 'eased_station_fraction.dart';
 import 'scroll_script.dart';
 import 'shot_decorator.dart';
 
 /// Sways the camera slowly about its target, so a still view looks alive.
-/// The sway eases in and out as the cue changes, by the fraction that
+/// The sway eases in and out as the station changes, by the fraction that
 /// `fractionOf` gives it.
 class WobbleShotDecorator implements ShotDecorator {
   WobbleShotDecorator({
-    required double Function(Cue cue) fractionOf,
+    required double Function(PositionedStation station) fractionOf,
     required this.isMotionReduced,
-  }) : _fraction = EasedCueFraction(
+  }) : _fraction = EasedStationFraction(
          fractionOf,
          halfLifeSeconds: _fractionHalfLifeSeconds,
        );
 
   final ValueListenable<bool> isMotionReduced;
-  final EasedCueFraction _fraction;
+  final EasedStationFraction _fraction;
 
   @override
   ValueListenable<bool> get isTickNeeded => _fraction.isChanging;
@@ -39,13 +39,13 @@ class WobbleShotDecorator implements ShotDecorator {
       _fraction.clear();
       return shot;
     }
-    _fraction.follow(shot.cue, seconds: secondsSinceLastFrame);
+    _fraction.follow(shot.station, seconds: secondsSinceLastFrame);
     return shot.turnedBy(_swayAt(elapsedSeconds) * _fraction.value);
   }
 }
 
 /// The intensity of the sway, depending on where the page is.
-double wobbleFractionOf(Cue cue) => cue.isLandingHold ? 0 : 1;
+double wobbleFractionOf(PositionedStation station) => station.isLanding ? 0 : 1;
 
 /// The full sway once the scene has run for [elapsedSeconds].
 CameraTurn _swayAt(double elapsedSeconds) => CameraTurn(
@@ -69,5 +69,5 @@ const _azimuthPeriodSeconds = 23.0;
 // Period with no common factor, so the sway does not repeat soon.
 const _elevationPeriodSeconds = 37.0;
 
-/// How quickly the sway changes to the fraction of a new cue.
+/// How quickly the sway changes to the fraction of a new station.
 const _fractionHalfLifeSeconds = 0.55;

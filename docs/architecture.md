@@ -16,13 +16,8 @@ Credits, which frames the hole.
 - Content comes first: the page works fully while the scene loads, or if it
   never does.
 
-This document describes the design that the code is built toward. Today the
-page has the intro (the owner's name, role and welcome line on the
-Landing), the body titles, the reading screen, and the peek (the top of
-the reading screen, under the Landing). The scroll moves the camera from
-the Landing to each section's body and the hole, and sets the clocks (see
-"Scroll"). The camera glides after the page, and a drag on the Landing
-moves time. URL fragments do not yet move the scene.
+This document describes the design that the code is built toward. URL
+fragments do not yet move the scene.
 
 ## Rendering
 
@@ -88,10 +83,9 @@ lib/
     system/    the system: orbits, bodies and their looks
     camera/    the camera, projection and pick, and the vector math
                of aiming and turning it
-    station/   the places where the camera holds, and their framing
-    scroll/    the script of holds and moves over the scroll, the
-               routes between the stations, and the shot decorators
-               that change the script's shot each frame
+    station/   the places where the camera stays, and their framing
+    scroll/    the script of stations over the scroll, the transitions
+               between them, and the shot decorators
   scene/       the frame loop and its clock, the scene's widget and its
                softness, the page's scroll controller, and the shot
                decorators' providers
@@ -237,50 +231,27 @@ Flutter, `space/` imports only `foundation`, for its listenables, and
 
 ## Scroll
 
-The scroll offset sets the camera and the orbit time, so a scroll back up
-shows the system as it was.
+The scroll offset picks the station that the scene shows: the Landing,
+then one for each section. Each station shows a still view over its own
+range of the scroll, and the ranges meet end to end.
 
-- **Stations.** The camera holds at a row of stations: the Landing, then
-  one for each section. Between two holds it moves, while the next
-  section comes up the view. Holds are short, so the camera nearly
-  always moves while the page scrolls. A link to a section lands while
-  its station holds.
-- **What each station frames.** The Landing shows the whole system.
-  Beside the reading panel, a body's station shows its body, with part
-  of the hole behind it at the panel's edge. On phones it shows the body
-  in the gap above the section's card, and the body scrolls with the
-  gap. Credits frames the hole.
-- **Moves** go around the hole and keep it in view.
-- **Time.** While a station holds, the orbit time runs on slowly with the
-  scroll; during a move, it runs on by a fixed amount. Spin time also
-  runs with the seconds, so a visitor who waits sees the bodies turn.
-- **Shots.** The script gives a shot for each scroll offset: the clocks,
-  the cue and the camera. Each frame, the frame loop passes the shot at
-  the page's offset through a list of shot decorators, in order. Each
-  decorator keeps its state across layout changes, and gets the
-  functions that read its inputs, such as the page's offset or the
-  reduced-motion setting, when it is made.
-- **Glide.** The first decorator keeps its own offset on the script,
-  which drifts after the page while it scrolls and settles on it when it
-  stops. So a fast scroll does not swing the camera through each station
-  on the way. A scroll animation of the site's own, such as after a
-  click on the peek, says where it ends, and the glide goes there at
-  once.
-- **Mouse wheel.** Each notch eases the page to its new offset, as a
-  browser does. A trackpad moves the page directly.
-- **Drag.** While the page is at its top, a press or a drag on the
-  Landing's sky runs the clocks on and turns the camera about the hole;
-  on release, both run back.
-- **Wobble.** Away from the Landing, the camera sways slowly about its
-  target.
-- **Cursor follow.** On the Landing, the camera turns a little toward the
-  mouse cursor. The page reports the cursor's position; a touch does not
-  move it.
-- **Arrival.** Once the scene is ready, the camera and the bodies arrive
-  at the Landing.
-- **Highlight spin.** A hover on a body or its title, or the focus on its
-  title, highlights the body, and it spins. Its spin time then differs
-  from the one that the hole and the other bodies share.
+- **Where the station changes.** Beside the reading panel, halfway from
+  where a section leaves the view to where the next one arrives. On
+  cards, where a card's middle is at the view's middle.
+- **What each station frames.** The Landing shows the whole system. A
+  section's station shows its body: beside the panel, with part of the
+  hole at the panel's edge; on cards, in the gap above the card. Credits
+  frames the hole.
+- **Station change.** Between a still view and the Landing, the camera
+  flies around the hole. Every other change, and every change with
+  reduced motion, is a crossfade. Both turn back if the visitor does.
+- **Shot decorators.** The script gives a shot for each scroll offset.
+  Each frame, decorators change it in order: the arrival at the Landing,
+  the station change, the drag on the Landing's sky, a slow sway away
+  from the Landing, a small turn toward the cursor on the Landing, and
+  the spin of a highlighted body.
+- **Mouse wheel.** Each notch eases the page to its new offset. A
+  trackpad moves the page directly.
 
 ## Routing
 
@@ -308,8 +279,8 @@ almost none of the site's words.
 ## Accessibility, motion and quality
 
 - **Reduced motion** (`MediaQuery.disableAnimations`): no arrival, no
-  drift, no sway and no highlight spin, and the camera follows the page at
-  once instead of gliding.
+  drift, no sway and no highlight spin, and every station change is a
+  crossfade.
 - **All the site's text is on the reading screen,** as text with real
   headings, so screen readers and the keyboard reach all of it without the
   scene. Body titles are real, focusable links. The scene is decorative.

@@ -114,7 +114,7 @@ void main() {
 
   test('on a Landing turned on its side, a sideways drag tilts the camera '
       'up or down', () {
-    final turned = ScrollScript.holding(
+    final turned = ScrollScript.showing(
       Station.landing(
         Framing(
           screenPoint: ScreenPoint.fixed(Vector2(0.3, 0.36)),

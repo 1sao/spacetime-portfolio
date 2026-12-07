@@ -10,6 +10,7 @@ import '../content/content.dart';
 import '../providers.dart';
 import '../scene/framing/reading_screen_geometry.dart';
 import '../scene/render/opaque_surface.dart';
+import '../space/scroll/section_span.dart';
 import '../viewport/reading_panel.dart';
 import '../viewport/window_size.dart';
 import 'colors.dart';
@@ -68,7 +69,7 @@ class ReadingScreen extends HookConsumerWidget {
       final top =
           RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset +
           rise.value;
-      return (top: top, bottom: top + box.size.height);
+      return SectionSpan(top: top, bottom: top + box.size.height);
     }
 
     final geometryNotifier = ref.read(

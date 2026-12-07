@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vector_math/vector_math_64.dart';
 
 import '../../space/camera/camera.dart';
-import '../../space/scroll/hold_lines.dart';
+import '../../space/scroll/station_placement.dart';
 import '../../space/station/backdrop.dart';
 import '../../space/station/framing.dart';
 import '../../space/station/screen_point.dart';
@@ -33,7 +33,7 @@ sealed class SectionFraming {
   final Screen _screen;
   final double _focalLength;
 
-  HoldLines get holdLines;
+  StationPlacement get stationPlacement;
 
   Framing bodyFraming(int section, ReadingScreenGeometry page) =>
       _framingAt(_bodyPoint(section, page));
@@ -66,7 +66,7 @@ class _BesidePanel extends SectionFraming {
   late final _fixedBodyPoint = Vector2((_panelRightFraction + 1) / 2, 0.5);
 
   @override
-  HoldLines get holdLines => HoldLines.besidePanel;
+  StationPlacement get stationPlacement => StationPlacement.besidePanel;
 
   @override
   ScreenPoint _bodyPoint(int section, ReadingScreenGeometry page) =>
@@ -94,7 +94,7 @@ class _BetweenCards extends SectionFraming {
   _BetweenCards(super._screen, super._focalLength) : super._();
 
   @override
-  HoldLines get holdLines => HoldLines.betweenCards;
+  StationPlacement get stationPlacement => StationPlacement.betweenCards;
 
   @override
   ScreenPoint _bodyPoint(int section, ReadingScreenGeometry page) =>

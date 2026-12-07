@@ -2,11 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../space/combined_value.dart';
 import '../space/scroll/arrival_shot_decorator.dart';
+import '../space/scroll/default_station_transition.dart';
 import '../space/scroll/follow_cursor_shot_decorator.dart';
-import '../space/scroll/glide_shot_decorator.dart';
 import '../space/scroll/highlight_spin_shot_decorator.dart';
 import '../space/scroll/line_up_arrival.dart';
 import '../space/scroll/shot_decorator.dart';
+import '../space/scroll/station_change_shot_decorator.dart';
 import '../space/scroll/tilt_down_arrival.dart';
 import '../space/scroll/wobble_shot_decorator.dart';
 import '../viewport/motion.dart';
@@ -29,7 +30,7 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
     isSceneReady: isSceneReady,
     isMotionReduced: isMotionReduced,
   );
-  final glideInputs = combine3(
+  final stationChangeInputs = combine3(
     scroll.pageOffset,
     scroll.pendingDestination,
     isMotionReduced,
@@ -39,7 +40,10 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
       isMotionReduced: isMotionReduced,
     ),
   );
-  final glide = GlideShotDecorator(glideInputs);
+  final stationChange = StationChangeShotDecorator(
+    stationChangeInputs,
+    transitionFor: defaultStationTransition,
+  );
   final drag = ref.watch(landingDragShotDecoratorProvider);
   final wobble = WobbleShotDecorator(
     fractionOf: wobbleFractionOf,
@@ -61,8 +65,8 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
   );
   ref.onDispose(() {
     lineUp.dispose();
-    glide.dispose();
-    glideInputs.dispose();
+    stationChange.dispose();
+    stationChangeInputs.dispose();
     wobble.dispose();
     followCursor.dispose();
     tiltDown.dispose();
@@ -70,7 +74,7 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
   });
   return List.unmodifiable([
     lineUp,
-    glide,
+    stationChange,
     drag,
     wobble,
     followCursor,

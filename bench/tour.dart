@@ -16,6 +16,7 @@ import 'package:spacetime_portfolio/scene/page_scroll.dart';
 import 'package:spacetime_portfolio/scene/render/scene_assets.dart';
 import 'package:spacetime_portfolio/scene/shot_decorators_provider.dart';
 import 'package:spacetime_portfolio/scene/softness.dart';
+import 'package:spacetime_portfolio/space/scene_softness.dart';
 import 'package:spacetime_portfolio/viewport/lifecycle_resumed.dart';
 import 'package:web/web.dart' as web;
 
@@ -151,7 +152,7 @@ class _Tour {
     await _measure('Landing');
     await _measureScroll();
 
-    final softness = _container.read(sceneSoftnessProvider);
+    final softness = _container.read(defaultSceneSoftnessProvider);
     softness.value = SceneSoftness.soft;
     await _measure('Landing soft');
   }

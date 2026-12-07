@@ -79,7 +79,7 @@ class LandingDragShotDecorator implements ShotDecorator {
   }
 
   /// What the drag does. At each frame and event,
-  /// the glide moves to the next state:
+  /// the drag moves to the next state:
   /// ```text
   /// any state   press     Dragging, from the offsets now
   /// Dragging    move      Dragging, moved

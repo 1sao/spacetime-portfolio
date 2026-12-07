@@ -16,7 +16,7 @@ abstract interface class ShotDecorator {
   });
 
   /// Whether the decorator needs more frames to finish a change, such as a
-  /// glide to the page's offset. The scene's clock ticks while it is true.
+  /// flight or a crossfade. The scene's clock ticks while it is true.
   ValueListenable<bool> get isTickNeeded;
 
   void dispose();
