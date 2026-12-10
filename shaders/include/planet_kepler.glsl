@@ -9,8 +9,8 @@
 // planet can be seen from every side, and they are procedural
 // (kepler_textures.frag).
 
-// An Earth-like planet, for scene.frag. KeplerLook in
-// lib/space/system/body_look.dart holds the look's values.
+// An Earth-like planet. KeplerLook in lib/space/system/body_look.dart holds the
+// look's values.
 //
 // The planet's space: the planet's center is at 0, its radius is 1, and y
 // is its axis.
@@ -33,8 +33,7 @@ struct Kepler {
   float cloudShift;
 };
 
-// The edge of the atmosphere's glow, in planet radii. distanceToBody in
-// find_bodies.glsl finds the planet by it.
+// The edge of the atmosphere's glow, in planet radii.
 const float keplerGlowRadius = 1.05;
 
 const float keplerPi = 3.14159265;

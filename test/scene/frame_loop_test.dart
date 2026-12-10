@@ -9,7 +9,7 @@ import 'package:spacetime_portfolio/scene/frame_loop.dart';
 import 'package:spacetime_portfolio/scene/framing/reading_screen_geometry.dart';
 import 'package:spacetime_portfolio/scene/framing/scroll_script_provider.dart';
 import 'package:spacetime_portfolio/scene/page_scroll.dart';
-import 'package:spacetime_portfolio/scene/render/scene_ready.dart';
+import 'package:spacetime_portfolio/scene/render/loading/scene_shown.dart';
 import 'package:spacetime_portfolio/space/frame_snapshot.dart';
 import 'package:spacetime_portfolio/space/scroll/section_span.dart';
 import 'package:spacetime_portfolio/space/system/system.dart';
@@ -58,14 +58,10 @@ void main() {
 
   testWidgets('in a window without focus, a scroll flies the camera to '
       'the section, and then the clock stops', (tester) async {
-    await pumpApp(tester, window: const Size(1280, 800));
+    await pumpApp(tester);
     await tester.pump();
     final container = tester.container();
-    final about = container
-        .read(scrollScriptProvider)
-        .stations[1]
-        .scrollOffsets
-        .at(0.5);
+    final about = container.read(scrollScriptProvider).stations[1].middleOffset;
     FrameSnapshot currentFrame() =>
         container.read(frameSnapshotListenableProvider).value;
     final atLanding = currentFrame().camera.position;
@@ -98,12 +94,9 @@ void main() {
 
   testWidgets('while the scene stands still, a resize to a phone frames '
       'the Landing as a column', (tester) async {
-    addTearDown(tester.view.reset);
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(1280, 800);
     await pumpApp(
       tester,
-      overrides: [isSceneReadyProvider.overrideWithValue(true)],
+      overrides: [isSceneShownProvider.overrideWithBuild((_, _) => true)],
     );
     // Wait until the camera arrives.
     await tester.pumpAndSettle();
@@ -111,12 +104,12 @@ void main() {
         tester.container().read(frameSnapshotListenableProvider).value;
     expect(currentFrame().camera.roll, 0);
 
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = narrowWindow;
     await tester.pump();
     expect(currentFrame().camera.roll, math.pi / 2);
   });
 
-  for (final window in [const Size(1280, 800), const Size(390, 844)]) {
+  for (final window in [wideWindow, narrowWindow]) {
     final width = '${window.width.toInt()} px wide';
 
     testWidgets('once the camera arrives, each section\'s station frames '

@@ -1,6 +1,6 @@
 // The hole's march, from "Black Hole" by nethe550
-// (https://www.shadertoy.com/view/tXsGR2), MIT license. Shared by
-// scene.frag and hole_textures.frag.
+// (https://www.shadertoy.com/view/tXsGR2), MIT license. Shared by the
+// scene's shaders and hole_textures.frag.
 //
 // The hole works in its own units, "hole units": the disk's outer edge is
 // torusOuter of them. Its pull bends a ray only inside the lensing sphere,

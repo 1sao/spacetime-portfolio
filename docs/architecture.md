@@ -21,16 +21,29 @@ fragments do not yet move the scene.
 
 ## Rendering
 
-- **One shader draws everything:** the sky, the hole, its disk and the
-  bodies, in a single ray march, so the hole lenses and eclipses the bodies.
-  The bending shows only near the hole. Inside a sphere around it, a ray
-  follows a path baked once at load into a table, by how far from the hole
-  the ray would pass. The shader looks for bodies along that path too, but
-  only for bodies that come into the sphere. The hole pulls a ray only
-  toward itself, so the path stays flat: in the plane through the hole
-  and the straight ray. A body far from that plane can't be on the path,
-  and the shader skips it. Separate layers cost more than twice as much,
-  and on the web a layer cannot read what is under it.
+- **Layers draw the scene:** one shader draws the hole and its disk over the
+  sky. Then another draws each body over them, the farthest first. The shaders
+  are small, so they compile fast. One shader for everything takes many times
+  longer to compile on Direct3D.
+- **A crossfade draws two frames,** each with its own shaders: Skwasm
+  changes the uniforms of a shader that has already drawn.
+- **The hole bends the light:** the bending shows only near the hole. Inside
+  a sphere around it, a ray follows a path baked once at load into a table,
+  by how far from the hole the ray would pass. A body's shader looks for the
+  body along that path too, if the body comes into the sphere. The hole
+  pulls a ray only toward itself, so the path stays flat: in the plane
+  through the hole and the straight ray. A body far from that plane can't
+  be on the path, and the shader skips it.
+- **A body covers all of the hole's light where it is drawn.** So on bent
+  rays, its shader adds again the part of that light that is in front of
+  it.
+- **Compiling on Windows:** on Direct3D, the page freezes while a shader
+  compiles as it first draws. So `web/shader_precompiler.js` compiles all the
+  programs in the background, in a WebGL context of its own, from a
+  recording of their text (`tool/record_shader_programs.dart`). The
+  browser's cache then gives them to the app. The scene starts with the hole
+  alone, and adds the bodies when their shaders are compiled. The arrival
+  waits for them.
 - **The sky is baked:** it is the most costly part to work out, and it
   depends only on the direction. So it is taken once at a fixed set of
   directions, as many as the screen's pixels need, and the shader reads it
@@ -69,8 +82,11 @@ fragments do not yet move the scene.
   - Loop bounds are constants; use `if (i >= n) break;` for a variable count.
   - No `uint` and no bit operations.
   - A uniform array is read only at a constant or loop index, and an array
-    cannot be a function argument. So each body has its own uniforms.
+    cannot be a function argument.
   - Samplers are set by index on the web.
+  - On Direct3D, every pixel runs the code in an `if` that contains a loop
+    with a texture read, also if the loop is in a function that the `if`
+    calls. So the scene's shaders have no such `if`.
   - A `#define` name collides with any identifier of the same name.
 
 ## Layers
@@ -86,15 +102,25 @@ lib/
     station/   the places where the camera stays, and their framing
     scroll/    the script of stations over the scroll, the transitions
                between them, and the shot decorators
-  scene/       the frame loop and its clock, the scene's widget and its
-               softness, the page's scroll controller, and the shot
-               decorators' providers
+  scene/       the frame loop and its clock, the scene's widget, the
+               page's scroll controller, and the removal of the host
+               page's loading notice
+    softness/  how soft the scene is drawn
+    shots/     the shot decorators' providers, and what the visitor
+               points at
     framing/   the providers that build the scroll script from the
                screen's size and the page's measurements, one file
                each, with the framings they use
-    render/    the shader wrapper with its typed uniform layout, its
-               textures, the look of the hole and its light, and the
-               parts of the screen that the page hides
+    render/    the renderers, the look of the hole and the light on the
+               bodies, and the parts of the screen that the page hides
+      loading/ the scene's detail, its textures, the compiling of its
+               shaders before they first draw, and whether the scene is
+               shown
+      shader/  the typed uniform layouts, the samplers and the image
+               helpers that the shaders share
+      hole/    the hole's layer, its uniforms and its textures
+      sky/     the baked sky and its uniforms
+      bodies/  the bodies' layers, their uniforms, light and textures
   ui/          the page: the Landing, the reading screen, the colors and
                the type
     sections/  one widget for each section, with its text
@@ -105,19 +131,22 @@ lib/
   viewport/    the window's width and its width class, its height with
                the address bar shown and hidden, measured in the
                browser, where the reading panel lies, the
-               reduced-motion setting, and whether the app is resumed
+               reduced-motion setting, whether the app is resumed, and
+               whether WebKit draws the page
   debug/       debug tools, kept apart from the rest
   router.dart  the routes
   providers.dart
                providers for content/ and space/
   third_party_licenses.dart
                adds the licenses in LICENSES/ to Flutter's license page
-shaders/       scene.frag, and the shaders that bake its textures
+shaders/       the layers, and the shaders that bake their textures
   include/     the files that they include
 fonts/         the two bundled fonts
 LICENSES/      the license texts of works by other authors, one file each,
                whose first line is the name of the work
-bench/, tool/  the performance tour and its driver
+bench/, tool/  the performance tour and its driver, and the recorder of
+               the WebGL programs
+web/           the host page, and the script that compiles those programs
 ```
 
 `space/` and `content/` are plain Dart: they import no Riverpod. Of
@@ -135,11 +164,11 @@ Flutter, `space/` imports only `foundation`, for its listenables, and
    - `Camera.rayThrough` and `Camera.project` use the same straight rays
      as the shader. The shader's bending must not show farther than
      `holeLensingRadius` from the hole.
-   - A render test draws the scene with flat placeholders and checks that
-     the CPU projection lands on each body's pixels.
-   - Uniforms are set through one typed layout class, which binds each
-     uniform by name and checks its type, so a mismatch throws when the
-     shader loads.
+   - A render test draws bodies of one color each and checks that the CPU
+     projection lands on each body's pixels.
+   - Uniforms are set through typed layout classes, one for each concern,
+     such as `CameraUniforms`. They bind each uniform by name and check its
+     type, so a mismatch throws when the shader loads.
    - The shader gets the camera's position, directions, focal length and
      target pixel from Dart, so the look-at math and the roll exist only
      once.
@@ -252,6 +281,12 @@ range of the scroll, and the ranges meet end to end.
   the spin of a highlighted body.
 - **Mouse wheel.** Each notch eases the page to its new offset. A
   trackpad moves the page directly.
+- **Softness.** A crossfade turns the scene soft: it is drawn small,
+  blurred and scaled up. A build with `SOFT_SECTIONS` also turns it soft as
+  the camera leaves the Landing. That costs far less, and the text stands
+  out. In WebKit the scene stays sharp, also in a crossfade: each new size
+  of blur or scale makes a new GPU program, and there each one stops the
+  page for over 100 ms.
 
 ## Routing
 
@@ -304,7 +339,7 @@ The site uses these works by other authors. Each one's license text is in
   Beibei Wang and Huw Bowles: the sky.
   <https://www.shadertoy.com/view/XlfGRj> and
   <https://www.shadertoy.com/view/XllGzN>, MIT.
-- **Planet Shader** by mrange: the banded and ringed planets.
+- **Planet Shader** by mrange: the ringed planets.
   <https://www.shadertoy.com/view/3d2fDw>, CC0.
 - **Kepler 256o** by otaviogood: the planets with land and oceans.
   <https://www.shadertoy.com/view/XsjGRd>, CC0.

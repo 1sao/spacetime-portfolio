@@ -1,15 +1,14 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vector_math/vector_math_64.dart' show Vector2;
 
-import '../debug/fps_counter.dart';
-import '../scene/cursor_position.dart';
+import '../debug/debug_panel.dart';
 import '../scene/page_scroll.dart';
 import '../scene/render/opaque_surface.dart';
 import '../scene/scene_view.dart';
+import '../scene/shots/cursor_position.dart';
 import '../viewport/window_size.dart';
 import 'landing.dart';
 import 'reading_screen.dart';
@@ -59,9 +58,12 @@ class SitePage extends HookConsumerWidget {
                 ),
               ),
             ),
-            if (kDebugMode)
+            if (hasDebugPanel)
               const SafeArea(
-                child: Align(alignment: Alignment.topLeft, child: FpsCounter()),
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: ExcludeFocus(child: DebugPanel()),
+                ),
               ),
           ],
         ),

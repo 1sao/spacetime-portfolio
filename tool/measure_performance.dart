@@ -24,6 +24,7 @@ import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:shelf_static/shelf_static.dart';
 
 import '../bench/src/frame_stats.dart';
+import 'src/gpu_renderer.dart';
 
 const _buildDir = 'build/perf_web';
 const _resultsDir = 'build/perf';
@@ -162,13 +163,10 @@ Future<void> main(List<String> arguments) async {
   final String chrome;
   final probe = await launchChrome();
   try {
-    renderer = await probe.renderer;
+    renderer = await probe.gpuRenderer;
     chrome = await probe.version;
   } finally {
     await probe.close();
-  }
-  if (renderer.contains('SwiftShader')) {
-    throw StateError('Chrome draws without the GPU: $renderer');
   }
 
   final handler = _gzipHandler(buildDir);
@@ -408,20 +406,6 @@ extension on Handler {
 }
 
 extension on Browser {
-  Future<String> get renderer async {
-    final page = await newPage();
-    try {
-      return await page.evaluate<String>('''() => {
-        const gl = document.createElement('canvas').getContext('webgl2');
-        if (!gl) return 'no WebGL2';
-        const info = gl.getExtension('WEBGL_debug_renderer_info');
-        return gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
-      }''');
-    } finally {
-      await page.close();
-    }
-  }
-
   Future<Map<String, Object?>> runTour(
     String url, {
     required NetworkConditions? network,

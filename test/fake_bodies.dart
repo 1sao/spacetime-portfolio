@@ -1,7 +1,6 @@
 import 'package:riverpod/misc.dart' show Override;
 import 'package:spacetime_portfolio/content/content.dart';
 import 'package:spacetime_portfolio/providers.dart';
-import 'package:spacetime_portfolio/space/rgb.dart';
 import 'package:spacetime_portfolio/space/system/body.dart';
 import 'package:spacetime_portfolio/space/system/body_look.dart';
 import 'package:spacetime_portfolio/space/system/orbit.dart';
@@ -14,7 +13,7 @@ final fakeBodies = {
     radius: 0.5,
     spinRate: 1,
     obliquity: 0.2,
-    look: const FlatLook(Rgb.gray(1)),
+    look: const KeplerLook(),
     cameraDistanceInRadii: 10,
   ),
 };

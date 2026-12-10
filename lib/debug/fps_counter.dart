@@ -63,26 +63,5 @@ class _FpsCounterState extends ConsumerState<FpsCounter> {
   }
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: Colors.black.withValues(alpha: 0.6),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      child: DefaultTextStyle.merge(
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 12,
-          fontFeatures: [FontFeature.tabularFigures()],
-        ),
-        // The hidden text of three digits sets the width, so the box and
-        // the text do not move when the value has fewer digits.
-        child: Stack(
-          alignment: Alignment.centerRight,
-          children: [
-            const Opacity(opacity: 0, child: Text('000 fps')),
-            Text('${_fps ?? '–'} fps'),
-          ],
-        ),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) => Text('${_fps ?? '–'} fps');
 }

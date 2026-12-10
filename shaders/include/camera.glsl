@@ -1,4 +1,10 @@
-// The camera, for scene.frag.
+// The camera.
+
+// For a soft scene, which is drawn smaller and scaled up (SceneSoftness in
+// lib/space/scene_softness.dart): its size as a fraction of the window's, and
+// the border around it, in its own pixels. The border is out of the window.
+uniform float uScale;
+uniform float uBorder;
 
 // Where the camera's target lands, in logical pixels from the top left.
 uniform vec2 uTargetPixel;
@@ -16,6 +22,11 @@ uniform vec3 uCamera;
 uniform vec3 uForward;
 uniform vec3 uRight;
 uniform vec3 uUp;
+
+// The pixel of the screen, in logical pixels, that is drawn at fragCoord.
+vec2 pixelAt(vec2 fragCoord) {
+  return (fragCoord - uBorder) / uScale;
+}
 
 // The direction of the ray from the camera through pixel, of length 1.
 vec3 rayThrough(vec2 pixel) {

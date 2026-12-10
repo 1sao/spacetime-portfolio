@@ -4,8 +4,8 @@
 #include "include/hole_disk.glsl"
 
 // The hole's textures, baked once at load by
-// lib/scene/render/hole_textures.dart: uKind 0 the disk's pattern, uKind 1 the
-// path table (see hole.glsl).
+// lib/scene/render/hole/hole_textures.dart: uKind 0 the disk's pattern, uKind 1
+// the path table (see hole.glsl).
 // "Black Hole" by nethe550 (https://www.shadertoy.com/view/tXsGR2), MIT
 // license.
 

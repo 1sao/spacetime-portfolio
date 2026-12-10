@@ -61,7 +61,7 @@ void main() {
 
   test('the page, the manifest and the app share one background color', () {
     final styles = page.querySelectorAll('style').map((style) => style.text);
-    final cssBackground = RegExp(r'background:\s*(#\w+)');
+    final cssBackground = RegExp(r'html, body\s*\{\s*background:\s*(#\w+)');
     final colors = {
       'theme-color meta': metaContents('name', 'theme-color'),
       'page background': [

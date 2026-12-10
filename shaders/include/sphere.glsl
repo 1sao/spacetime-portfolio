@@ -1,4 +1,4 @@
-// Where a ray meets a sphere, for scene.frag.
+// Where a ray meets a sphere.
 
 // What distanceToSphere returns when the ray misses: farther than anything
 // in the scene, so any hit is nearer.

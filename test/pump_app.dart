@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,12 +6,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:riverpod/misc.dart' show Override;
 import 'package:spacetime_portfolio/app.dart';
 import 'package:spacetime_portfolio/router.dart';
-import 'package:spacetime_portfolio/scene/render/kepler_textures.dart';
-import 'package:spacetime_portfolio/scene/render/scene_assets.dart';
+import 'package:spacetime_portfolio/scene/render/loading/scene_textures.dart';
 import 'package:spacetime_portfolio/viewport/lifecycle_resumed.dart';
 
 import 'blank_scene.dart';
 import 'fake_bodies.dart';
+
+/// A desktop browser window, in logical pixels: the sections show as panels.
+const wideWindow = Size(1280, 800);
+
+/// A phone held upright, in logical pixels: the sections show as cards.
+const narrowWindow = Size(390, 844);
 
 /// A running scene asks for a frame every frame, so the page never settles
 /// unless the scene stands still (the app is not resumed).
@@ -21,24 +25,22 @@ import 'fake_bodies.dart';
 Future<void> pumpApp(
   WidgetTester tester, {
   String firstUrl = '/',
-  Size? window,
+  Size window = wideWindow,
   bool fakeBodies = true,
   bool loadsBlankScene = false,
   bool isLifecycleResumed = false,
   List<Override> overrides = const [],
 }) async {
-  if (window != null) {
-    addTearDown(tester.view.reset);
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = window;
-  }
+  addTearDown(tester.view.reset);
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = window;
   // The test binding sets this value back to `/` before each widget test.
   tester.binding.platformDispatcher.defaultRouteNameTestValue = firstUrl;
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         loadsBlankScene
-            ? sceneAssetsProvider.overrideWith(_loadBlankScene)
+            ? sceneTexturesProvider.overrideWith(_loadBlankScene)
             : sceneNeverLoads,
         isLifecycleResumedProvider.overrideWithBuild(
           (_, _) => isLifecycleResumed,
@@ -51,8 +53,8 @@ Future<void> pumpApp(
   );
 }
 
-final sceneNeverLoads = sceneAssetsProvider.overrideWith(
-  (ref) => Completer<SceneAssets>().future,
+final sceneNeverLoads = sceneTexturesProvider.overrideWith(
+  (ref) => Completer<SceneTextures>().future,
 );
 
 /// The app's state, for a test that [pumpApp] started.
@@ -61,13 +63,8 @@ extension AppState on WidgetTester {
       container().read(routerProvider).routerDelegate.currentConfiguration.uri;
 }
 
-Future<SceneAssets> _loadBlankScene(Ref ref) async {
-  final program = await ui.FragmentProgram.fromAsset(sceneShaderAsset);
-  final keplerTextures = KeplerTextures.blank();
-  ref.onDispose(keplerTextures.dispose);
-  final holeTextures = BlankHoleTextures();
-  ref.onDispose(holeTextures.dispose);
-  final sky = BlankSky();
-  ref.onDispose(sky.dispose);
-  return SceneAssets(program, keplerTextures, holeTextures, sky);
+Future<SceneTextures> _loadBlankScene(Ref ref) async {
+  final textures = blankSceneTextures();
+  ref.onDispose(textures.dispose);
+  return textures;
 }

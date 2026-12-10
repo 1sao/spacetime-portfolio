@@ -8,17 +8,17 @@ import 'arrival.dart';
 import 'scroll_script.dart';
 import 'shot_decorator.dart';
 
-/// Plays an [Arrival] once, when the scene is ready. It starts only on the
+/// Plays an [Arrival] once, when the scene is shown. It starts only on the
 /// Landing.
 class ArrivalShotDecorator implements ShotDecorator {
   ArrivalShotDecorator(
     this.arrival, {
-    required this.isSceneReady,
+    required this.isSceneShown,
     required this.isMotionReduced,
   });
 
   final Arrival arrival;
-  final ValueListenable<bool> isSceneReady;
+  final ValueListenable<bool> isSceneShown;
   final ValueListenable<bool> isMotionReduced;
 
   /// From 0 to 1. At 1, the arrival is over or skipped.
@@ -30,9 +30,9 @@ class ArrivalShotDecorator implements ShotDecorator {
 
   @override
   late final CombinedValue<bool> isTickNeeded = combine2(
-    isSceneReady,
+    isSceneShown,
     _progress,
-    (isSceneReady, progress) => isSceneReady && progress < 1,
+    (isSceneShown, progress) => isSceneShown && progress < 1,
   );
 
   @override
@@ -49,9 +49,11 @@ class ArrivalShotDecorator implements ShotDecorator {
     required double secondsSinceLastFrame,
   }) {
     if (_isSkippedAt(shot.station)) _progress.value = 1;
-    if (isSceneReady.value) {
+    if (isSceneShown.value) {
+      // The time since the last frame includes the scene's first frame,
+      // which can take seconds.
+      if (_hasStarted) _advance(secondsSinceLastFrame);
       _hasStarted = true;
-      _advance(secondsSinceLastFrame);
     }
     if (_isOver) return shot;
     return arrival.shotAt(shot, remaining: 1 - easeOutCubic(_progress.value));

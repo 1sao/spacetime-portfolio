@@ -21,4 +21,16 @@ extension ScreenExtent on Camera {
     }
     return (top: top, bottom: bottom);
   }
+
+  /// The radius, in logical pixels, of a circle around [center]'s pixel that
+  /// holds the whole sphere. Null if part of the sphere is at or behind the
+  /// plane through the camera.
+  double? boundingRadius(Vector3 center, double radius) {
+    final toCenter = center - position;
+    final depth = toCenter.dot(forward);
+    if (depth <= radius) return null;
+    // The most that a point can move to the side on the screen, at the least
+    // depth that a point can have.
+    return focalLength * radius * toCenter.length / (depth * (depth - radius));
+  }
 }

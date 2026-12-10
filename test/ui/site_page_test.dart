@@ -3,16 +3,18 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spacetime_portfolio/scene/cursor_position.dart';
+import 'package:spacetime_portfolio/providers.dart';
 import 'package:spacetime_portfolio/scene/frame_loop.dart';
 import 'package:spacetime_portfolio/scene/framing/landing_station.dart';
 import 'package:spacetime_portfolio/scene/framing/scene_screen.dart';
-import 'package:spacetime_portfolio/scene/landing_drag_shot_decorator_provider.dart';
 import 'package:spacetime_portfolio/scene/page_scroll.dart';
+import 'package:spacetime_portfolio/scene/render/layered_scene_renderer.dart';
+import 'package:spacetime_portfolio/scene/render/loading/scene_detail.dart';
 import 'package:spacetime_portfolio/scene/render/opaque_surface.dart';
-import 'package:spacetime_portfolio/scene/render/scene_assets.dart';
-import 'package:spacetime_portfolio/scene/render/visible_rects.dart';
+import 'package:spacetime_portfolio/scene/render/rects_outside.dart';
 import 'package:spacetime_portfolio/scene/scene_view.dart';
+import 'package:spacetime_portfolio/scene/shots/cursor_position.dart';
+import 'package:spacetime_portfolio/scene/shots/landing_drag_shot_decorator_provider.dart';
 import 'package:spacetime_portfolio/space/scroll/landing_drag_shot_decorator.dart';
 import 'package:spacetime_portfolio/space/system/system.dart';
 import 'package:spacetime_portfolio/ui/reading_screen.dart';
@@ -63,7 +65,7 @@ void main() {
       Size(840, 800),
       Size(839, 800),
       Size(600, 800),
-      Size(390, 844),
+      narrowWindow,
       sideways,
     ];
     await pumpApp(tester, window: windows.first, fakeBodies: false);
@@ -96,7 +98,7 @@ void main() {
 
   group('after a scroll', () {
     const scrollOffset = 300.0;
-    const windows = {'a panel': Size(1280, 800), 'cards': Size(390, 844)};
+    const windows = {'a panel': wideWindow, 'cards': narrowWindow};
 
     Future<void> pumpAndScroll(
       WidgetTester tester,
@@ -106,12 +108,17 @@ void main() {
       await pumpApp(
         tester,
         window: window,
+        fakeBodies: false,
         loadsBlankScene: true,
         isLifecycleResumed: isLifecycleResumed,
+        // So that the scene is one layer, the hole's.
+        overrides: [bodiesProvider.overrideWithValue(const {})],
       );
-      // The scene's shader loads outside the test's fake time.
+      // The scene's shaders load outside the test's fake time.
       await tester.runAsync(
-        () => tester.container().read(sceneAssetsProvider.future),
+        () => tester.container().read(
+          layeredSceneRendererProvider(SceneDetail.full).future,
+        ),
       );
       await tester.pump();
       tester
@@ -140,7 +147,7 @@ void main() {
         ];
         final parts = tester
             .getRect(find.byType(SceneView))
-            .visibleRects(hiddenRects);
+            .rectsOutside(hiddenRects);
         expect(parts.length, greaterThan(1));
 
         final expected = paints;
@@ -169,7 +176,7 @@ void main() {
 
   group('the reading screen below the Landing', () {
     Future<void> pumpPage(WidgetTester tester) async {
-      await pumpApp(tester, window: const Size(1280, 800));
+      await pumpApp(tester);
       await tester.pump();
     }
 
@@ -274,11 +281,7 @@ void main() {
       PointerDeviceKind kind = PointerDeviceKind.mouse,
       bool isLifecycleResumed = true,
     }) async {
-      await pumpApp(
-        tester,
-        window: const Size(1280, 800),
-        isLifecycleResumed: isLifecycleResumed,
-      );
+      await pumpApp(tester, isLifecycleResumed: isLifecycleResumed);
       await tester.pump();
       double orbitTime() => tester
           .container()
@@ -328,7 +331,7 @@ void main() {
     });
 
     testWidgets('a vertical touch swipe scrolls the page', (tester) async {
-      await pumpApp(tester, window: const Size(1280, 800));
+      await pumpApp(tester);
       await tester.pump();
 
       await tester.dragFrom(
@@ -351,11 +354,7 @@ void main() {
         tester.container().read(landingDragShotDecoratorProvider);
 
     testWidgets('a press with no move ends on release', (tester) async {
-      await pumpApp(
-        tester,
-        window: const Size(1280, 800),
-        isLifecycleResumed: true,
-      );
+      await pumpApp(tester, isLifecycleResumed: true);
       await tester.pump();
 
       final press = await tester.startGesture(
@@ -375,11 +374,7 @@ void main() {
     });
 
     testWidgets('after the page scrolls, does not move time', (tester) async {
-      await pumpApp(
-        tester,
-        window: const Size(1280, 800),
-        isLifecycleResumed: true,
-      );
+      await pumpApp(tester, isLifecycleResumed: true);
       tester.container().read(pageScrollControllerProvider).jumpTo(100);
       await tester.pump();
       final drag = await tester.startGesture(
@@ -394,11 +389,7 @@ void main() {
     });
 
     testWidgets('ends when the page scrolls under it', (tester) async {
-      await pumpApp(
-        tester,
-        window: const Size(1280, 800),
-        isLifecycleResumed: true,
-      );
+      await pumpApp(tester, isLifecycleResumed: true);
       await tester.pump();
 
       final drag = await tester.startGesture(
@@ -434,7 +425,7 @@ void main() {
 
     testWidgets('a mouse sets its position on the window, as a fraction of '
         'its size, and clears it when it leaves', (tester) async {
-      await pumpApp(tester, window: const Size(1280, 800));
+      await pumpApp(tester);
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await mouse.addPointer(location: const Offset(640, 200));
       await mouse.moveTo(const Offset(960, 600));
@@ -449,7 +440,7 @@ void main() {
     });
 
     testWidgets('a touch does not set it', (tester) async {
-      await pumpApp(tester, window: const Size(1280, 800));
+      await pumpApp(tester);
       await tester.dragFrom(
         const Offset(960, 600),
         const Offset(-40, 0),

@@ -3,9 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spacetime_portfolio/scene/frame_loop.dart';
 import 'package:spacetime_portfolio/scene/framing/scroll_script_provider.dart';
-import 'package:spacetime_portfolio/scene/landing_drag_shot_decorator_provider.dart';
 import 'package:spacetime_portfolio/scene/page_scroll.dart';
-import 'package:spacetime_portfolio/scene/render/scene_assets.dart';
+import 'package:spacetime_portfolio/scene/render/layered_scene_renderer.dart';
+import 'package:spacetime_portfolio/scene/render/loading/scene_detail.dart';
+import 'package:spacetime_portfolio/scene/shots/landing_drag_shot_decorator_provider.dart';
 import 'package:spacetime_portfolio/space/camera/camera.dart';
 import 'package:spacetime_portfolio/space/frame_snapshot.dart';
 
@@ -91,9 +92,13 @@ void main() {
 
 extension on WidgetTester {
   Future<void> startArrival() async {
-    await pumpApp(this, window: const Size(1280, 800), loadsBlankScene: true);
-    // The scene's shader loads outside the test's fake time.
-    await runAsync(() => container().read(sceneAssetsProvider.future));
+    await pumpApp(this, loadsBlankScene: true);
+    // The scene's shaders load outside the test's fake time.
+    await runAsync(
+      () => container().read(
+        layeredSceneRendererProvider(SceneDetail.full).future,
+      ),
+    );
     await pump();
     await pump(const Duration(milliseconds: 16));
   }

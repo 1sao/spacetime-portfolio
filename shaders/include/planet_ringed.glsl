@@ -3,10 +3,11 @@
 // License: CC0
 //
 // Changed for this project: only the planet and its rings, as a function of
-// a ray in the planet's own space, lit by BodyLight. tanh is
-// written out, because Flutter's web shaders do not have it.
+// a ray in the planet's own space, lit by BodyLight. Its gas can bend and
+// shade the bands (gas_flow.glsl). tanh is written out, because Flutter's web
+// shaders do not have it.
 
-// A banded planet with rings, for scene.frag. RingedLook in
+// A ringed planet. RingedLook in
 // lib/space/system/body_look.dart holds the look's values.
 //
 // The planet's space: the planet's center is at 0, its radius is
@@ -37,6 +38,7 @@ struct Ringed {
   vec4 ringLayout;
   vec4 ringFrequencies;
   float ringOpacity;
+  Gas gas;
 };
 
 const float ringedRadius = 10.0;
@@ -183,7 +185,8 @@ vec3 ringedPlanet(
   vec3 throughEdge = exp(-6.0 * look.absorption * thickness) * thinness;
   float edgeness = pow(1.0 - abs(dot(direction, normal)), 5.0);
 
-  float latitude = ringedPi * point.y / ringedRadius;
+  GasPattern gas = flowingGasPatternAt(look.gas, normal);
+  float latitude = ringedPi * (normal.y + gas.shift * look.gas.maxBandShift);
   vec3 c = look.base;
   vec4 f = look.bandFrequencies;
   c = mix(c, look.wideBand, pow(positiveCos(f.x * latitude), 5.0));
@@ -193,6 +196,7 @@ vec3 ringedPlanet(
     look.darkBand,
     pow(positiveCos(f.z * latitude) * positiveCos(f.w * latitude + 1.0), 15.0)
   );
+  c *= 1.0 + gas.shade * look.gas.contrast;
   c = tanh3(c);
   c *= pow(uLight, vec3(0.66));
   c += look.rim * edgeness;
@@ -243,18 +247,16 @@ vec4 ringsAlong(
 }
 
 // The premultiplied color and the coverage along one ray, with ring from
-// ringsAlong for the pixel. Nothing farther than maxDistance is drawn,
-// because the body there hides it.
+// ringsAlong for the pixel.
 vec4 ringedRay(
   Ringed look,
   vec3 origin,
   vec3 direction,
   BodyLight light,
-  float maxDistance,
   vec4 ring
 ) {
   vec4 c = vec4(0.0);
-  float nearestSoFar = maxDistance;
+  float nearestSoFar = noHit;
 
   vec2 planetSpan = ringedSphereSpan(origin, direction, ringedRadius);
   if (planetSpan.x < planetSpan.y && planetSpan.x < nearestSoFar) {
@@ -275,15 +277,16 @@ vec3 ringedPostProcess(vec3 c) {
 }
 
 // True where one sample gives the same color as four: the ray hits the
-// planet well inside its edge, no ring is in front of it, and the fastest
-// band turns by less than a third of a radian per pixel. pixelSlope is the
-// angle of one drawn pixel, in rad.
+// planet well inside its edge, no ring is in front of it, its gas does not
+// bend or shade the bands, and the fastest band turns by less than a third of
+// a radian per pixel. pixelSlope is the angle of one drawn pixel, in rad.
 bool isRingedSmooth(
   Ringed look,
   vec3 origin,
   vec3 direction,
   float pixelSlope
 ) {
+  if (look.gas.maxBandShift > 0.0 || look.gas.contrast > 0.0) return false;
   vec2 planetSpan = ringedSphereSpan(origin, direction, ringedRadius);
   if (!(planetSpan.x < planetSpan.y && planetSpan.x > 0.0)) return false;
   vec3 normal = (origin + direction * planetSpan.x) / ringedRadius;

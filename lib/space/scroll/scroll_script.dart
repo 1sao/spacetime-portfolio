@@ -62,6 +62,17 @@ class ScrollScript {
       cameraAt: (orbitTime) => station.cameraAt(scrollOffset, orbitTime),
     );
   }
+
+  /// How far [scrollTime] is from the Landing's scroll time to the first
+  /// section's: 0 is at the Landing, 1 is at the first section or past it.
+  /// A script with only the Landing gives 0.
+  double landingDepartureFractionAt(double scrollTime) {
+    if (stations.length == 1) return 0;
+    return Range(
+      stations[landingIndex].scrollTime,
+      stations[landingIndex + 1].scrollTime,
+    ).fractionAt(scrollTime);
+  }
 }
 
 /// What the scene shows at one moment: the clocks, the station, and the

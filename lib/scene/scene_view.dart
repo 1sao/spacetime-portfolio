@@ -1,25 +1,42 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import '../space/frame_snapshot.dart';
 import '../space/scene_softness.dart';
 import '../viewport/lifecycle_resumed.dart';
 import 'frame_loop.dart';
 import 'framing/focal_lengths.dart';
+import 'remove_loading_notice.dart'
+    if (dart.library.js_interop) 'remove_loading_notice_web.dart';
+import 'render/loading/scene_detail.dart';
+import 'render/loading/scene_shown.dart';
 import 'render/opaque_surface.dart';
-import 'render/scene_assets.dart';
-import 'render/scene_shader.dart';
-import 'render/visible_rects.dart';
-import 'softness.dart';
+import 'render/rects_outside.dart';
+import 'render/scene_renderer.dart';
+import 'render/scene_renderer_provider.dart';
+import 'render/scene_resolution.dart';
+import 'softness/softness.dart';
 
-class SceneView extends ConsumerWidget {
+class SceneView extends HookConsumerWidget {
   const SceneView({super.key, required this.opaqueSurfaces});
 
   final OpaqueSurfaceRegistry opaqueSurfaces;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Not ref.listen, which does not call the listener for a scene that is
+    // already shown.
+    useEffect(
+      () => ref.listenManual(isSceneShownProvider(SceneDetail.hole), (
+        _,
+        isShown,
+      ) {
+        if (isShown) removeLoadingNotice();
+      }, fireImmediately: true).close,
+      const [],
+    );
     final currentFrame = ref.watch(frameSnapshotListenableProvider);
     final isResumed = ref.watch(isLifecycleResumedProvider);
     // Browser zoom changes it, so the sky's lattice follows the zoom.
@@ -27,12 +44,12 @@ class SceneView extends ConsumerWidget {
     final skyFocalLength = ref.watch(
       focalLengthsProvider.select((focalLengths) => focalLengths.sky),
     );
-    return switch (ref.watch(sceneShadersProvider)) {
-      AsyncData(value: final shaders) => RepaintBoundary(
+    return switch (ref.watch(sceneRendererProvider)) {
+      AsyncData(value: final renderer) => RepaintBoundary(
         child: CustomPaint(
           size: Size.infinite,
           painter: _ScenePainter(
-            shaders,
+            renderer,
             currentFrame,
             pixelRatio,
             skyFocalLength,
@@ -53,7 +70,7 @@ class SceneView extends ConsumerWidget {
 
 class _ScenePainter extends CustomPainter {
   _ScenePainter(
-    this.shaders,
+    this.renderer,
     this.currentFrame,
     this.pixelRatio,
     this.skyFocalLength,
@@ -61,7 +78,7 @@ class _ScenePainter extends CustomPainter {
     this.sceneContext,
   ) : super(repaint: currentFrame);
 
-  final SceneShaders shaders;
+  final SceneRenderer renderer;
   final ValueListenable<FrameSnapshot> currentFrame;
   final double pixelRatio;
   final double skyFocalLength;
@@ -78,50 +95,35 @@ class _ScenePainter extends CustomPainter {
       'The scene is $size, its frame '
       '${frame.screen.width}x${frame.screen.height}.',
     );
-    final drawnArea = Rect.fromLTWH(
-      0,
-      0,
-      size.width * scale + 2 * border,
-      size.height * scale + 2 * border,
+    final resolution = SceneResolution(
+      skyFocalLength: skyFocalLength,
+      pixelRatio: pixelRatio,
+      scale: scale,
+      border: border,
     );
-    // The surfaces' boxes are read after layout, so they are this frame's.
+    final drawnArea = resolution.toDrawn(Offset.zero & size).inflate(border);
+    // The surfaces' boxes are read after layout, so they are this frame's. The
+    // blur reads as far into them as the border is wide.
     final hiddenRects =
         opaqueSurfaces
             ?.rectsIn(sceneContext.findRenderObject()!)
-            .map((rect) => rect.offset(softness)) ??
+            .map((rect) => resolution.toDrawn(rect).deflate(border)) ??
         [];
-    final parts = drawnArea.visibleRects(hiddenRects).toList();
-    void draw(SceneShader shader, FrameSnapshot frame, {double opacity = 1}) {
-      shader.set(
-        frame,
-        skyFocalLength: skyFocalLength,
-        pixelRatio: pixelRatio,
-        scale: scale,
-        border: border,
-      );
-      // Without antialiasing, parts that share an edge leave no seam.
-      final paint = Paint()
-        ..shader = shader.fragmentShader
-        ..color = Color.fromRGBO(0, 0, 0, opacity)
-        ..isAntiAlias = false;
-      for (final part in parts) {
-        canvas.drawRect(part, paint);
-      }
-    }
-
     if (!softness.isSharp) {
       canvas.saveLayer(null, Paint()..imageFilter = softness.filter);
     }
-    draw(shaders.current, frame);
-    if (frame.outgoingFrame case (:final frame, :final opacity)) {
-      draw(shaders.outgoing, frame, opacity: opacity);
-    }
+    renderer.paint(
+      canvas,
+      frame,
+      resolution,
+      parts: drawnArea.rectsOutside(hiddenRects),
+    );
     if (!softness.isSharp) canvas.restore();
   }
 
   @override
   bool shouldRepaint(_ScenePainter oldDelegate) =>
-      oldDelegate.shaders != shaders ||
+      oldDelegate.renderer != renderer ||
       oldDelegate.currentFrame != currentFrame ||
       oldDelegate.pixelRatio != pixelRatio ||
       oldDelegate.skyFocalLength != skyFocalLength ||

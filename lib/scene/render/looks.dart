@@ -83,7 +83,7 @@ class Lighting {
 /// `lib/space/system/system.dart`.
 class HoleLook {
   const HoleLook({
-    this.pull = 0.0025,
+    this.pull = 0.00273,
     this.diskInnerColor = const Rgb(1, 0.8, 0.6),
     this.diskOuterColor = const Rgb(0.5, 0.46, 0.4),
     this.diskBrightness = 0.75,
@@ -97,10 +97,9 @@ class HoleLook {
 
   /// How strongly the hole bends light: the turn of a ray, in rad, for each
   /// step of 0.02 at 1 hole unit (see `shaders/include/hole.glsl`) from the
-  /// hole, before it fades toward the edge of the sphere it bends light in. A
-  /// weak pull bends the rays just outside the shadow little. A pull that is
-  /// too strong catches some of them before they leave the sphere, which shows
-  /// as a ragged edge around the shadow.
+  /// hole, before it fades toward the edge of the sphere it bends light in. It
+  /// is set so that the hole catches light out to `holeShadowRadius`. Another
+  /// pull makes the shadow's edge jagged.
   final double pull;
 
   /// The disk's color near the hole and farther out.

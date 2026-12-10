@@ -1,4 +1,4 @@
-// Reads the sky that sky_cache.frag bakes, for scene.frag.
+// Reads the sky that sky_cache.frag bakes.
 
 uniform sampler2D uSkyCache;
 

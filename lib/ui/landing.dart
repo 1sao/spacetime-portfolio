@@ -6,7 +6,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../scene/framing/landing_station.dart';
-import '../scene/landing_drag_shot_decorator_provider.dart';
+import '../scene/shots/landing_drag_shot_decorator_provider.dart';
 import '../viewport/reading_panel.dart';
 import '../viewport/window_size.dart';
 import 'body_titles/body_titles.dart';

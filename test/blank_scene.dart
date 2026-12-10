@@ -1,14 +1,32 @@
 import 'dart:ui';
 
-import 'package:spacetime_portfolio/scene/render/hole_textures.dart';
-import 'package:spacetime_portfolio/scene/render/sky_cache.dart';
+import 'package:spacetime_portfolio/scene/render/bodies/gas_textures.dart';
+import 'package:spacetime_portfolio/scene/render/bodies/kepler_textures.dart';
+import 'package:spacetime_portfolio/scene/render/hole/hole_textures.dart';
+import 'package:spacetime_portfolio/scene/render/loading/scene_textures.dart';
+import 'package:spacetime_portfolio/scene/render/shader/blank_image.dart';
+import 'package:spacetime_portfolio/scene/render/sky/sky_cache.dart';
+
+SceneTextures blankSceneTextures({
+  GasTextures? gas,
+  HoleTextures? hole,
+  Color skyColor = const Color(0xFF000000),
+}) => SceneTextures(
+  gas: gas ?? GasTextures.blank(),
+  kepler: KeplerTextures.blank(),
+  hole: hole ?? BlankHoleTextures(),
+  sky: OneColorSky(skyColor),
+);
 
 class BlankHoleTextures implements HoleTextures {
   @override
-  final diskPattern = _blankImage();
+  final diskPattern = blankImage();
 
   @override
-  final path = _blankImage();
+  final path = blankImage();
+
+  @override
+  List<Image> get images => [diskPattern, path];
 
   @override
   void dispose() {
@@ -17,8 +35,10 @@ class BlankHoleTextures implements HoleTextures {
   }
 }
 
-class BlankSky implements SkyCache {
-  final _image = _blankImage();
+class OneColorSky implements SkyCache {
+  OneColorSky(Color color) : _image = color.onePixelImage;
+
+  final Image _image;
 
   @override
   Image imageFor(double cells) => _image;
@@ -27,12 +47,14 @@ class BlankSky implements SkyCache {
   void dispose() => _image.dispose();
 }
 
-Image _blankImage() {
-  final recorder = PictureRecorder();
-  // A recorder records nothing until a canvas is made on it.
-  Canvas(recorder);
-  final picture = recorder.endRecording();
-  final image = picture.toImageSync(1, 1);
-  picture.dispose();
-  return image;
+extension on Color {
+  Image get onePixelImage {
+    final recorder = PictureRecorder();
+    Canvas(recorder)
+        .drawRect(const Rect.fromLTWH(0, 0, 1, 1), Paint()..color = this);
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(1, 1);
+    picture.dispose();
+    return image;
+  }
 }

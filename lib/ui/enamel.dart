@@ -30,13 +30,11 @@ class EnamelDecoration extends Decoration {
     offset: Offset(0, 2),
   );
 
-  // TODO: The first well on the screen costs one frame of 15 to 28 ms,
-  // while the GPU sets up the blur. Remove the shadow, or draw one well
-  // under the scene while the app is idle.
+  // Sharp: a blurred shadow costs a frame the first time each size is
+  // drawn, and in Safari it stops the page for over 100 ms.
   static const _wellShadow = BoxShadow(
     color: Color(0x80000000),
     offset: Offset(0, 3),
-    blurRadius: 8,
   );
 
   final Color color;
@@ -72,13 +70,9 @@ class _EnamelPainter extends BoxPainter {
       ..drawPath(
         Path()
           ..fillType = PathFillType.evenOdd
-          ..addRect(
-            surface.outerRect.inflate(
-              shadow.offset.distance + 3 * shadow.blurSigma,
-            ),
-          )
+          ..addRect(surface.outerRect.inflate(shadow.offset.distance))
           ..addRRect(surface.shift(shadow.offset)),
-        shadow.toPaint(),
+        Paint()..color = shadow.color,
       )
       ..restore()
       ..drawRRect(

@@ -12,9 +12,9 @@
 
 // The sky: a nebula with stars, the same in every frame for a direction.
 //
-// sky_cache.frag bakes it on a lattice of directions, which scene.frag reads
-// behind the bodies. The sky depends on the direction only, so it turns with
-// the camera and does not change when the camera moves.
+// sky_cache.frag bakes it on a lattice of directions, which hole_layer.frag
+// reads behind the bodies. The sky depends on the direction only, so it turns
+// with the camera and does not change when the camera moves.
 //
 // Star Nest takes samples of a fractal at points along the ray, and adds
 // their light. The fractal is bright where it is chaotic.
@@ -27,7 +27,7 @@
 // dm = darkness, v = light.
 
 // The number of lattice cells across each face of the cube around the
-// camera (see latticePlace). scene_shader.dart sets it from the size of a
+// camera (see latticePlace). sky_uniforms.dart sets it from the size of a
 // pixel.
 uniform float uSkyCells;
 
@@ -165,14 +165,14 @@ void faceBasis(int face, out vec3 normal, out vec3 across, out vec3 along) {
 // A star in the fractal can be smaller than a pixel. If each pixel took the
 // sky at its own direction, a small turn of the camera would make such a
 // star appear and disappear: it blinks. sky_cache.frag takes the sky once
-// at each direction of the lattice, and scene.frag blends the nearest four,
-// so as the view turns a star moves from pixel to pixel.
+// at each direction of the lattice, and hole_layer.frag blends the nearest
+// four, so as the view turns a star moves from pixel to pixel.
 //
 // The lattice divides each face of the cube around the camera into
 // uSkyCells by uSkyCells cells. The cells are equal in angle, not in size
 // on the face: a face spans pi/2 rad in each direction, and each cell
 // pi / (2 uSkyCells) rad. A cell narrower than a pixel can get no pixel,
-// and then its stars blink again, so scene_shader.dart makes the cells
+// and then its stars blink again, so sky_uniforms.dart makes the cells
 // wider than a pixel.
 
 // The face that direction goes through, and where on that face, in cells

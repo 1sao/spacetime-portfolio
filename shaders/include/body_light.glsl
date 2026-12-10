@@ -1,5 +1,4 @@
-// How the bodies are lit, for scene.frag. The number at the end of a uniform's
-// name is the body's slot.
+// How the bodies are lit.
 
 // The color of the main light and the fill light.
 uniform vec3 uLight;
@@ -8,16 +7,13 @@ uniform vec3 uAmbient;
 uniform float uRim;
 // How bright the edge of a Kepler planet is when the hole is behind it.
 uniform float uGlintRim;
-// Each body's main light (see lib/scene/render/body_light.dart): its position
-// in xyz and its strength in w.
-uniform vec4 uMainLight0;
-uniform vec4 uMainLight1;
-uniform vec4 uMainLight2;
-uniform vec4 uMainLight3;
-// For each body, how far its main light wraps around to the night side, and
-// how bright its fill light is.
-uniform vec4 uNightSideReaches;
-uniform vec4 uFillLightStrengths;
+// The body's main light (see lib/scene/render/bodies/body_light.dart): its
+// position in xyz and its strength in w.
+uniform vec4 uMainLight;
+// How far the main light wraps around to the night side, and how bright the
+// fill light is.
+uniform float uNightSideReach;
+uniform float uFillLightStrength;
 // The direction to the fill light, of length 1.
 uniform vec3 uToFillLight;
 

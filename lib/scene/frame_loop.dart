@@ -4,17 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers.dart';
 import '../space/camera/camera.dart';
 import '../space/frame_snapshot.dart';
+import '../space/scene_softness.dart';
 import '../space/scroll/scroll_script.dart';
 import '../space/system/body.dart';
 import 'framing/scene_screen.dart';
 import 'framing/scroll_script_provider.dart';
 import 'page_scroll.dart';
 import 'scene_clock.dart';
-import 'shot_decorators_provider.dart';
-import 'softness.dart';
+import 'shots/shot_decorators_provider.dart';
+import 'softness/section_softness.dart';
+import 'softness/softness.dart';
 
 /// The provider changes only with the layout, so a painter listens to the
-/// listenable, which the clock, the scroll and the default softness set.
+/// listenable, which the clock, the scroll and the softness settings set.
 final frameSnapshotListenableProvider =
     Provider.autoDispose<ValueListenable<FrameSnapshot>>((ref) {
       final clock = ref.watch(sceneClockProvider);
@@ -23,6 +25,8 @@ final frameSnapshotListenableProvider =
       final shotDecorators = ref.watch(shotDecoratorsProvider);
       final screen = ref.watch(sceneScreenProvider);
       final defaultSoftness = ref.watch(defaultSceneSoftnessProvider);
+      final sectionSoftness = ref.watch(sectionSoftnessProvider);
+      final canSoften = ref.watch(canSoftenSceneProvider);
       final bodiesInPageOrder = ref
           .watch(bodiesBySectionProvider)
           .values
@@ -44,17 +48,29 @@ final frameSnapshotListenableProvider =
           ),
         );
         lastElapsedSeconds = elapsedSeconds;
-        return shot.frameOf(
-          bodiesInPageOrder,
-          elapsedSeconds: elapsedSeconds,
-          screen: screen,
+        // From the shot's scroll time, which a flight from the Landing moves.
+        final departureSoftness = sectionSoftness.value.at(
+          script.landingDepartureFractionAt(shot.clocks.scrollTime),
         );
+        final softness = shot.softness.atLeastAsSoftAs(departureSoftness);
+        return shot
+            .copyWith(softness: canSoften ? softness : SceneSoftness.sharp)
+            .frameOf(
+              bodiesInPageOrder,
+              elapsedSeconds: elapsedSeconds,
+              screen: screen,
+            );
       }
 
       final currentFrame = ValueNotifier(currentSnapshot());
       void showNewFrame() => currentFrame.value = currentSnapshot();
 
-      final changes = Listenable.merge([clock, scroll, defaultSoftness]);
+      final changes = Listenable.merge([
+        clock,
+        scroll,
+        defaultSoftness,
+        sectionSoftness,
+      ]);
       changes.addListener(showNewFrame);
       for (final decorator in shotDecorators) {
         clock.addTickReason(decorator.isTickNeeded);

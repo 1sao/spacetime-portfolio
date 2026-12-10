@@ -1,8 +1,9 @@
 import 'dart:math' as math;
 
 import '../rgb.dart';
+import 'turbulence.dart';
 
-/// How a body is drawn. `shaders/include/shade_body.glsl` shades each kind.
+/// How a body is drawn.
 sealed class BodyLook {
   const BodyLook();
 
@@ -20,7 +21,7 @@ final class FlatLook extends BodyLook {
   double get reachInRadii => 1;
 }
 
-/// A banded planet, with or without rings, from mrange's "Planet Shader"
+/// A ringed planet, from mrange's "Planet Shader"
 /// (`shaders/include/planet_ringed.glsl`).
 final class RingedLook extends BodyLook {
   const RingedLook({
@@ -36,6 +37,7 @@ final class RingedLook extends BodyLook {
     this.ringLayout = (2.2, 0.3, 0.2, 0.1),
     this.ringFrequencies = (20, 14, 21, 15),
     this.ringOpacity = 0.5,
+    this.turbulence = Turbulence.none,
   });
 
   /// The planet's color between its bands.
@@ -69,8 +71,8 @@ final class RingedLook extends BodyLook {
   final (double, double, double, double) ringLayout;
 
   /// The outer edge of the rings, or the planet's surface if that is
-  /// farther out. The same as `distanceToBody` in
-  /// `shaders/include/find_bodies.glsl`.
+  /// farther out. The same as `distanceToRinged` in
+  /// `shaders/include/ringed_body.glsl`.
   @override
   double get reachInRadii {
     final (middle, first, second, third) = ringLayout;
@@ -85,29 +87,45 @@ final class RingedLook extends BodyLook {
   /// at a low angle, they are more opaque.
   final double ringOpacity;
 
+  final Turbulence turbulence;
+
   static const amber = RingedLook(
     base: Rgb(0.9, 0.7, 0.45),
     wideBand: Rgb(0.85, 0.55, 0.3),
     thinBand: Rgb(0.95, 0.85, 0.7),
     darkBand: Rgb(0.35, 0.15, 0.08),
-    bandFrequencies: (16, 11, 27, 5),
+    bandFrequencies: (8, 5, 13, 3),
     rim: Rgb(0.15, 0.05, 0),
     absorption: Rgb(0.15, 0.3, 0.5),
     ringColor: Rgb(0.9, 0.75, 0.5),
     ringStripeColor: Rgb(0.6, 0.5, 0.4),
     ringLayout: (2.5, 0.4, 0.25, 0.15),
     ringOpacity: 0.6,
+    turbulence: Turbulence(
+      flow: GasFlow.vortices,
+      maxBandShift: 0.4,
+      contrast: 0.6,
+      maxFlowLength: 0.8,
+      flowCyclesPerTurn: 5,
+    ),
   );
 
   static const gasGiant = RingedLook(
-    base: Rgb(0.85, 0.75, 0.6),
-    wideBand: Rgb(0.8, 0.6, 0.4),
-    thinBand: Rgb(0.95, 0.9, 0.8),
-    darkBand: Rgb(0.4, 0.22, 0.12),
+    base: Rgb(0.05, 0.32, 1),
+    wideBand: Rgb(0.02, 0.85, 0.4),
+    thinBand: Rgb(0.3, 1, 0.8),
+    darkBand: Rgb(0.02, 0.06, 0.4),
     bandFrequencies: (9, 6, 11, 7),
-    rim: Rgb(0.1, 0.05, 0.1),
-    absorption: Rgb(0.2, 0.3, 0.45),
+    rim: Rgb(0, 0.15, 0.3),
+    absorption: Rgb(0.45, 0.25, 0.15),
     ringLayout: (0, 0, 0, 0),
+    turbulence: Turbulence(
+      flow: GasFlow.streaks,
+      maxBandShift: 0.17,
+      contrast: 0.6,
+      maxFlowLength: 0.8,
+      flowCyclesPerTurn: 5,
+    ),
   );
 }
 

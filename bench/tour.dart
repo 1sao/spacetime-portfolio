@@ -13,10 +13,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spacetime_portfolio/app.dart';
 import 'package:spacetime_portfolio/scene/page_scroll.dart';
-import 'package:spacetime_portfolio/scene/render/scene_assets.dart';
-import 'package:spacetime_portfolio/scene/shot_decorators_provider.dart';
-import 'package:spacetime_portfolio/scene/softness.dart';
-import 'package:spacetime_portfolio/space/scene_softness.dart';
+import 'package:spacetime_portfolio/scene/render/layered_scene_renderer.dart';
+import 'package:spacetime_portfolio/scene/render/loading/scene_detail.dart';
+import 'package:spacetime_portfolio/scene/shots/shot_decorators_provider.dart';
 import 'package:spacetime_portfolio/viewport/lifecycle_resumed.dart';
 import 'package:web/web.dart' as web;
 
@@ -137,7 +136,9 @@ class _Tour {
       if (!isResumed) _problems.add('The scene stopped during the tour.');
     }, fireImmediately: true);
 
-    await _container.read(sceneAssetsProvider.future);
+    await _container.read(
+      layeredSceneRendererProvider(SceneDetail.full).future,
+    );
     await SchedulerBinding.instance.endOfFrame;
     // The engine sends the frame to the GPU in microtasks after the frame,
     // and a timer runs after them. The read then waits for the GPU's work
@@ -152,9 +153,11 @@ class _Tour {
     await _measure('Landing');
     await _measureScroll();
 
-    final softness = _container.read(defaultSceneSoftnessProvider);
-    softness.value = SceneSoftness.soft;
-    await _measure('Landing soft');
+    final scroll = _container.read(pageScrollControllerProvider);
+    scroll.jumpTo(scroll.position.maxScrollExtent);
+    await SchedulerBinding.instance.endOfFrame;
+    await _sceneAtRest();
+    await _measure('Credits');
   }
 
   Future<void> _sceneAtRest() async {

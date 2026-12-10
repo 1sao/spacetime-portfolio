@@ -13,13 +13,13 @@ void main() {
   final about = wideWindowScript().stations[1];
   final aboutPage = about.middleOffset;
 
-  test('the arrival waits until the scene is ready, and ends on the shot '
+  test('the arrival waits until the scene is shown, and ends on the shot '
       'itself', () {
     final run = _ArrivalRun();
     expect(run.remainingAfter(seconds: 5), 1);
     expect(run.arrival.isTickNeeded.value, isFalse);
 
-    run.isSceneReady.value = true;
+    run.isSceneShown.value = true;
     expect(run.arrival.isTickNeeded.value, isTrue);
     expect(run.remainingAfter(seconds: 1), inExclusiveRange(0, 1));
 
@@ -29,52 +29,51 @@ void main() {
     expect(run.arrival.isTickNeeded.value, isFalse);
   });
 
+  test("the arrival's first frame does not advance it, however long it "
+      'is', () {
+    final run = _ArrivalRun(isSceneShown: true);
+    expect(run.remainingAt(0, seconds: 5), 1);
+  });
+
   test('a frame of 0 seconds does not advance the arrival', () {
-    final run = _ArrivalRun(isSceneReady: true);
+    final run = _ArrivalRun(isSceneShown: true);
     final before = run.remainingAt(0, seconds: frameSeconds);
     expect(run.remainingAt(0, seconds: 0), before);
   });
 
   test('with reduced motion, the arrival is skipped', () {
-    final run = _ArrivalRun(isSceneReady: true, isMotionReduced: true);
+    final run = _ArrivalRun(isSceneShown: true, isMotionReduced: true);
     expect(run.remainingAt(0, seconds: frameSeconds), nearlyEquals(0));
     expect(run.arrival.isTickNeeded.value, isFalse);
   });
 
-  test('if the page leaves the Landing before the scene is ready, the '
+  test('if the page leaves the Landing before the scene is shown, the '
       'arrival never plays', () {
     final run = _ArrivalRun()..remainingAt(aboutPage, seconds: frameSeconds);
-    run.isSceneReady.value = true;
+    run.isSceneShown.value = true;
     expect(run.remainingAt(0, seconds: frameSeconds), nearlyEquals(0));
   });
 
-  test('a scroll during the arrival, also after a frame of 0 seconds, lets '
-      'it play on', () {
-    for (final secondsBefore in [0.0, frameSeconds]) {
-      final run = _ArrivalRun(isSceneReady: true);
-      final before = run.remainingAt(0, seconds: secondsBefore);
-      final scrolled = run.remainingAt(aboutPage, seconds: frameSeconds);
-      expect(
-        scrolled,
-        inExclusiveRange(0, before),
-        reason: '$secondsBefore s before the scroll',
-      );
-    }
+  test('a scroll during the arrival lets it play on', () {
+    final run = _ArrivalRun(isSceneShown: true)..remainingAt(0, seconds: 0);
+    final before = run.remainingAt(0, seconds: frameSeconds);
+    final scrolled = run.remainingAt(aboutPage, seconds: frameSeconds);
+    expect(scrolled, inExclusiveRange(0, before));
   });
 }
 
 /// An [ArrivalShotDecorator] with a fake arrival. The fake turns the camera
 /// by its `remaining`, in rad, so a test can read it from the shot.
 class _ArrivalRun {
-  _ArrivalRun({bool isSceneReady = false, this.isMotionReduced = false})
-    : isSceneReady = ValueNotifier(isSceneReady);
+  _ArrivalRun({bool isSceneShown = false, this.isMotionReduced = false})
+    : isSceneShown = ValueNotifier(isSceneShown);
 
   final script = wideWindowScript();
-  final ValueNotifier<bool> isSceneReady;
+  final ValueNotifier<bool> isSceneShown;
   final bool isMotionReduced;
   late final arrival = ArrivalShotDecorator(
     const _TurnArrival(),
-    isSceneReady: isSceneReady,
+    isSceneShown: isSceneShown,
     isMotionReduced: ValueNotifier(isMotionReduced),
   );
   var _elapsedSeconds = 0.0;
