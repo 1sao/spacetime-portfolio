@@ -18,12 +18,14 @@ class Section {
 class Credit {
   const Credit({
     required this.workName,
+    required this.usage,
     required this.author,
     required this.licenseName,
     required this.licenseFile,
   });
 
   final String workName;
+  final String usage;
   final String author;
   final String licenseName;
   final String licenseFile;

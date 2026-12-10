@@ -305,7 +305,7 @@ almost none of the site's words.
 
 - **Link previews:** `web/index.html` has a `<title>`, a description and
   Open Graph tags. `App.title` repeats the `<title>`. Tests keep the tags,
-  the manifest, the title and the background color in agreement.
+  the title and the background color in agreement.
 - **Page text:** a plain-HTML copy of the text in `index.html` waits for
   <https://github.com/flutter/rfc/pull/35>: hidden text breaks the browser's
   find-in-page. Any such text says only what the site says, for every

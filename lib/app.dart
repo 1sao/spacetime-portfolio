@@ -11,7 +11,7 @@ class App extends ConsumerWidget {
 
   static const Color backgroundColor = SiteColors.deepSpace;
 
-  static const String title = '[Name placeholder] – [Role placeholder]';
+  static const String title = 'Ihor is a developer';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

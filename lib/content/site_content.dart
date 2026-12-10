@@ -19,6 +19,7 @@ const List<Section> sections = [
 const List<Credit> credits = [
   Credit(
     workName: 'Star Nest',
+    usage: 'Sky shader',
     author:
         'Pablo Román Andrioli (Kali), with a noise clamp by Beibei Wang '
         'and Huw Bowles',
@@ -27,43 +28,57 @@ const List<Credit> credits = [
   ),
   Credit(
     workName: 'Black Hole',
+    usage: 'Black hole shader',
     author: 'nethe550',
     licenseName: 'MIT',
     licenseFile: 'black-hole.txt',
   ),
   Credit(
     workName: 'Planet Shader',
+    usage: 'Gas giant shader',
     author: 'mrange',
     licenseName: 'CC0',
     licenseFile: 'planet-shader.txt',
   ),
   Credit(
     workName: 'Kepler 256o',
+    usage: 'Rocky planet shader',
     author: 'otaviogood',
     licenseName: 'CC0',
     licenseFile: 'kepler-256o.txt',
   ),
   Credit(
     workName: 'Hash without Sine',
+    usage: 'Planet texture hash function',
     author: 'Dave Hoskins',
     licenseName: 'MIT',
     licenseFile: 'hash-without-sine.txt',
   ),
   Credit(
     workName: 'webgl-noise',
+    usage: 'Black hole disk noise function',
     author: 'Ian McEwan (Ashima Arts)',
     licenseName: 'MIT',
     licenseFile: 'webgl-noise.txt',
   ),
   Credit(
+    workName: 'Pixel Planet Generator',
+    usage: 'Site icon generator',
+    author: 'Deep-Fold',
+    licenseName: 'MIT',
+    licenseFile: 'pixel-planet-generator.txt',
+  ),
+  Credit(
     workName: 'Saira',
-    author: 'the Saira Project Authors (Omnibus-Type)',
+    usage: 'Headings and labels font',
+    author: 'The Saira Project Authors (Omnibus-Type)',
     licenseName: 'SIL Open Font License 1.1',
     licenseFile: 'saira.txt',
   ),
   Credit(
     workName: 'Atkinson Hyperlegible Next',
-    author: 'the Atkinson Hyperlegible Next Project Authors',
+    usage: 'Body text font',
+    author: 'The Atkinson Hyperlegible Next Project Authors',
     licenseName: 'SIL Open Font License 1.1',
     licenseFile: 'atkinson-hyperlegible-next.txt',
   ),

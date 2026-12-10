@@ -12,8 +12,7 @@ class CreditsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = context.type.body;
-    final workStyle = style.copyWith(
+    final workStyle = context.type.body.copyWith(
       color: SiteColors.lampWhite,
       fontWeight: FontWeight.w600,
     );
@@ -22,14 +21,15 @@ class CreditsSection extends StatelessWidget {
       spacing: SiteSpacing.sm,
       children: [
         for (final credit in credits)
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(text: credit.workName, style: workStyle),
-                TextSpan(text: ' by ${credit.author}, ${credit.licenseName}'),
-              ],
-            ),
-            style: style,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(credit.workName, style: workStyle),
+              Text(
+                '${credit.usage} · ${credit.author} · ${credit.licenseName}',
+                style: context.type.entryDetails,
+              ),
+            ],
           ),
       ],
     );
