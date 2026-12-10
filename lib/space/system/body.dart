@@ -24,7 +24,8 @@ class Body {
   final double spinRate;
 
   /// How far the body's axis leans from the orbit's normal, in rad, toward
-  /// the way the body moves at orbit time 0.
+  /// the way the body moves at orbit time 0. A negative value leans it the
+  /// other way.
   final double obliquity;
 
   final BodyLook look;

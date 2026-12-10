@@ -89,18 +89,18 @@ final class RingedLook extends BodyLook {
 
   final Turbulence turbulence;
 
-  static const amber = RingedLook(
-    base: Rgb(0.9, 0.7, 0.45),
-    wideBand: Rgb(0.85, 0.55, 0.3),
-    thinBand: Rgb(0.95, 0.85, 0.7),
-    darkBand: Rgb(0.35, 0.15, 0.08),
-    bandFrequencies: (8, 5, 13, 3),
-    rim: Rgb(0.15, 0.05, 0),
+  static const paleGold = RingedLook(
+    base: Rgb(0.85, 0.75, 0.58),
+    wideBand: Rgb(0.78, 0.62, 0.42),
+    thinBand: Rgb(0.92, 0.86, 0.74),
+    darkBand: Rgb(0.45, 0.32, 0.2),
+    bandFrequencies: (5, 3, 7, 2),
+    rim: Rgb(0.1, 0.06, 0.02),
     absorption: Rgb(0.15, 0.3, 0.5),
-    ringColor: Rgb(0.9, 0.75, 0.5),
-    ringStripeColor: Rgb(0.6, 0.5, 0.4),
-    ringLayout: (2.5, 0.4, 0.25, 0.15),
-    ringOpacity: 0.6,
+    ringColor: Rgb(0.85, 0.78, 0.62),
+    ringStripeColor: Rgb(0.6, 0.55, 0.45),
+    ringLayout: (2, 0, 0, 0.75),
+    ringOpacity: 0.35,
     turbulence: Turbulence(
       flow: GasFlow.vortices,
       maxBandShift: 0.4,
@@ -110,22 +110,60 @@ final class RingedLook extends BodyLook {
     ),
   );
 
-  static const gasGiant = RingedLook(
-    base: Rgb(0.05, 0.32, 1),
-    wideBand: Rgb(0.02, 0.85, 0.4),
-    thinBand: Rgb(0.3, 1, 0.8),
-    darkBand: Rgb(0.02, 0.06, 0.4),
-    bandFrequencies: (9, 6, 11, 7),
-    rim: Rgb(0, 0.15, 0.3),
+  static const paleTeal = RingedLook(
+    base: Rgb(0.3, 0.48, 0.6),
+    wideBand: Rgb(0.32, 0.56, 0.52),
+    thinBand: Rgb(0.66, 0.8, 0.78),
+    darkBand: Rgb(0.12, 0.2, 0.32),
+    bandFrequencies: (3, 2, 3, 2),
+    rim: Rgb(0.04, 0.1, 0.16),
     absorption: Rgb(0.45, 0.25, 0.15),
     ringLayout: (0, 0, 0, 0),
-    turbulence: Turbulence(
-      flow: GasFlow.streaks,
-      maxBandShift: 0.17,
-      contrast: 0.6,
-      maxFlowLength: 0.8,
-      flowCyclesPerTurn: 5,
-    ),
+    turbulence: _streaks,
+  );
+
+  static const paleCyan = RingedLook(
+    base: Rgb(0.45, 0.62, 0.66),
+    wideBand: Rgb(0.38, 0.6, 0.58),
+    thinBand: Rgb(0.7, 0.82, 0.8),
+    darkBand: Rgb(0.18, 0.3, 0.36),
+    bandFrequencies: (9, 6, 11, 7),
+    rim: Rgb(0.05, 0.12, 0.16),
+    absorption: Rgb(0.45, 0.25, 0.15),
+    ringLayout: (0, 0, 0, 0),
+    turbulence: _streaks,
+  );
+
+  static const mutedTeal = RingedLook(
+    base: Rgb(0.2, 0.42, 0.6),
+    wideBand: Rgb(0.25, 0.55, 0.5),
+    thinBand: Rgb(0.55, 0.75, 0.72),
+    darkBand: Rgb(0.08, 0.14, 0.28),
+    bandFrequencies: (3, 2, 3, 2),
+    rim: Rgb(0.04, 0.1, 0.18),
+    absorption: Rgb(0.45, 0.25, 0.15),
+    ringLayout: (0, 0, 0, 0),
+    turbulence: _streaks,
+  );
+
+  static const slateBlue = RingedLook(
+    base: Rgb(0.3, 0.4, 0.62),
+    wideBand: Rgb(0.38, 0.5, 0.66),
+    thinBand: Rgb(0.68, 0.75, 0.84),
+    darkBand: Rgb(0.12, 0.15, 0.3),
+    bandFrequencies: (3, 2, 3, 2),
+    rim: Rgb(0.04, 0.08, 0.2),
+    absorption: Rgb(0.45, 0.25, 0.15),
+    ringLayout: (0, 0, 0, 0),
+    turbulence: _streaks,
+  );
+
+  static const _streaks = Turbulence(
+    flow: GasFlow.streaks,
+    maxBandShift: 0.17,
+    contrast: 0.6,
+    maxFlowLength: 0.8,
+    flowCyclesPerTurn: 5,
   );
 }
 
@@ -210,12 +248,12 @@ final class KeplerLook extends BodyLook {
   );
 
   static const ice = KeplerLook(
-    air: Rgb(0.5 * 0.3, 0.75 * 0.3, 0.95 * 0.3),
-    greenLand: Rgb(0.8, 0.9, 1),
-    dryLand: Rgb(0.6, 0.7, 0.8),
-    polarIce: Rgb(4, 4.5, 5),
+    air: Rgb(0.031, 0.13, 0.28),
+    greenLand: Rgb(1.225, 1.75, 1.525),
+    dryLand: Rgb(1.5, 1.45, 1.25),
+    polarIce: Rgb(3.1, 3.35, 3.6),
     clouds: Rgb(2.5, 2.6, 2.8),
-    seaLevel: 0.35,
+    seaLevel: 0.125,
     dryness: 1,
     glint: Rgb(2, 2.5, 3),
     oceanReflection: Rgb(0.13, 0.104, 0.05),
