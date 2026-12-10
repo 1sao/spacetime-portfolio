@@ -51,7 +51,13 @@ class _TextLinkState extends State<TextLink> {
                     borderRadius: BorderRadius.all(Radius.circular(3)),
                   )
                 : null,
-            child: Text(widget.text, style: style),
+            // Over a working link, defer to the detector's hand cursor.
+            // Without this, the Text shows the text cursor, as every Text
+            // in a selection area does.
+            child: DefaultSelectionStyle.merge(
+              mouseCursor: followLink == null ? null : MouseCursor.defer,
+              child: Text(widget.text, style: style),
+            ),
           ),
         ),
       ),

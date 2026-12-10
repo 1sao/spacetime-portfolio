@@ -121,8 +121,8 @@ lib/
       hole/    the hole's layer, its uniforms and its textures
       sky/     the baked sky and its uniforms
       bodies/  the bodies' layers, their uniforms, light and textures
-  ui/          the page: the Landing, the reading screen, the colors and
-               the type
+  ui/          the site's page (the Landing and the reading screen), the
+               license page, the colors and the type
     sections/  one widget for each section, with its text
     body_titles/
                the titles of the bodies on the Landing, and their leaders
@@ -293,6 +293,7 @@ range of the scroll, and the ranges meet end to end.
 - The site is one page at `/`. A section is a URL fragment: `/#work`.
 - The URL follows the section in view without adding history entries. A
   link to `/#work` opens the page at Work.
+- `/licenses` is Flutter's license page.
 - Any other path goes to `/`. go_router handles the routes, so pages can
   be added later.
 - URLs are paths, not Flutter web's default `/#/...`; the URL strategy

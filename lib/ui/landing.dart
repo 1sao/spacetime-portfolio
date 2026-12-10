@@ -36,7 +36,8 @@ class _LandingState extends ConsumerState<Landing> {
     final widthClass = window.widthClass;
     final isBesidePanel = widthClass.sectionLayout == SectionLayout.panel;
     final isCompact = widthClass == WidthClass.compact;
-    // The intro's height changes with the text size.
+    // Set the landing floor again when the text size changes, because the
+    // intro's height changes with it.
     MediaQuery.textScalerOf(context);
     WidgetsBinding.instance.addPostFrameCallback((_) => _setLandingFloor());
 

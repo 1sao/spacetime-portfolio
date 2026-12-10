@@ -103,7 +103,8 @@ class ReadingScreen extends HookConsumerWidget {
     void riseTo(double target) =>
         rise.animateTo(target, curve: Curves.easeOutExpo);
 
-    // Removing the cover does not call its onExit.
+    // Lower the reading screen when the cover goes. Without this, it stays
+    // raised: removing the cover does not call its onExit.
     useEffect(() {
       if (!isLanding) riseTo(0);
       return null;

@@ -12,6 +12,8 @@ final sceneClockProvider = Provider.autoDispose<SceneClock>((ref) {
   final clock = SceneClock(
     isMotionReduced: () => ref.read(isMotionReducedProvider),
   );
+  // TODO: Stop the clock while another page, such as the license page,
+  //  covers the site's page. The scene is not drawn then, but it still ticks.
   clock.addTickReason(ref.valueListenable(isLifecycleResumedProvider));
   ref.onDispose(clock.dispose);
   return clock;

@@ -30,6 +30,24 @@ Read `docs/architecture.md` before changing code. Its "Rules",
   where a complex block of logic, or code that would surprise a senior
   Flutter engineer, needs it. Do not record requirements or design
   decisions in comments.
+- A comment starts with what the code does, in the imperative, so it does
+  not read as the default behavior. Then it says why, with a word that
+  names the link ("Without this", "because"): "Over a working link, defer
+  to the detector's hand cursor. Without this, the Text shows the text
+  cursor, as every Text in a selection area does." Leave the how to the
+  code.
+- A comment names things as the code nearby names them (`SitePage`, "the
+  detector above"), not with a description that fits more than one thing
+  ("the site's page") or a role the reader must match ("the link's
+  cursor"). It says what the user sees ("shows the text cursor"), not the
+  framework's internal rule ("the innermost cursor wins"), unless only
+  that rule explains it.
+- When the code picks between values, the comment covers each choice, or
+  says what the condition means ("over a working link").
+- A comment does not describe how another file works. It states the fact
+  that this code relies on, in terms that stay true when that file
+  changes: "The notice covers the wait for the scene", not "SceneView
+  removes it".
 - A comment is one or two lines. Only a comment that says why the code
   does not use the obvious approach can be longer.
 - Document classes rather than fields, variables or providers. A class
