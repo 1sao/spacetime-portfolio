@@ -18,6 +18,7 @@ import 'package:spacetime_portfolio/scene/shots/landing_drag_shot_decorator_prov
 import 'package:spacetime_portfolio/space/scroll/landing_drag_shot_decorator.dart';
 import 'package:spacetime_portfolio/space/system/system.dart';
 import 'package:spacetime_portfolio/ui/reading_screen.dart';
+import 'package:spacetime_portfolio/viewport/lifecycle_resumed.dart';
 import 'package:spacetime_portfolio/viewport/window_size.dart';
 import 'package:vector_math/vector_math_64.dart' show Vector2;
 
@@ -402,6 +403,25 @@ void main() {
       for (var step = 0; step < 90; step++) {
         await tester.pump(const Duration(milliseconds: 16));
       }
+
+      expect(dragOf(tester).isTickNeeded.value, isFalse);
+
+      await drag.up();
+    });
+
+    testWidgets('ends when the app stops being resumed', (tester) async {
+      await pumpApp(tester, isLifecycleResumed: true);
+      await tester.pump();
+
+      final drag = await tester.startGesture(
+        const Offset(1000, 100),
+        kind: PointerDeviceKind.mouse,
+      );
+      await drag.moveBy(const Offset(40, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+      tester.container().read(isLifecycleResumedProvider.notifier).state =
+          false;
+      await tester.pumpAndSettle();
 
       expect(dragOf(tester).isTickNeeded.value, isFalse);
 

@@ -1,6 +1,7 @@
-import 'package:flutter/scheduler.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'lifecycle_resumed_watcher.dart'
+    if (dart.library.js_interop) 'lifecycle_resumed_watcher_web.dart';
 
 final isLifecycleResumedProvider =
     NotifierProvider<LifecycleResumedNotifier, bool>(
@@ -12,16 +13,10 @@ final isLifecycleResumedProvider =
 class LifecycleResumedNotifier extends Notifier<bool> {
   @override
   bool build() {
-    final lifecycle = AppLifecycleListener(
-      onStateChange: (lifecycleState) => state = lifecycleState.isResumed,
+    final watcher = LifecycleResumedWatcher(
+      onChanged: (isResumed) => state = isResumed,
     );
-    ref.onDispose(lifecycle.dispose);
-    return SchedulerBinding.instance.lifecycleState.isResumed;
+    ref.onDispose(watcher.dispose);
+    return watcher.isResumed;
   }
-}
-
-extension on AppLifecycleState? {
-  // On the web, the state is null until the first change: the page starts
-  // resumed, and the engine reports only changes. Tests also start with null.
-  bool get isResumed => this == null || this == AppLifecycleState.resumed;
 }

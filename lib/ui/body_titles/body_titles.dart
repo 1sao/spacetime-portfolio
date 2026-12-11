@@ -9,6 +9,7 @@ import '../../scene/frame_loop.dart';
 import '../../scene/page_scroll.dart';
 import '../../scene/shots/highlighted_body.dart';
 import '../../space/system/body.dart';
+import '../../viewport/lifecycle_resumed.dart';
 import '../section_scroller.dart';
 import 'body_hit_circle.dart';
 import 'body_title.dart';
@@ -91,11 +92,22 @@ class _TitlesAndLeaders extends HookConsumerWidget {
 
     // Each hover and each focus adds one entry. The latest one wins.
     final highlightRequests = useRef(<Body>[]).value;
+
+    void updateHighlight() =>
+        highlightedBody.value = ref.read(isLifecycleResumedProvider)
+        ? highlightRequests.lastOrNull
+        : null;
+
+    // Show no highlight while the app is not resumed, but keep the requests:
+    // when it resumes, the pointer can still be on a title, and no new hover
+    // event comes.
+    ref.listen(isLifecycleResumedProvider, (_, _) => updateHighlight());
+
     void highlight(Body body, bool isHighlighted) {
       isHighlighted
           ? highlightRequests.add(body)
           : highlightRequests.remove(body);
-      highlightedBody.value = highlightRequests.lastOrNull;
+      updateHighlight();
     }
 
     final textHeight = BodyTitle.textHeightOf(context);

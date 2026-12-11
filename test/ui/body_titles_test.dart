@@ -1,7 +1,11 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:spacetime_portfolio/scene/shots/highlighted_body.dart';
 import 'package:spacetime_portfolio/space/system/system.dart';
 import 'package:spacetime_portfolio/ui/body_titles/body_title.dart';
+import 'package:spacetime_portfolio/viewport/lifecycle_resumed.dart';
 
 import '../pump_app.dart';
 import '../scene/framing/screens.dart';
@@ -17,12 +21,7 @@ void main() {
         // design accepts.
         if (screen != sidewaysPhone) Size(screen.width, screen.height),
     ];
-    // With reduced motion, the bodies are lined up from the first frame.
-    final dispatcher = tester.binding.platformDispatcher;
-    dispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
-      disableAnimations: true,
-    );
-    addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+    tester.reduceMotion();
     await pumpApp(tester, window: windows.first, fakeBodies: false);
 
     for (final window in windows) {
@@ -43,4 +42,47 @@ void main() {
       }
     }
   });
+
+  testWidgets('a hovered title highlights its body only while the app is '
+      'resumed', (tester) async {
+    tester.reduceMotion();
+    await pumpApp(tester, fakeBodies: false, isLifecycleResumed: true);
+    await tester.pump();
+    final highlightedBody = tester.container().read(highlightedBodyProvider);
+    final isResumed = tester.container().read(
+      isLifecycleResumedProvider.notifier,
+    );
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(
+      location: tester.getCenter(find.byType(BodyTitle).first),
+    );
+    await tester.pump();
+    final hoveredBody = highlightedBody.value;
+    expect(hoveredBody, isNotNull);
+
+    isResumed.state = false;
+    await tester.pump();
+    expect(highlightedBody.value, isNull);
+
+    isResumed.state = true;
+    await tester.pump();
+    expect(
+      highlightedBody.value,
+      hoveredBody,
+      reason: 'the pointer is still on the title',
+    );
+  });
+}
+
+extension on WidgetTester {
+  // With reduced motion, the bodies are lined up from the first frame.
+  void reduceMotion() {
+    final dispatcher = binding.platformDispatcher;
+    dispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      disableAnimations: true,
+    );
+    addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+  }
 }

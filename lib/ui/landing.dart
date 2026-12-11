@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../scene/framing/landing_station.dart';
 import '../scene/shots/landing_drag_shot_decorator_provider.dart';
+import '../viewport/lifecycle_resumed.dart';
 import '../viewport/reading_panel.dart';
 import '../viewport/window_size.dart';
 import 'body_titles/body_titles.dart';
@@ -121,6 +122,12 @@ class _DragArea extends HookConsumerWidget {
       if (!isAtTop) end();
       return null;
     }, [isAtTop]);
+
+    // End the drag when the app stops being resumed. Otherwise a press that
+    // stays down keeps the clocks running while the visitor is away.
+    ref.listen(isLifecycleResumedProvider, (_, isResumed) {
+      if (!isResumed) end();
+    });
 
     void update(DragUpdateDetails details) =>
         drag.dragBy(details.delta.dx, details.delta.dy);

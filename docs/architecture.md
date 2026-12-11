@@ -242,7 +242,9 @@ Flutter, `space/` imports only `foundation`, for its listenables, and
   The clock ticks while one or more of its tick reasons are true. Each
   shot decorator gives one, made from its state and its inputs, which are
   listenables too. So a scroll in a window without focus, or a drag,
-  starts the clock again while a decorator needs ticks.
+  starts the clock again while a decorator needs ticks. A hover or a
+  focus highlights a body only while the app is resumed, and a drag ends
+  when the app stops being resumed.
 - **The reading screen measures itself** after it builds and whenever
   the page height changes, and gives the scene its sections' scroll
   offsets and the page's largest scroll offset, as with the address bar

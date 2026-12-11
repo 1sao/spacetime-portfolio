@@ -34,8 +34,9 @@ void main() {
     // Disposed here, not in the container's own teardown, which runs after
     // Flutter fails a test that ends with a ticker running.
     try {
+      final binding = tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       final currentFrame = container.startFrameLoop();
-      final binding = tester.binding;
 
       await tester.runSceneFor(seconds: 1);
       expect(currentFrame.value.elapsedSeconds, 1);
