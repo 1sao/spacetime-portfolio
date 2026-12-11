@@ -91,7 +91,8 @@ class _LandingState extends ConsumerState<Landing> {
   }
 }
 
-/// While the page is at its top, reports a press or a drag on it.
+/// Reports a press or a drag on the Landing while the scene shows the
+/// Landing's station.
 /// Used for interactivity.
 ///
 /// On touch devices, only a horizontal drag is detected,
@@ -103,7 +104,7 @@ class _DragArea extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final drag = ref.watch(landingDragShotDecoratorProvider);
     final isDragging = useState(false);
-    final isAtTop = useIsScrolledToTop();
+    final isLandingStationShown = useIsLandingStationShown(ref);
 
     void start() {
       isDragging.value = true;
@@ -119,9 +120,9 @@ class _DragArea extends HookConsumerWidget {
     // The page can scroll under a pointer that is down, such as with a
     // mouse wheel.
     useEffect(() {
-      if (!isAtTop) end();
+      if (!isLandingStationShown) end();
       return null;
-    }, [isAtTop]);
+    }, [isLandingStationShown]);
 
     // End the drag when the app stops being resumed. Otherwise a press that
     // stays down keeps the clocks running while the visitor is away.
@@ -147,7 +148,7 @@ class _DragArea extends HookConsumerWidget {
     }
 
     return IgnorePointer(
-      ignoring: !isAtTop,
+      ignoring: !isLandingStationShown,
       child: MouseRegion(
         cursor: isDragging.value
             ? SystemMouseCursors.grabbing

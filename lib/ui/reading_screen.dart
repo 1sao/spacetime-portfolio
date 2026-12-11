@@ -54,7 +54,7 @@ class ReadingScreen extends HookConsumerWidget {
       },
     );
     final scroll = Scrollable.of(context).position;
-    final isLanding = useIsScrolledToTop();
+    final isLandingStationShown = useIsLandingStationShown(ref);
     final rise = useAnimationController(
       duration: const Duration(milliseconds: 350),
       upperBound: _riseHeight,
@@ -106,15 +106,15 @@ class ReadingScreen extends HookConsumerWidget {
     // Lower the reading screen when the cover goes. Without this, it stays
     // raised: removing the cover does not call its onExit.
     useEffect(() {
-      if (!isLanding) riseTo(0);
+      if (!isLandingStationShown) riseTo(0);
       return null;
-    }, [isLanding]);
+    }, [isLandingStationShown]);
 
     final sections = [
       for (final section in ref.watch(sectionsProvider))
         KeyedSubtree(key: sectionKeys[section.id], child: section.id.widget),
     ];
-    final cover = isLanding
+    final cover = isLandingStationShown
         ? _LandingCover(
             onHover: (isHovered) => riseTo(isHovered ? _riseHeight : 0),
             onTap: () =>

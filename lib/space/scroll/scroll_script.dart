@@ -63,6 +63,11 @@ class ScrollScript {
     );
   }
 
+  /// The largest scroll offset of the Landing's station.
+  double get landingEndScrollOffset => stations.length == 1
+      ? double.infinity
+      : stations[landingIndex].scrollOffsets.end;
+
   /// How far [scrollTime] is from the Landing's scroll time to the first
   /// section's: 0 is at the Landing, 1 is at the first section or past it.
   /// A script with only the Landing gives 0.

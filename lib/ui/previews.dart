@@ -5,6 +5,7 @@ import 'package:flutter/widget_previews.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../scene/page_scroll.dart';
 import '../viewport/window_size.dart';
 import 'colors.dart';
 import 'theme.dart';
@@ -81,7 +82,12 @@ Widget _page(WindowSize window, Widget child) => _site(
   window,
   ColoredBox(
     color: SiteColors.deepSpace,
-    child: SingleChildScrollView(child: child),
+    child: Consumer(
+      builder: (context, ref, _) => SingleChildScrollView(
+        controller: ref.watch(pageScrollControllerProvider),
+        child: child,
+      ),
+    ),
   ),
 );
 

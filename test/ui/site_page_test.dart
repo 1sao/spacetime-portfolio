@@ -7,6 +7,7 @@ import 'package:spacetime_portfolio/providers.dart';
 import 'package:spacetime_portfolio/scene/frame_loop.dart';
 import 'package:spacetime_portfolio/scene/framing/landing_station.dart';
 import 'package:spacetime_portfolio/scene/framing/scene_screen.dart';
+import 'package:spacetime_portfolio/scene/framing/scroll_script_provider.dart';
 import 'package:spacetime_portfolio/scene/page_scroll.dart';
 import 'package:spacetime_portfolio/scene/render/layered_scene_renderer.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_detail.dart';
@@ -238,23 +239,28 @@ void main() {
       expect(position(tester).pixels, 0);
     });
 
-    testWidgets('a tap does nothing once the page has scrolled', (
-      tester,
-    ) async {
+    testWidgets("a tap does nothing once the scene leaves the Landing's "
+        'station', (tester) async {
       await pumpPage(tester);
+      final offset = tester.landingEnd + 1;
 
-      await scrollTo(tester, 10);
+      await scrollTo(tester, offset);
       await tester.tapAt(tester.getCenter(find.text('About')));
       await tester.pumpAndSettle();
 
-      expect(position(tester).pixels, 10);
+      expect(position(tester).pixels, offset);
     });
 
-    testWidgets('a drag selects no text while the Landing shows, and '
-        'selects text once the page has scrolled', (tester) async {
+    testWidgets("a drag selects no text while the Landing's station shows, "
+        'and selects text once the scene leaves it', (tester) async {
       await pumpPage(tester);
+      final end = tester.landingEnd;
 
-      for (final (offset, isSelected) in [(0.0, false), (10.0, true)]) {
+      for (final (offset, isSelected) in [
+        (0.0, false),
+        (end, false),
+        (end + 1, true),
+      ]) {
         await scrollTo(tester, offset);
         final heading = tester.getRect(find.text('About'));
         final drag = await tester.startGesture(
@@ -374,19 +380,34 @@ void main() {
       expect(dragOf(tester).isTickNeeded.value, isFalse);
     });
 
-    testWidgets('after the page scrolls, does not move time', (tester) async {
+    testWidgets("works until the scene leaves the Landing's station", (
+      tester,
+    ) async {
       await pumpApp(tester, isLifecycleResumed: true);
-      tester.container().read(pageScrollControllerProvider).jumpTo(100);
       await tester.pump();
-      final drag = await tester.startGesture(
-        const Offset(1000, 100),
-        kind: PointerDeviceKind.mouse,
-      );
-      await drag.moveBy(const Offset(40, 0));
+      final end = tester.landingEnd;
 
-      expect(dragOf(tester).isTickNeeded.value, isFalse);
+      for (final (offset, isWorking) in [(end, true), (end + 1, false)]) {
+        tester.container().read(pageScrollControllerProvider).jumpTo(offset);
+        await tester.pump();
+        final drag = await tester.startGesture(
+          const Offset(1000, 100),
+          kind: PointerDeviceKind.mouse,
+        );
+        await drag.moveBy(const Offset(40, 0));
+        await tester.pump(const Duration(milliseconds: 16));
 
-      await drag.up();
+        expect(
+          dragOf(tester).isTickNeeded.value,
+          isWorking,
+          reason: 'at $offset px',
+        );
+
+        await drag.up();
+        for (var step = 0; step < 90; step++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+      }
     });
 
     testWidgets('ends when the page scrolls under it', (tester) async {
@@ -399,7 +420,10 @@ void main() {
       );
       await drag.moveBy(const Offset(40, 0));
       await tester.pump(const Duration(milliseconds: 16));
-      tester.container().read(pageScrollControllerProvider).jumpTo(200);
+      tester
+          .container()
+          .read(pageScrollControllerProvider)
+          .jumpTo(tester.landingEnd + 1);
       for (var step = 0; step < 90; step++) {
         await tester.pump(const Duration(milliseconds: 16));
       }
@@ -484,4 +508,7 @@ extension on WidgetTester {
     ))
       if (paragraph.selections.isNotEmpty) paragraph,
   ];
+
+  double get landingEnd =>
+      container().read(scrollScriptProvider).landingEndScrollOffset;
 }
