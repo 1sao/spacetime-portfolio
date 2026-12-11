@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../previews.dart';
+import '../spacing.dart';
 import '../type.dart';
 
 class BodyText extends StatelessWidget {
@@ -9,7 +10,10 @@ class BodyText extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(text, style: context.type.body);
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: SiteSpacing.bodyTextMaxWidth),
+    child: Text(text, style: context.type.body),
+  );
 }
 
 @ReadingPreview('BodyText')
