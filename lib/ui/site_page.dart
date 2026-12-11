@@ -4,6 +4,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:vector_math/vector_math_64.dart' show Vector2;
 
+import '../browser/firefox.dart';
 import '../debug/debug_panel.dart';
 import '../scene/page_scroll.dart';
 import '../scene/render/opaque_surface.dart';
@@ -46,6 +47,7 @@ class SitePage extends HookConsumerWidget {
               child: SingleChildScrollView(
                 controller: ref.watch(pageScrollControllerProvider),
                 child: SmoothWheelScroll(
+                  isTrackpadReportedAsMouse: ref.watch(isFirefoxProvider),
                   child: Column(
                     children: [
                       const Landing(),

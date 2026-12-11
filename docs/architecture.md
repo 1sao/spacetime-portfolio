@@ -131,8 +131,9 @@ lib/
   viewport/    the window's width and its width class, its height with
                the address bar shown and hidden, measured in the
                browser, where the reading panel lies, the
-               reduced-motion setting, whether the app is resumed, and
-               whether WebKit draws the page
+               reduced-motion setting, and whether the app is resumed
+  browser/     whether WebKit draws the page, and whether the browser
+               is Firefox
   debug/       debug tools, kept apart from the rest
   router.dart  the routes
   providers.dart

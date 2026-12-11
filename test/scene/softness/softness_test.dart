@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:spacetime_portfolio/browser/web_kit.dart';
 import 'package:spacetime_portfolio/scene/frame_loop.dart';
 import 'package:spacetime_portfolio/scene/framing/scroll_script_provider.dart';
 import 'package:spacetime_portfolio/scene/page_scroll.dart';
 import 'package:spacetime_portfolio/scene/softness/section_softness.dart';
 import 'package:spacetime_portfolio/space/scene_softness.dart';
-import 'package:spacetime_portfolio/viewport/web_kit.dart';
 
 import '../../pump_app.dart';
 import '../../space/scroll/scripts.dart';

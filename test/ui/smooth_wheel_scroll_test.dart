@@ -37,6 +37,40 @@ void main() {
   });
 
   testWidgets(
+    'when the browser reports a trackpad as a mouse, a quick series of events '
+    'scrolls the page at once',
+    (tester) async {
+      final page = await _pumpPage(tester, isTrackpadReportedAsMouse: true);
+
+      await _scroll(tester, by: 10, timeStamp: Duration.zero);
+      await _scroll(
+        tester,
+        by: 10,
+        timeStamp: const Duration(milliseconds: 16),
+      );
+
+      expect(page.offset, 20);
+    },
+  );
+
+  testWidgets(
+    'when the browser reports a trackpad as a mouse, a notch after a pause '
+    'moves the page over several frames',
+    (tester) async {
+      final page = await _pumpPage(tester, isTrackpadReportedAsMouse: true);
+
+      await _scroll(tester, by: 100, timeStamp: Duration.zero);
+      await tester.pumpAndSettle();
+      await _scroll(tester, by: 100, timeStamp: const Duration(seconds: 1));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(page.offset, inExclusiveRange(100, 200));
+
+      await tester.pumpAndSettle();
+      expect(page.offset, 200);
+    },
+  );
+
+  testWidgets(
     'a notch scrolls an inner scroll view, and at its end, the page',
     (tester) async {
       final inner = ScrollController();
@@ -48,6 +82,7 @@ void main() {
           child: SingleChildScrollView(
             controller: inner,
             child: const SmoothWheelScroll(
+              isTrackpadReportedAsMouse: false,
               child: SizedBox(width: double.infinity, height: 300),
             ),
           ),
@@ -114,6 +149,7 @@ void main() {
         ],
         body: const SingleChildScrollView(
           child: SmoothWheelScroll(
+            isTrackpadReportedAsMouse: false,
             child: SizedBox(width: double.infinity, height: 1600),
           ),
         ),
@@ -130,6 +166,7 @@ void main() {
 Future<ScrollController> _pumpPage(
   WidgetTester tester, {
   Widget top = const SizedBox.shrink(),
+  bool isTrackpadReportedAsMouse = false,
 }) async {
   final page = ScrollController();
   addTearDown(page.dispose);
@@ -138,6 +175,7 @@ Future<ScrollController> _pumpPage(
     SingleChildScrollView(
       controller: page,
       child: SmoothWheelScroll(
+        isTrackpadReportedAsMouse: isTrackpadReportedAsMouse,
         child: Column(children: [top, const SizedBox(height: 1600)]),
       ),
     ),
@@ -161,9 +199,11 @@ Future<void> _scroll(
   WidgetTester tester, {
   required double by,
   PointerDeviceKind kind = PointerDeviceKind.mouse,
+  Duration timeStamp = Duration.zero,
 }) async {
   tester.binding.handlePointerEvent(
     PointerScrollEvent(
+      timeStamp: timeStamp,
       position: const Offset(200, 100),
       scrollDelta: Offset(0, by),
       kind: kind,

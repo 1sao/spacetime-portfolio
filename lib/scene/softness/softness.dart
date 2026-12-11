@@ -3,8 +3,8 @@ import 'dart:ui';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../browser/web_kit.dart';
 import '../../space/scene_softness.dart';
-import '../../viewport/web_kit.dart';
 
 // WebKit stops the page for over 100 ms for each new size of blur or scale,
 // and a change of softness passes through many of them.
