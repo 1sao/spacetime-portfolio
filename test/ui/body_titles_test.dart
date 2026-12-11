@@ -5,8 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:spacetime_portfolio/scene/shots/highlighted_body.dart';
 import 'package:spacetime_portfolio/space/system/system.dart';
 import 'package:spacetime_portfolio/ui/body_titles/body_title.dart';
+import 'package:spacetime_portfolio/ui/body_titles/leaders_provider.dart';
 import 'package:spacetime_portfolio/viewport/lifecycle_resumed.dart';
 
+import '../matchers.dart';
 import '../pump_app.dart';
 import '../scene/framing/screens.dart';
 import '../site_fonts.dart';
@@ -40,6 +42,37 @@ void main() {
           expect(title.overlaps(other), isFalse, reason: reason);
         }
       }
+    }
+  });
+
+  testWidgets("each title meets its leader's end at a fractional device "
+      'pixel ratio', (tester) async {
+    tester.reduceMotion();
+    await pumpApp(tester, fakeBodies: false);
+    const devicePixelRatio = 1.25;
+    tester.view
+      ..devicePixelRatio = devicePixelRatio
+      ..physicalSize = wideWindow * devicePixelRatio;
+    await tester.pumpAndSettle();
+    final leaders = tester.container().read(leadersListenableProvider).value!;
+    expect(
+      leaders.any((leader) => (leader.corner.dy * devicePixelRatio) % 1 != 0),
+      isTrue,
+      reason: 'the test needs a leader that ends inside a device pixel',
+    );
+
+    for (final (index, leader) in leaders.indexed) {
+      final title = find.byType(BodyTitle).at(index);
+      final rect = tester.getRect(title);
+      final corner =
+          rect.topLeft +
+          BodyTitle.cornerOffset(
+            rect.size,
+            leader.lean,
+            textHeight: BodyTitle.textHeightOf(tester.element(title)),
+          );
+      expect(corner.dx, nearlyEquals(leader.corner.dx));
+      expect(corner.dy, nearlyEquals(leader.corner.dy));
     }
   });
 

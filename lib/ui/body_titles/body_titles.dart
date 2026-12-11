@@ -124,20 +124,28 @@ class _TitlesAndLeaders extends HookConsumerWidget {
             onTap: () => ref.read(sectionScrollerProvider).scrollTo(section.id),
           ),
         CustomMultiChildLayout(
-          delegate: _TitlesDelegate(leaders, textHeight: textHeight),
+          delegate: _TitlesDelegate(
+            leaders,
+            textHeight: textHeight,
+            devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+          ),
           children: [
             for (final (index, MapEntry(key: section, value: body))
                 in bodiesBySection.entries.indexed)
               LayoutId(
                 id: index,
-                child: _Title(
-                  section: section,
-                  body: body,
+                child: _SubpixelShift(
                   leaders: leaders,
                   index: index,
-                  reveal: reveals[index],
-                  onHighlightChanged: (isHighlighted) =>
-                      highlight(body, isHighlighted),
+                  child: _Title(
+                    section: section,
+                    body: body,
+                    leaders: leaders,
+                    index: index,
+                    reveal: reveals[index],
+                    onHighlightChanged: (isHighlighted) =>
+                        highlight(body, isHighlighted),
+                  ),
                 ),
               ),
           ],
@@ -187,11 +195,15 @@ class _Title extends HookConsumerWidget {
 /// Puts each title at its leader's end. It moves the titles in layout, not in
 /// paint as a [Flow] does, so their semantics move with them.
 class _TitlesDelegate extends MultiChildLayoutDelegate {
-  _TitlesDelegate(this.leaders, {required this.textHeight})
-    : super(relayout: leaders);
+  _TitlesDelegate(
+    this.leaders, {
+    required this.textHeight,
+    required this.devicePixelRatio,
+  }) : super(relayout: leaders);
 
   final ValueListenable<List<Leader>?> leaders;
   final double textHeight;
+  final double devicePixelRatio;
 
   @override
   void performLayout(Size size) {
@@ -204,13 +216,60 @@ class _TitlesDelegate extends MultiChildLayoutDelegate {
         leader.lean,
         textHeight: textHeight,
       );
-      positionChild(index, leader.corner - cornerInTitle);
+      // Leave the last part of a device pixel to _SubpixelShift.
+      final shift = leader.subpixelShift(devicePixelRatio);
+      positionChild(index, leader.corner - Offset(0, shift) - cornerInTitle);
     }
   }
 
   @override
   bool shouldRelayout(_TitlesDelegate oldDelegate) =>
-      oldDelegate.leaders != leaders || oldDelegate.textHeight != textHeight;
+      oldDelegate.leaders != leaders ||
+      oldDelegate.textHeight != textHeight ||
+      oldDelegate.devicePixelRatio != devicePixelRatio;
+}
+
+/// Moves a title down by less than a device pixel, onto its leader's end.
+class _SubpixelShift extends HookWidget {
+  const _SubpixelShift({
+    required this.leaders,
+    required this.index,
+    required this.child,
+  });
+
+  final ValueListenable<List<Leader>?> leaders;
+
+  /// The title's place in [leaders].
+  final int index;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
+    final shift = useListenableSelector(
+      leaders,
+      () => leaders.value?[index].subpixelShift(devicePixelRatio) ?? 0,
+    );
+    // Move the drawn title as an image, because Flutter draws a line of text
+    // only on whole rows of device pixels. Without this, the text jumps a
+    // pixel at a time while its leader moves smoothly.
+    return Transform.translate(
+      offset: Offset(0, shift),
+      filterQuality: FilterQuality.low,
+      child: child,
+    );
+  }
+}
+
+extension on Leader {
+  /// How far, in logical pixels, the leader's end is below the top edge of
+  /// its device pixel.
+  double subpixelShift(double devicePixelRatio) {
+    final endInDevicePixels = corner.dy * devicePixelRatio;
+    return (endInDevicePixels - endInDevicePixels.floorToDouble()) /
+        devicePixelRatio;
+  }
 }
 
 /// The bodies are lined up at orbit time 0.
