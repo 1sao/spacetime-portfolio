@@ -3,11 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 
 import 'app.dart';
+import 'browser/resize_on_device_pixel_ratio_change.dart'
+    if (dart.library.js_interop) 'browser/resize_on_device_pixel_ratio_change_web.dart';
 import 'third_party_licenses.dart';
 
 void main() {
   setUrlStrategy(_CollapsingPathUrlStrategy());
   addThirdPartyLicenses();
+  resizeOnDevicePixelRatioChange();
   // TODO: Test WebAddressBar.enable() on the live site over HTTPS. Over
   //  plain HTTP, Chrome on Android throttles the touch moves that it
   //  rebuilds, so the page scrolls in jumps and loses flings. Also, the

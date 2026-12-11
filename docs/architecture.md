@@ -133,7 +133,8 @@ lib/
                browser, where the reading panel lies, the
                reduced-motion setting, and whether the app is resumed
   browser/     whether WebKit draws the page, and whether the browser
-               is Firefox
+               is Firefox. It also sends `resize` in WebKit when the
+               device pixel ratio changes
   debug/       debug tools, kept apart from the rest
   router.dart  the routes
   providers.dart
