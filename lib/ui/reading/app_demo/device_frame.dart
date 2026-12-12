@@ -10,16 +10,20 @@ import '../../previews.dart';
 /// How a drawn device faces the visitor.
 enum DevicePose {
   /// Straight at the visitor.
-  front(turn: 0),
+  front(turn: 0, sideDepth: 0),
 
   /// Turned a little in perspective, so that its right side shows.
-  turned(turn: 0.12);
+  turned(turn: 0.12, sideDepth: 5);
 
-  const DevicePose({required this.turn});
+  const DevicePose({required this.turn, required this.sideDepth});
 
   /// The turn about the vertical axis, in radians. A positive turn shows
   /// the device's right side.
   final double turn;
+
+  /// How much of the device's right side shows, in logical pixels of a
+  /// [DeviceFrame] at its own size.
+  final double sideDepth;
 
   /// How far the visitor's eye is from a [DeviceFrame] at its own size, in
   /// logical pixels.
@@ -59,24 +63,15 @@ class DeviceFrame extends StatelessWidget {
   final DevicePose pose;
   final Widget screen;
 
-  /// The size of the drawing in logical pixels: the device's front, and in
-  /// [DevicePose.turned] the side and the buttons that show.
-  static Size sizeOf(DeviceKind device, DevicePose pose) => switch (pose) {
-    .front => device.bodySize,
-    .turned => Size(
-      device.bodySize.width + _sideDepth + _buttonDepth,
-      device.bodySize.height,
-    ),
-  };
-
-  static const _sideDepth = 5.0;
-
-  /// How far a side button stands out from the device's side.
-  static const _buttonDepth = 1.5;
+  /// The size of the drawing in logical pixels: the device's front, the side
+  /// that shows in [pose] and the buttons.
+  static Size sizeOf(DeviceKind device, DevicePose pose) => Size(
+    device.bodySize.width + pose.sideDepth + device.buttonDepth,
+    device.bodySize.height,
+  );
 
   @override
   Widget build(BuildContext context) {
-    final front = _Front(device: device, screen: screen);
     final body = device.bodySize;
     return SizedBox.fromSize(
       size: sizeOf(device, pose),
@@ -86,43 +81,36 @@ class DeviceFrame extends StatelessWidget {
         filterQuality: .medium,
         alignment: .center,
         transform: pose.transform(scale: 1),
-        child: switch (pose) {
-          .front => front,
-          .turned => Stack(
-            children: [
+        child: Stack(
+          children: [
+            if (pose.sideDepth > 0)
               Positioned(
-                left: _sideDepth,
+                left: pose.sideDepth,
                 top: 0,
                 width: body.width,
                 height: body.height,
                 child: _Shape(color: _sideColor, radius: device.cornerRadius),
               ),
-              // Buttons on the device
-              if (device == .phone)
-                for (final (top, height) in const [
-                  (150.0, 64.0),
-                  (240.0, 40.0),
-                ])
-                  Positioned(
-                    left: body.width + _sideDepth - _buttonDepth,
-                    top: top,
-                    width: 2 * _buttonDepth,
-                    height: height,
-                    child: const _Shape(
-                      color: _buttonColor,
-                      radius: _buttonDepth,
-                    ),
-                  ),
+            for (final (:top, :height) in device.buttons)
               Positioned(
-                left: 0,
-                top: 0,
-                width: body.width,
-                height: body.height,
-                child: front,
+                right: 0,
+                top: top,
+                width: 2 * device.buttonDepth,
+                height: height,
+                child: _Shape(color: _buttonColor, radius: device.buttonDepth),
               ),
-            ],
-          ),
-        },
+            Positioned(
+              // Keep the app's state, such as its scroll offsets, when the
+              // pose changes the number of children.
+              key: const ValueKey('front'),
+              left: 0,
+              top: 0,
+              width: body.width,
+              height: body.height,
+              child: _Front(device: device, screen: screen),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -203,6 +191,19 @@ extension on DeviceKind {
   double get cornerRadius => switch (this) {
     .phone => 46,
     .tablet => 34,
+  };
+
+  /// The buttons on the right side: the distance of each from the device's
+  /// top edge, and its height.
+  List<({double top, double height})> get buttons => switch (this) {
+    .phone => const [(top: 150, height: 64), (top: 240, height: 40)],
+    .tablet => const [],
+  };
+
+  /// How far a button stands out from the right side.
+  double get buttonDepth => switch (this) {
+    .phone => 2.5,
+    .tablet => 0,
   };
 
   Size get bodySize =>
