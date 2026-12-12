@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../ui/previews.dart';
 import 'loyalty_content.dart';
 import 'loyalty_theme.dart';
+import 'tappable_card.dart';
 
 /// The member's name, level, points and barcode.
 class MemberCard extends StatelessWidget {
@@ -15,36 +16,28 @@ class MemberCard extends StatelessWidget {
     final ink = colors.onPrimaryContainer;
     return Padding(
       padding: const .symmetric(horizontal: 16),
-      child: Material(
+      child: TappableCard(
         color: colors.primaryContainer,
-        borderRadius: .circular(16),
-        clipBehavior: .antiAlias,
-        child: InkWell(
-          onTap: () {},
-          child: Theme(
-            data: theme.copyWith(
-              textTheme: theme.textTheme.apply(
-                bodyColor: ink,
-                displayColor: ink,
-              ),
-            ),
-            child: Padding(
-              padding: const .symmetric(horizontal: 20, vertical: 18),
-              child: Column(
-                crossAxisAlignment: .start,
-                children: [
-                  Row(
-                    children: [
-                      const Expanded(child: _MemberName()),
-                      _MemberLevel(borderColor: ink.withValues(alpha: 0.6)),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  const _MemberPoints(),
-                  const SizedBox(height: 16),
-                  const _Barcode(),
-                ],
-              ),
+        child: Theme(
+          data: theme.copyWith(
+            textTheme: theme.textTheme.apply(bodyColor: ink, displayColor: ink),
+          ),
+          child: Padding(
+            padding: const .symmetric(horizontal: 20, vertical: 18),
+            child: Column(
+              crossAxisAlignment: .start,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(child: _MemberName()),
+                    _MemberLevel(borderColor: ink.withValues(alpha: 0.6)),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                const _MemberPoints(),
+                const SizedBox(height: 16),
+                const _Barcode(),
+              ],
             ),
           ),
         ),
