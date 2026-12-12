@@ -127,7 +127,13 @@ lib/
     body_titles/
                the titles of the bodies on the Landing, and their leaders
     reading/   the pieces that the sections are built from: headings,
-               entries, paragraphs, wells, links
+               entries, paragraphs, links
+      app_demo/
+               an app demo on the reading screen: its drawn device, its
+               size and place in the entry, the lines under it, when it
+               builds, and how it shares the scroll with the page
+  demos/       the apps that run in devices on the reading screen, one
+               folder each, and Android's bars and scrolling
   viewport/    the window's width and its width class, its height with
                the address bar shown and hidden, measured in the
                browser, where the reading panel lies, the
@@ -137,6 +143,7 @@ lib/
                device pixel ratio changes
   debug/       debug tools, kept apart from the rest
   router.dart  the routes
+  coerce.dart  Kotlin's coerceAtLeast and coerceAtMost for numbers
   providers.dart
                providers for content/ and space/
   third_party_licenses.dart
@@ -185,9 +192,12 @@ Flutter, `space/` imports only `foundation`, for its listenables, and
 
 - **Providers connect; plain Dart computes.** A provider reads its inputs
   and calls a constructor or a function. Each provider is at the top of
-  its own file, with the types and functions that only it uses. `space/`
-  imports no Riverpod, so the provider of a `space/` type, such as
-  `scrollScriptProvider`, has a file of its own in `scene/`.
+  its own file, with the types and functions that only it uses. The
+  exception is a provider that only one widget class reads: it is
+  private, below that widget in the widget's file. `space/` imports no 
+- Riverpod, so the provider of a
+  `space/` type, such as `scrollScriptProvider`, has a file of its own
+  in `scene/`.
 - **A description, then each frame.** Values that change with the
   layout, such as the stations and the scroll script, are immutable.
   Providers build them again when the layout changes. Each frame, the
@@ -284,13 +294,26 @@ range of the scroll, and the ranges meet end to end.
   from the Landing, a small turn toward the cursor on the Landing, and
   the spin of a highlighted body.
 - **Mouse wheel.** Each notch eases the page to its new offset. A
-  trackpad moves the page directly.
+  trackpad moves the page directly. A wheel transaction (the wheel events
+  of one gesture) that starts on the page stays on the page: while it goes
+  on, an app demo takes no pointer events, so a device that slides under
+  the pointer does not catch the page's scroll.
 - **Softness.** A crossfade turns the scene soft: it is drawn small,
   blurred and scaled up. A build with `SOFT_SECTIONS` also turns it soft as
   the camera leaves the Landing. That costs far less, and the text stands
   out. In WebKit the scene stays sharp, also in a crossfade: each new size
   of blur or scale makes a new GPU program, and there each one stops the
   page for over 100 ms.
+
+## App demos
+
+- **An app demo is an app in a drawn Android device,** laid out at the
+  device's real screen size and scaled down. Nothing in it moves by
+  itself but the clock. On large windows a phone shows beside its entry's text;
+  otherwise, and always for the tablet, between the heading and the text.
+- **The demos build after the page's first frame,** one per frame, so
+  they do not delay the first paint. Until its turn, a device's screen is
+  blank, and the device's size does not change when the demo builds.
 
 ## Routing
 
@@ -325,9 +348,11 @@ almost none of the site's words.
   headings, so screen readers and the keyboard reach all of it without the
   scene. Body titles are real, focusable links. The scene is decorative.
 - **The reading screen's text is selectable,** as on a web page, except
-  in device wells: a mock is a picture of an app. While the Landing shows,
-  a layer over the reading screen takes the pointer, so a click on the
-  peek goes to About and a drag selects nothing.
+  in app demos: a demo is a picture of an app. Screen readers read one
+  label for each demo, and keyboard focus skips its buttons, which lead
+  nowhere. While the Landing shows, a layer over the reading screen takes
+  the pointer, so a click on the peek goes to About and a drag selects
+  nothing.
 - **Quality tiers,** picked at start-up from the device and a short timing
   of the first frames: render resolution, frame rate, and lensing or a
   cheaper shader.

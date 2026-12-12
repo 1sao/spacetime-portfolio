@@ -5,7 +5,11 @@ import 'package:flutter/widget_previews.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../demos/android/android_screen.dart';
+import '../demos/device_kind.dart';
 import '../scene/page_scroll.dart';
+import '../scene/remove_loading_notice.dart'
+    if (dart.library.js_interop) '../scene/remove_loading_notice_web.dart';
 import '../viewport/window_size.dart';
 import 'colors.dart';
 import 'theme.dart';
@@ -59,6 +63,12 @@ final class PagePreview extends MultiPreview {
   ];
 }
 
+/// A part of an app demo at the top of a phone's screen.
+final class PhoneScreenPreview extends Preview {
+  const PhoneScreenPreview(String group)
+    : super(group: group, wrapper: onPhoneScreen);
+}
+
 const _phone = WindowSize(width: 390, smallHeight: 844, largeHeight: 844);
 const _wideWindow = WindowSize(width: 1280, smallHeight: 800, largeHeight: 800);
 
@@ -69,6 +79,14 @@ Widget onWideWindow(Widget child) => _onEnamel(_wideWindow, child);
 Widget phonePage(Widget child) => _page(_phone, child);
 
 Widget wideWindowPage(Widget child) => _page(_wideWindow, child);
+
+Widget onPhoneScreen(Widget child) => _site(
+  _phone,
+  AndroidScreen(
+    size: DeviceKind.phone.screenSize,
+    child: Align(alignment: .topCenter, child: child),
+  ),
+);
 
 Widget _onEnamel(WindowSize window, Widget child) => _site(
   window,
@@ -107,6 +125,9 @@ final Future<void> _siteFonts = Future.wait([
 
 Widget _site(WindowSize window, Widget child) {
   unawaited(_siteFonts);
+  // Remove the loading notice of web/index.html: the previewer serves that
+  // page too. Without this, the notice covers the previews.
+  removeLoadingNotice();
   return ProviderScope(
     overrides: [windowSizeProvider.overrideWithBuild((_, _) => window)],
     child: Theme(data: siteTheme(window.widthClass), child: child),

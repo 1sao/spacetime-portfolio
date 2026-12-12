@@ -24,6 +24,9 @@ class SmoothWheelScroll extends HookWidget {
 
   final Widget child;
 
+  /// How long the view moves after a notch.
+  static const notchDuration = Duration(milliseconds: 300);
+
   @override
   Widget build(BuildContext context) {
     final position = Scrollable.of(context).position;
@@ -108,7 +111,7 @@ class _NotchMotion extends BallisticScrollActivity {
        );
 
   static final _spring = SpringDescription.withDurationAndBounce(
-    duration: const Duration(milliseconds: 300),
+    duration: SmoothWheelScroll.notchDuration,
   );
 
   final double target;

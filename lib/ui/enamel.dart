@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'colors.dart';
-import 'corners.dart';
 
 class EnamelDecoration extends Decoration {
   const EnamelDecoration({
@@ -17,24 +16,10 @@ class EnamelDecoration extends Decoration {
         innerShadow: _highlight,
       );
 
-  const EnamelDecoration.well()
-    : this(
-        color: SiteColors.enamelWell,
-        borderRadius: SiteCorners.well,
-        innerShadow: _wellShadow,
-      );
-
   // The rim covers the top pixel, so the highlight shows in the second.
   static const _highlight = BoxShadow(
     color: Color(0x0FFFF0D2),
     offset: Offset(0, 2),
-  );
-
-  // Sharp: a blurred shadow costs a frame the first time each size is
-  // drawn, and in Safari it stops the page for over 100 ms.
-  static const _wellShadow = BoxShadow(
-    color: Color(0x80000000),
-    offset: Offset(0, 3),
   );
 
   final Color color;

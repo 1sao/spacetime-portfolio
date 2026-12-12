@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../content/content.dart';
+import '../reading/app_demo/placeholder_demo.dart';
 import '../reading/body_text.dart';
-import '../reading/device_well.dart';
 import '../reading/entry.dart';
 import '../reading/section_frame.dart';
 import '../spacing.dart';
@@ -18,18 +18,14 @@ class PersonalSection extends StatelessWidget {
       Entry(
         title: '[Project one]',
         details: '[Year] · [Stack]',
-        children: [
-          DeviceWell(caption: '[Device mock]'),
-          BodyText('[Why I made it and what I learned.]'),
-        ],
+        demo: PlaceholderDemo(device: .phone, note: '[App demo]'),
+        children: [BodyText('[Why I made it and what I learned.]')],
       ),
       Entry(
         title: '[Project two]',
         details: '[Year] · [Stack]',
-        children: [
-          DeviceWell(caption: '[Device mock]'),
-          BodyText('[Why I made it and what I learned.]'),
-        ],
+        demo: PlaceholderDemo(device: .phone, note: '[App demo]'),
+        children: [BodyText('[Why I made it and what I learned.]')],
       ),
     ],
   );

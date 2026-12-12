@@ -12,6 +12,9 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:spacetime_portfolio/app.dart';
+import 'package:spacetime_portfolio/content/content.dart';
+import 'package:spacetime_portfolio/providers.dart';
+import 'package:spacetime_portfolio/scene/framing/reading_screen_geometry.dart';
 import 'package:spacetime_portfolio/scene/page_scroll.dart';
 import 'package:spacetime_portfolio/scene/render/layered_scene_renderer.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_detail.dart';
@@ -154,6 +157,12 @@ class _Tour {
     await _measureScroll();
 
     final scroll = _container.read(pageScrollControllerProvider);
+    // Work's first entry has an app demo.
+    scroll.jumpTo(_topOf(.work));
+    await SchedulerBinding.instance.endOfFrame;
+    await _sceneAtRest();
+    await _measure('Work');
+
     scroll.jumpTo(scroll.position.maxScrollExtent);
     await SchedulerBinding.instance.endOfFrame;
     await _sceneAtRest();
@@ -165,6 +174,17 @@ class _Tour {
     while (shotDecorators.any((decorator) => decorator.isTickNeeded.value)) {
       await SchedulerBinding.instance.endOfFrame;
     }
+  }
+
+  /// The scroll offset at which [section]'s top reaches the top of the view.
+  double _topOf(SectionId section) {
+    final index = _container
+        .read(sectionsProvider)
+        .indexWhere((candidate) => candidate.id == section);
+    return _container
+        .read(measuredReadingScreenGeometryProvider)!
+        .sections[index]
+        .top;
   }
 
   /// Waits for the scene to settle, then measures it, if the query asks for

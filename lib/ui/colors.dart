@@ -8,9 +8,6 @@ abstract final class SiteColors {
   /// Panels to read on: the reading screen, phone cards, the time readout.
   static const enamel = Color(0xFF1B1916);
 
-  /// Recessed areas in [enamel] that hold the device mocks.
-  static const enamelWell = Color(0xFF141210);
-
   /// The 1 px inner rim of every [enamel] surface.
   static const enamelRim = Color(0xFF2D2922);
 
@@ -32,8 +29,7 @@ abstract final class SiteColors {
   /// Labels, meta lines and title descriptors.
   static const dialGray = Color(0xFFA99D84);
 
-  /// The drag hint and the captions with device mocks: the lowest text
-  /// tone.
+  /// The drag hint and the lines under app demos: the lowest text tone.
   static const fadedPrint = Color(0xFF8D836D);
 
   /// Everything that points at the sky, links or measures: titles,

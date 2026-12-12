@@ -8,9 +8,6 @@ abstract final class SiteCorners {
   /// Buttons and other controls.
   static const control = BorderRadius.all(Radius.circular(6));
 
-  /// Recessed areas that hold the device mocks.
-  static const well = BorderRadius.all(Radius.circular(8));
-
   /// The reading screen and the time readout.
   static const screen = BorderRadius.all(Radius.circular(10));
 

@@ -23,6 +23,11 @@ Read `docs/architecture.md` before changing code. Its "Rules",
   only to a value that nearly every caller wants.
 - A private helper that works on one value is a member of a private
   extension on that value's type: `url.isListView`, not `_isListView(url)`.
+- Use a dot shorthand where the context type gives the class:
+  `clipBehavior: .antiAlias`, `padding: const .symmetric(horizontal: 16)`,
+  `case .phone:`, `device == .phone`. Write the class where nothing gives
+  the type (`final pose = DevicePose.of(...)`), and for an unnamed
+  constructor (`Size(360, 780)`, not `.new(360, 780)`).
 - Code documents itself: names say what a value, a type or a function is,
   and the code says how. Fix an unclear name (`licenseName`, not
   `license`) before you write a comment for it.
