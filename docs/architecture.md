@@ -314,6 +314,11 @@ range of the scroll, and the ranges meet end to end.
 - **The demos build after the page's first frame,** one per frame, so
   they do not delay the first paint. Until its turn, a device's screen is
   blank, and the device's size does not change when the demo builds.
+- **A drag on an interactive demo scrolls the demo first.** When the
+  demo's main list reaches either end, the rest of the drag scrolls the
+  page. Without this, a device that fills most of a phone's window would
+  trap the page. A fling goes on to the page only if the list was at that
+  end before the drag, so a fling through the list stops at its end.
 
 ## Routing
 

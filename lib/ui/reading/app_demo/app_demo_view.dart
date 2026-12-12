@@ -14,6 +14,7 @@ import '../../type.dart';
 import 'demo_hint.dart';
 import 'device_fit.dart';
 import 'device_frame.dart';
+import 'drag_hand_over.dart';
 import 'late_build.dart';
 import 'wheel_latch.dart';
 
@@ -70,7 +71,10 @@ class AppDemoView extends HookConsumerWidget {
                           pose: pose,
                           screen: isInteractive
                               ? WheelLatch(
-                                  child: DemoUseListener(child: screen),
+                                  child: DragHandOver(
+                                    deviceScale: scale,
+                                    child: DemoUseListener(child: screen),
+                                  ),
                                 )
                               : IgnorePointer(child: screen),
                         ),

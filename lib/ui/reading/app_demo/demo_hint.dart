@@ -29,13 +29,24 @@ class DemoUseListener extends HookConsumerWidget {
       },
       child: NotificationListener<UserScrollNotification>(
         onNotification: (notification) {
-          if (notification.direction != .idle) noteUse();
+          // Leave out a swipe at a list's end, because it does not move the
+          // demo.
+          if (notification.hasRoomToScroll) noteUse();
           return false;
         },
         child: child,
       ),
     );
   }
+}
+
+extension on UserScrollNotification {
+  /// Whether the list can move in the direction of the visitor's scroll.
+  bool get hasRoomToScroll => switch (direction) {
+    .idle => false,
+    .reverse => metrics.extentAfter > 0,
+    .forward => metrics.extentBefore > 0,
+  };
 }
 
 /// Asks the visitor to use the app demos, until they use one.

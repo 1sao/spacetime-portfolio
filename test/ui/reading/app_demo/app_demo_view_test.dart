@@ -96,6 +96,7 @@ void main() {
 
     expect(hintOpacities(), [0, 0]);
   });
+
   testWidgets('a swipe over a demo that scrolls the page leaves the hint', (
     tester,
   ) async {
@@ -117,13 +118,81 @@ void main() {
     await tester.pump();
 
     expect(page.offset, greaterThan(0));
-    final hint = tester.widget<AnimatedOpacity>(
-      find.ancestor(
-        of: find.text('Try interacting with the demo.'),
-        matching: find.byType(AnimatedOpacity),
-      ),
+    expect(_hintOpacity(tester), 1);
+  });
+
+  testWidgets("a drag past the end of an app's list moves the page with the "
+      'finger', (tester) async {
+    final page = ScrollController();
+    addTearDown(page.dispose);
+    await _pumpListDemo(tester, page: page);
+
+    final finger = await tester.startGesture(tester.getCenter(_listCard));
+    // The first move only starts the drag.
+    await finger.moveBy(const Offset(0, -kDragSlopDefault));
+    await finger.moveBy(const Offset(0, -_dragPastListEnd));
+    final offsetPastListEnd = page.offset;
+    await finger.moveBy(const Offset(0, -50));
+
+    expect(page.offset - offsetPastListEnd, moreOrLessEquals(50));
+    await finger.up();
+  });
+
+  testWidgets("a fling goes on to the page only if the app's list was at its "
+      'end before the drag', (tester) async {
+    final page = ScrollController();
+    addTearDown(page.dispose);
+    await _pumpListDemo(tester, page: page);
+    Future<double> flingAndGetPageDistance() async {
+      final offsetBefore = page.offset;
+      await tester.fling(
+        _listCard,
+        const Offset(0, -_dragPastListEnd),
+        _flingSpeed,
+      );
+      await tester.pumpAndSettle();
+      return page.offset - offsetBefore;
+    }
+
+    expect(await flingAndGetPageDistance(), lessThan(_dragPastListEnd));
+    expect(await flingAndGetPageDistance(), greaterThan(_dragPastListEnd));
+  });
+
+  testWidgets("a sideways drag past the end of an app's row leaves the page", (
+    tester,
+  ) async {
+    final page = ScrollController();
+    addTearDown(page.dispose);
+    await _pumpListDemo(tester, page: page);
+
+    await tester.drag(_rowCard, const Offset(-600, 0));
+    await tester.pump();
+
+    expect(page.offset, 0);
+  });
+
+  testWidgets("a swipe at the end of an app's list leaves the hint", (
+    tester,
+  ) async {
+    final page = ScrollController();
+    addTearDown(page.dispose);
+    await _pumpListDemo(tester, page: page);
+    final list = tester.state<ScrollableState>(
+      find.ancestor(of: _listCard, matching: find.byType(Scrollable)).first,
     );
-    expect(hint.opacity, 1);
+    list.position.jumpTo(list.position.maxScrollExtent);
+    await tester.pump();
+
+    await tester.drag(_listCard, const Offset(0, -100));
+    await tester.pump();
+
+    expect(page.offset, greaterThan(0));
+    expect(_hintOpacity(tester), 1);
+
+    await tester.drag(_listCard, const Offset(0, 100));
+    await tester.pump();
+
+    expect(_hintOpacity(tester), 0);
   });
 }
 
@@ -147,6 +216,60 @@ class _TextDemo extends AppDemo<Never> {
   Widget buildScreen(MomentController<Never> momentController) =>
       const SingleChildScrollView(child: Text('Inside'));
 }
+
+/// A phone with a list that is a little longer than its screen. The list
+/// holds a row that scrolls sideways, and a card.
+class _ListDemo extends _TextDemo {
+  const _ListDemo();
+
+  @override
+  Widget buildScreen(MomentController<Never> momentController) => ListView(
+    children: const [
+      SingleChildScrollView(
+        scrollDirection: .horizontal,
+        child: SizedBox(width: 500, height: 200, child: Text('Row')),
+      ),
+      SizedBox(height: 680, child: Center(child: Text('Card'))),
+    ],
+  );
+}
+
+final _rowCard = find.text('Row');
+final _listCard = find.text('Card');
+
+/// A drag longer than the distance that [_ListDemo]'s list can scroll.
+const _dragPastListEnd = 200.0;
+
+/// In pixels per second.
+const _flingSpeed = 2000.0;
+
+/// Pumps [_ListDemo] at the top of a page that is longer than the window.
+/// Pumps once more, because a demo builds after the page's first frame.
+Future<void> _pumpListDemo(
+  WidgetTester tester, {
+  required ScrollController page,
+}) async {
+  await _pump(
+    tester,
+    const Column(
+      children: [
+        AppDemoView(demo: _ListDemo()),
+        SizedBox(height: 3000),
+      ],
+    ),
+    page: page,
+  );
+  await tester.pump();
+}
+
+double _hintOpacity(WidgetTester tester) => tester
+    .widget<AnimatedOpacity>(
+      find.ancestor(
+        of: find.text('Try interacting with the demo.'),
+        matching: find.byType(AnimatedOpacity),
+      ),
+    )
+    .opacity;
 
 /// Pumps [content] at the top of a page in a window 800 pixels wide, which
 /// [page] scrolls.
