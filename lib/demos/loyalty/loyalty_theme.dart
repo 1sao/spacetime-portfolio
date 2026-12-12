@@ -21,6 +21,12 @@ class LoyaltyTheme extends StatelessWidget {
         // read.
         splashColor: colors.onSurface.withValues(alpha: 0.12),
         highlightColor: Colors.transparent,
+        appBarTheme: AppBarThemeData(
+          backgroundColor: colors.surface,
+          surfaceTintColor: Colors.transparent,
+          scrolledUnderElevation: 3,
+          shadowColor: colors.shadow,
+        ),
         cardTheme: CardThemeData(
           color: colors.surfaceContainerHighest,
           elevation: 0,

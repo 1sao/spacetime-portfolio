@@ -7,7 +7,7 @@ import 'loyalty_content.dart';
 import 'loyalty_theme.dart';
 import 'tappable_card.dart';
 
-/// A coupon that looks like a paper one. Its terms are on a stub at the
+/// A coupon that looks like a paper coupon. Its terms are on a stub at the
 /// bottom, below a dashed tear line with a notch at each end.
 class CouponCard extends StatelessWidget {
   const CouponCard(this.coupon, {super.key});
@@ -132,9 +132,10 @@ class _TearLinePainter extends CustomPainter {
       canvas.drawRect(.fromLTWH(x, y, _dashLength, _dashThickness), dashPaint);
     }
 
-    // Paint the notches in the color behind the card. A clip in the shape of
-    // the notches needs extra GPU programs, and the page freezes while they
-    // compile.
+    // Paint the notches in the color behind the card, instead of cutting them
+    // out with a clip. A smooth clip in this shape freezes the page for about
+    // 0.25 s the first time, while its GPU programs compile. A hard-edged clip
+    // looks jagged.
     final notchPaint = Paint()..color = notchColor;
     canvas
       ..drawCircle(Offset(0, y), _notchRadius, notchPaint)

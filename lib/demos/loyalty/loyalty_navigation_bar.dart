@@ -19,7 +19,7 @@ class LoyaltyNavigationBar extends StatelessWidget {
 }
 
 /// Replaces [NavigationDestination], which draws its ripple and hover color
-/// beside its pill when the drawn phone around the app is turned.
+/// in wrong places when the drawn phone around the app is turned.
 class _Tab extends StatelessWidget {
   const _Tab({
     required this.label,

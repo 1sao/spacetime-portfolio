@@ -8,6 +8,8 @@ import '../reading/entry.dart';
 import '../reading/section_frame.dart';
 import '../spacing.dart';
 
+// TODO: Find what freezes the page for about 0.34 s, in Chrome on a Mac, when
+// this section first comes into view and no GPU programs are cached yet.
 class WorkSection extends StatelessWidget {
   const WorkSection({super.key});
 

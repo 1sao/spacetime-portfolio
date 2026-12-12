@@ -100,7 +100,7 @@ class DeviceFrame extends StatelessWidget {
                 child: _Shape(color: _buttonColor, radius: device.buttonDepth),
               ),
             Positioned(
-              // Keep the app's state, such as its scroll offsets, when the
+              // Keep the demo's state, such as its scroll offsets, when the
               // pose changes the number of children.
               key: const ValueKey('front'),
               left: 0,
