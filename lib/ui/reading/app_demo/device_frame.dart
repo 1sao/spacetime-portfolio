@@ -35,19 +35,28 @@ enum DevicePose {
         _ => front,
       };
 
-  /// Turns a device by [turn] in perspective, or anything that lies in the
-  /// device's plane. [scale] is the device's size on the screen over its
-  /// [DeviceFrame]'s own size; it keeps the perspective the same at each
-  /// size.
-  Matrix4 transform({required double scale}) {
+  /// Turns a device by [turn] and [lean] in perspective, or anything that
+  /// lies in the device's plane. [scale] is the device's size on the screen
+  /// over its [DeviceFrame]'s own size; it keeps the perspective the same at
+  /// each size.
+  Matrix4 transform({required double scale, DeviceLean lean = noLean}) {
     assert(scale > 0);
     return Matrix4.identity()
       // Make far points smaller. Without this, a turn only makes the device
       // narrower.
       ..setEntry(3, 2, 1 / (_eyeDistance * scale))
-      ..rotateY(turn);
+      ..rotateY(turn + lean.turn)
+      ..rotateX(lean.tilt);
   }
 }
+
+/// A small turn of a drawn device toward the mouse cursor, added to its
+/// [DevicePose], in radians. [turn] is about the vertical axis: a positive turn
+/// shows the device's right side. [tilt] is about the horizontal axis: a
+/// positive tilt turns the screen down.
+typedef DeviceLean = ({double turn, double tilt});
+
+const DeviceLean noLean = (turn: 0, tilt: 0);
 
 /// A drawn Android device in [pose] that shows [screen] at the device's
 /// real screen size. Its size is [sizeOf].
@@ -57,11 +66,13 @@ class DeviceFrame extends StatelessWidget {
     required this.device,
     required this.pose,
     required this.screen,
+    this.lean = noLean,
   });
 
   final DeviceKind device;
   final DevicePose pose;
   final Widget screen;
+  final DeviceLean lean;
 
   /// The size of the drawing in logical pixels: the device's front, the side
   /// that shows in [pose] and the buttons.
@@ -80,7 +91,7 @@ class DeviceFrame extends StatelessWidget {
       child: Transform(
         filterQuality: .medium,
         alignment: .center,
-        transform: pose.transform(scale: 1),
+        transform: pose.transform(scale: 1, lean: lean),
         child: Stack(
           children: [
             if (pose.sideDepth > 0)
@@ -107,7 +118,7 @@ class DeviceFrame extends StatelessWidget {
               top: 0,
               width: body.width,
               height: body.height,
-              child: _Front(device: device, screen: screen),
+              child: _Front(device: device, lean: lean, screen: screen),
             ),
           ],
         ),
@@ -117,9 +128,14 @@ class DeviceFrame extends StatelessWidget {
 }
 
 class _Front extends StatelessWidget {
-  const _Front({required this.device, required this.screen});
+  const _Front({
+    required this.device,
+    required this.lean,
+    required this.screen,
+  });
 
   final DeviceKind device;
+  final DeviceLean lean;
   final Widget screen;
 
   static const _cameraDiameter = 11.0;
@@ -139,8 +155,12 @@ class _Front extends StatelessWidget {
             borderRadius: .circular(device.cornerRadius - device.bezel),
             child: ColoredBox(
               color: _screenOffColor,
-              child: RepaintBoundary(
-                child: AndroidScreen(size: device.screenSize, child: screen),
+              child: DecoratedBox(
+                position: .foreground,
+                decoration: BoxDecoration(gradient: lean.sheen),
+                child: RepaintBoundary(
+                  child: AndroidScreen(size: device.screenSize, child: screen),
+                ),
               ),
             ),
           ),
@@ -179,6 +199,24 @@ class _Shape extends StatelessWidget {
     decoration: BoxDecoration(color: color, borderRadius: .circular(radius)),
   );
 }
+
+extension on DeviceLean {
+  /// A faint reflection on the screen's glass. It slides across the screen
+  /// as the device leans.
+  Gradient get sheen {
+    final slide = Alignment(-turn, tilt) * _sheenSlidePerRadian;
+    return LinearGradient(
+      begin: Alignment.topLeft + slide,
+      end: Alignment.bottomRight + slide,
+      colors: const [Color(0x12FFFFFF), Color(0x04FFFFFF), Color(0x00FFFFFF)],
+      stops: const [0, 0.45, 1],
+    );
+  }
+}
+
+/// How far the sheen slides for each radian of lean, as a fraction of half
+/// of the screen.
+const _sheenSlidePerRadian = 15.0;
 
 extension on DeviceKind {
   /// The width of the frame around the screen.

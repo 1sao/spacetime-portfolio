@@ -7,6 +7,7 @@ import 'package:spacetime_portfolio/demos/device_kind.dart';
 import 'package:spacetime_portfolio/demos/moment_controller.dart';
 import 'package:spacetime_portfolio/ui/reading/app_demo/app_demo_view.dart';
 import 'package:spacetime_portfolio/ui/theme.dart';
+import 'package:spacetime_portfolio/viewport/lifecycle_resumed.dart';
 import 'package:spacetime_portfolio/viewport/window_size.dart';
 
 void main() {
@@ -284,7 +285,11 @@ Future<void> _pump(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [windowSizeProvider.overrideWithBuild((_, _) => window)],
+      overrides: [
+        windowSizeProvider.overrideWithBuild((_, _) => window),
+        // Stop the scene's clock, so that the page settles.
+        isLifecycleResumedProvider.overrideWithBuild((_, _) => false),
+      ],
       child: MaterialApp(
         theme: siteTheme(window.widthClass),
         home: SingleChildScrollView(

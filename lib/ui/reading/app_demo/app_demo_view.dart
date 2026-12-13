@@ -14,6 +14,7 @@ import '../../type.dart';
 import 'demo_hint.dart';
 import 'device_fit.dart';
 import 'device_frame.dart';
+import 'device_lean.dart';
 import 'drag_hand_over.dart';
 import 'late_build.dart';
 import 'wheel_latch.dart';
@@ -40,6 +41,8 @@ class AppDemoView extends HookConsumerWidget {
     final screen = LateBuild(
       builder: (_) => demo.buildScreen(momentController),
     );
+    final deviceKey = useMemoized(GlobalKey.new);
+    final lean = useDeviceLean(ref, device: deviceKey);
 
     return SelectionContainer.disabled(
       child: LayoutBuilder(
@@ -64,12 +67,18 @@ class AppDemoView extends HookConsumerWidget {
                   // nowhere.
                   child: ExcludeFocus(
                     child: SizedBox.fromSize(
+                      key: deviceKey,
                       size: deviceSize,
                       child: FittedBox(
-                        child: DeviceFrame(
-                          device: demo.device,
-                          pose: pose,
-                          screen: isInteractive
+                        child: ValueListenableBuilder(
+                          valueListenable: lean,
+                          builder: (_, lean, screen) => DeviceFrame(
+                            device: demo.device,
+                            pose: pose,
+                            lean: lean,
+                            screen: screen!,
+                          ),
+                          child: isInteractive
                               ? WheelLatch(
                                   child: DragHandOver(
                                     deviceScale: scale,
