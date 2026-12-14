@@ -122,6 +122,13 @@ class PixelArtControls extends ConsumerWidget {
             change: (value) => pixelArt.copyWith(gamma: value),
           ),
           slider(
+            'Nebula (with stars)',
+            pixelArt.nebulaBrightness,
+            min: 0,
+            max: 2,
+            change: (value) => pixelArt.copyWith(nebulaBrightness: value),
+          ),
+          slider(
             'Scene fps (image only)',
             pixelArt.framesPerSecond,
             min: 6,

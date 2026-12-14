@@ -56,7 +56,7 @@ class BodyLayer {
       _body = BodyUniforms(
         fragmentShader,
         hasPlainShapes ? _look.plain : _look,
-        looks.lighting,
+        hasPlainShapes ? looks.lighting.plain : looks.lighting,
       ),
       _pixelArt = PixelArtUniforms(fragmentShader),
       _samplers = Samplers(fragmentShader) {

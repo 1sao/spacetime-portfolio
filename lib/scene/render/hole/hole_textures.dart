@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import '../../../space/system/system.dart';
+import '../../pixel_art/small_texture.dart';
 import '../looks.dart';
 import '../shader/baked_image.dart';
 import '../shader/checked_uniforms.dart';
@@ -35,8 +36,18 @@ class HoleTextures {
 
     // The path table is pathColumns by pathRows texels
     // (shaders/include/hole.glsl).
-    final diskTexels = isPlain ? 48 : 1024;
-    return HoleTextures._(bake(diskTexels, diskTexels, 0), bake(512, 34, 1));
+    final diskPattern = bake(1024, 1024, 0);
+    return HoleTextures._(
+      isPlain
+          ? diskPattern.shrinkAndDispose(
+              48,
+              48,
+              hasColumnBorder: false,
+              hasRowBorder: false,
+            )
+          : diskPattern,
+      bake(512, 34, 1),
+    );
   }
 
   /// The disk's pattern, which the disk turns with.

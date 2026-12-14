@@ -12,6 +12,7 @@ import 'pixel_grid.dart';
 typedef AppliedPixelArt = ({
   PixelArtTables tables,
   Set<PixelArtEffect> effects,
+  double nebulaBrightness,
   double strength,
 });
 

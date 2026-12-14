@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import '../../../space/system/turbulence.dart';
+import '../../pixel_art/small_texture.dart';
 import '../shader/baked_image.dart';
 import '../shader/blank_image.dart';
 import '../shader/checked_uniforms.dart';
@@ -14,10 +15,12 @@ class GasTextures implements PlanetTextures {
   const GasTextures({required this.streaks, required this.vortices});
 
   /// Draws the textures with [program], `shaders/gas_textures.frag`.
-  GasTextures.bake(FragmentProgram program)
+  ///
+  /// Plain ones have so few texels that only the larger shapes are left.
+  GasTextures.bake(FragmentProgram program, {bool isPlain = false})
     : this(
-        streaks: GasFlowTextures._bake(program, GasFlow.streaks),
-        vortices: GasFlowTextures._bake(program, GasFlow.vortices),
+        streaks: GasFlowTextures._bake(program, GasFlow.streaks, isPlain),
+        vortices: GasFlowTextures._bake(program, GasFlow.vortices, isPlain),
       );
 
   /// Textures of one black texel each, for a scene without ringed planets.
@@ -51,7 +54,11 @@ class GasTextures implements PlanetTextures {
 class GasFlowTextures {
   const GasFlowTextures({required this.pattern, required this.velocity});
 
-  factory GasFlowTextures._bake(FragmentProgram program, GasFlow flow) {
+  factory GasFlowTextures._bake(
+    FragmentProgram program,
+    GasFlow flow,
+    bool isPlain,
+  ) {
     Image bake(_TextureKind kind, {required int columns, required int rows}) {
       // With the border of one texel on the left and right.
       final width = columns + 2;
@@ -64,8 +71,11 @@ class GasFlowTextures {
       return shader.bakeAndDispose(width, rows);
     }
 
+    final pattern = bake(_TextureKind.pattern, columns: 1024, rows: 512);
     return GasFlowTextures(
-      pattern: bake(_TextureKind.pattern, columns: 1024, rows: 512),
+      pattern: isPlain
+          ? pattern.shrinkAndDispose(128, 64, hasRowBorder: false)
+          : pattern,
       velocity: bake(_TextureKind.velocity, columns: 256, rows: 128),
     );
   }

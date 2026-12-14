@@ -26,7 +26,7 @@ final sceneTexturesProvider = FutureProvider<SceneTextures>((ref) async {
   // The provider can be gone by the time the programs have loaded.
   if (!ref.mounted) throw StateError('The scene was disposed while it loaded.');
   final textures = SceneTextures(
-    gas: GasTextures.bake(gasProgram),
+    gas: GasTextures.bake(gasProgram, isPlain: hasPlainShapes),
     kepler: KeplerTextures.bake(keplerProgram, isPlain: hasPlainShapes),
     hole: HoleTextures.bake(holeProgram, hole, isPlain: hasPlainShapes),
     sky: SkyCache(skyProgram),

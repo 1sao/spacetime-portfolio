@@ -2,6 +2,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../content/content.dart';
+import '../../scene/pixel_art/pixel_text.dart';
 import '../colors.dart';
 import '../corners.dart';
 import '../keyboard_focus_painter.dart';
@@ -22,6 +23,7 @@ class BodyTitle extends HookWidget {
     required this.isHighlighted,
     required this.onHighlightChanged,
     required this.onTap,
+    this.hasPixelLabels = false,
   });
 
   final Section section;
@@ -30,6 +32,7 @@ class BodyTitle extends HookWidget {
   final bool isHighlighted;
   final ValueChanged<bool> onHighlightChanged;
   final VoidCallback onTap;
+  final bool hasPixelLabels;
 
   static const hitPadding = SiteSpacing.xs;
   static const _textToUnderlinePadding = 5.0;
@@ -94,15 +97,25 @@ class BodyTitle extends HookWidget {
                               ),
                             ),
                           ),
-                          child: Text(
-                            section.title.toUpperCase(),
-                            softWrap: false,
-                            style: isHighlighted
-                                ? type.bodyTitle.copyWith(
-                                    color: SiteColors.lampWhite,
-                                  )
-                                : type.bodyTitle,
-                          ),
+                          child:
+                              hasPixelLabels &&
+                                  PixelText.canShow(title.toUpperCase())
+                              ? PixelText(
+                                  title.toUpperCase(),
+                                  color: isHighlighted
+                                      ? SiteColors.lampWhite
+                                      : SiteColors.signalAmber,
+                                  height: textHeightOf(context),
+                                )
+                              : Text(
+                                  title.toUpperCase(),
+                                  softWrap: false,
+                                  style: isHighlighted
+                                      ? type.bodyTitle.copyWith(
+                                          color: SiteColors.lampWhite,
+                                        )
+                                      : type.bodyTitle,
+                                ),
                         ),
                       ),
                       // TODO: Hide the descriptors that do not fit, without

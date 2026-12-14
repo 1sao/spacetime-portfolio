@@ -72,7 +72,9 @@ class LayeredSceneRenderer implements SceneRenderer {
     required List<Rect> parts,
   }) {
     final FrameSnapshot(:bodies, :camera) = frame;
-    _holeLayer.set(frame, resolution);
+    _holeLayer
+      ..set(frame, resolution)
+      ..paintBehind(canvas, frame, resolution);
     resolution.drawLayer(
       canvas,
       frame,

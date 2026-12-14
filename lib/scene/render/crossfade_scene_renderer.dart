@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import '../../space/frame_snapshot.dart';
+import '../pixel_art/pixel_art.dart';
 import 'scene_renderer.dart';
 import 'scene_resolution.dart';
 
@@ -21,9 +22,21 @@ class CrossfadeSceneRenderer implements SceneRenderer {
   }) {
     current.paint(canvas, frame, resolution, parts: parts);
     if (frame.outgoingFrame case (:final frame, :final opacity)) {
+      final dissolve = resolution.hasEffect(PixelArtEffect.dissolve)
+          ? resolution.pixelArt?.tables.dissolve
+          : null;
       // In a layer, so that the frame fades as one image, not layer by layer.
-      canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, opacity));
+      canvas.saveLayer(
+        null,
+        Paint()
+          ..color = Color.fromRGBO(0, 0, 0, dissolve == null ? opacity : 1),
+      );
       outgoing.paint(canvas, frame, resolution, parts: parts);
+      dissolve?.apply(
+        canvas,
+        opacity,
+        artPixel: resolution.enlargement == null ? 1 : 1 / resolution.scale,
+      );
       canvas.restore();
     }
   }

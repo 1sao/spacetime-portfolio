@@ -12,6 +12,9 @@
 #include "include/cached_sky.glsl"
 #include "include/pixel_art.glsl"
 
+// 1 if stars are drawn under this layer, else 0.
+uniform float uIsOverStars;
+
 out vec4 fragColor;
 
 void main() {
@@ -61,13 +64,16 @@ void main() {
   // Each color is limited to 1 before the mix, because the glow at the edge
   // is many times brighter than the screen can show.
   vec3 caught = min(grade(light), 1.0);
-  vec3 notCaught =
-    min(grade(light + notCaughtLight) + cachedSky(direction), 1.0);
+  vec3 notCaughtGraded = grade(light + notCaughtLight);
+  vec3 notCaught = min(notCaughtGraded + cachedSky(direction), 1.0);
+  // Only the shadow and bright gas hide the stars. Elsewhere, this layer adds
+  // its light to them.
+  float hidesStars = max(shadowCoverage, step(0.3, notCaughtGraded.r));
   fragColor = vec4(
     pixelArtColor(
       mix(notCaught, caught, shadowCoverage),
       floor(FlutterFragCoord().xy)
     ),
-    1.0
+    mix(1.0, hidesStars, uIsOverStars)
   );
 }

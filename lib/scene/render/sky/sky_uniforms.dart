@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import '../../pixel_art/pixel_art.dart';
+import '../../pixel_art/pixel_sky.dart';
 import '../scene_resolution.dart';
 import '../shader/checked_uniforms.dart';
 import 'sky_cache.dart';
@@ -9,10 +10,6 @@ import 'sky_cache.dart';
 /// The uniform of `shaders/include/sky.glsl`, and the baked sky that it goes
 /// with.
 class SkyUniforms {
-  /// Drawn stars are one cell wide, so their cells are nearly as small as a
-  /// pixel. Larger ones make some stars twice as wide as others.
-  static const _starCellShare = 1.3;
-
   SkyUniforms(FragmentShader shader, this._cache)
     : _cells = shader.getSingleUniformFloat('uSkyCells');
 
@@ -24,20 +21,18 @@ class SkyUniforms {
   /// The lattice is the sharp scene's, so the sky stays the same when the scene
   /// turns soft.
   Image setAndBake(SceneResolution resolution) {
+    if (resolution.pixelArt case final pixelArt?
+        when resolution.hasEffect(PixelArtEffect.stars)) {
+      final nebula = _cache.pixelSky.nebulaAt(pixelArt.nebulaBrightness);
+      if (nebula != null) {
+        _cells.set(PixelSky.nebulaCells.toDouble());
+        return nebula;
+      }
+    }
     final cells = _calculateSkyCells(
       resolution.skyFocalLength,
       resolution.skyPixelRatio,
     );
-    if (resolution.hasEffect(PixelArtEffect.stars)) {
-      final starCells = _calculateSkyCells(
-        resolution.skyFocalLength,
-        resolution.skyPixelRatio * _starCellShare,
-      );
-      if (_cache.pixelSky.imageFor(starCells) case final image?) {
-        _cells.set(starCells);
-        return image;
-      }
-    }
     _cells.set(cells);
     return _cache.imageFor(cells);
   }

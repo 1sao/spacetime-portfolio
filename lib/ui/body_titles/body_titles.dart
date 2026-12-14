@@ -7,6 +7,7 @@ import '../../content/content.dart';
 import '../../providers.dart';
 import '../../scene/frame_loop.dart';
 import '../../scene/page_scroll.dart';
+import '../../scene/pixel_art/pixel_text.dart';
 import '../../scene/shots/highlighted_body.dart';
 import '../../space/system/body.dart';
 import '../../viewport/lifecycle_resumed.dart';
@@ -114,7 +115,13 @@ class _TitlesAndLeaders extends HookConsumerWidget {
     return Stack(
       fit: .expand,
       children: [
-        CustomPaint(painter: LeaderPainter(leaders, reveals)),
+        CustomPaint(
+          painter: LeaderPainter(
+            leaders,
+            reveals,
+            isPixelArt: ref.watch(hasPixelLabelsProvider),
+          ),
+        ),
         for (final (index, MapEntry(key: section, value: body))
             in bodiesBySection.entries.indexed)
           BodyHitCircle(
@@ -188,6 +195,7 @@ class _Title extends HookConsumerWidget {
       ),
       onHighlightChanged: onHighlightChanged,
       onTap: () => ref.read(sectionScrollerProvider).scrollTo(section.id),
+      hasPixelLabels: ref.watch(hasPixelLabelsProvider),
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import '../../pixel_art/small_texture.dart';
 import '../shader/baked_image.dart';
 import '../shader/blank_image.dart';
 import '../shader/checked_uniforms.dart';
@@ -14,7 +15,7 @@ class KeplerTextures implements PlanetTextures {
 
   /// Draws the textures with [program], `shaders/kepler_textures.frag`.
   ///
-  /// Plain ones have so few texels that only the largest shapes are left.
+  /// Plain ones have so few texels that only the larger shapes are left.
   factory KeplerTextures.bake(FragmentProgram program, {bool isPlain = false}) {
     Image bake(int texels, int kind) {
       final size = texels + 2;
@@ -27,7 +28,11 @@ class KeplerTextures implements PlanetTextures {
     }
 
     return isPlain
-        ? KeplerTextures._(bake(40, 0), bake(8, 1), bake(16, 2))
+        ? KeplerTextures._(
+            bake(1024, 0).shrinkAndDispose(64, 64),
+            bake(64, 1).shrinkAndDispose(8, 8),
+            bake(512, 2).shrinkAndDispose(16, 16),
+          )
         : KeplerTextures._(bake(1024, 0), bake(64, 1), bake(512, 2));
   }
 

@@ -6,8 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../space/rgb.dart';
 import '../../space/system/body_look.dart';
+import 'dissolve.dart';
+import 'drawn_bodies.dart';
 import 'pixel_art.dart';
-import 'ramps.dart';
 
 /// The tables of the look in [pixelArtProvider]. Null until they are ready.
 /// While those of a new look are computed, they are the last ones.
@@ -60,30 +61,32 @@ extension on PixelArtLook {
 }
 
 class PixelArtTables {
-  const PixelArtTables._(this.scene, this._bodies);
+  const PixelArtTables._(this.scene, this._bodies, this.dissolve);
 
   static Future<PixelArtTables> compute(PixelArtLook look) async =>
       PixelArtTables._(await PixelArtTable.compute(look.forScene), {
         if (look.hasOwnPalettes)
-          for (final MapEntry(key: body, value: ramps) in bodyRamps.entries)
+          for (final MapEntry(key: body, value: drawn) in drawnBodies.entries)
             body: await PixelArtTable.compute((
               hasOwnPalettes: true,
-              colors: RampColors(ramps),
+              colors: RampColors(drawn.ramps),
               dither: look.dither,
               ditherStrength: look.ditherStrength,
               contrast: look.contrast,
               saturation: look.saturation,
               gamma: look.gamma,
             )),
-      });
+      }, await Dissolve.compute());
 
   final PixelArtTable scene;
   final Map<BodyLook, PixelArtTable> _bodies;
+  final Dissolve dissolve;
 
   PixelArtTable ofBody(BodyLook look) => _bodies[look] ?? scene;
 
   void dispose() {
     scene.dispose();
+    dissolve.dispose();
     for (final table in _bodies.values) {
       table.dispose();
     }

@@ -38,6 +38,8 @@ class PixelArtRenderer {
   PixelArtRenderer(this._shader, this._scale2x)
     : _uniforms = PixelArtUniforms(_shader);
 
+  static const _minPixelSize = 3.0;
+
   /// The art pixels around the screen that the sharpening reads.
   static const _border = 1;
 
@@ -65,9 +67,14 @@ class PixelArtRenderer {
     if (pixelArt.effects.contains(PixelArtEffect.stepping)) {
       frame = _steps.of(frame);
     }
+    // On a phone, the planets are small, so they need smaller pixels.
+    final wantedPixelSize = math.max(
+      math.min(pixelArt.pixelSize, _minPixelSize),
+      pixelArt.pixelSize * math.min(size.shortestSide / 720, 1),
+    );
     // Whole device pixels, or the art pixels differ in size.
     final basePixelSize =
-        (pixelArt.pixelSize * pixelRatio).round().clamp(1, 1000) / pixelRatio;
+        (wantedPixelSize * pixelRatio).round().clamp(1, 1000) / pixelRatio;
     final isEverywhere = pixelArt.place == PixelArtPlace.everywhere;
     // Where the scene would turn soft, the pixels grow.
     final enlargement = 1 / frame.softness.scale;
@@ -77,8 +84,12 @@ class PixelArtRenderer {
             0.0,
             1.0,
           );
+    // With larger ones, a dissolve is only noise.
+    final maxGrowth = pixelArt.effects.contains(PixelArtEffect.dissolve)
+        ? 2
+        : 4;
     final pixelSize = isEverywhere
-        ? basePixelSize * enlargement.round()
+        ? basePixelSize * math.min(enlargement.round(), maxGrowth)
         : math.max(
             math.min(2.0, basePixelSize),
             (basePixelSize * strength * pixelRatio).round() / pixelRatio,
@@ -86,7 +97,12 @@ class PixelArtRenderer {
     // With all colors, the table would only make them coarser.
     final applied = tables == null || pixelArt.colors is AllColors
         ? null
-        : (tables: tables, effects: pixelArt.effects, strength: strength);
+        : (
+            tables: tables,
+            effects: pixelArt.effects,
+            nebulaBrightness: pixelArt.nebulaBrightness,
+            strength: strength,
+          );
     if (pixelArt.method == PixelArtMethod.layers) {
       final isGliding =
           pixelArt.effects.contains(PixelArtEffect.gliding) &&

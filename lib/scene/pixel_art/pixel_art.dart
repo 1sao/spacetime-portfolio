@@ -29,6 +29,7 @@ class PixelArtNotifier extends Notifier<PixelArt?> {
       sharpness: number('sharpness'),
       contrast: number('contrast'),
       gamma: number('gamma'),
+      nebulaBrightness: number('nebula'),
       ditherStrength: number('ditherStrength'),
       dither: Dither.values.asNameMap()[query['dither']],
       upscaling: Upscaling.values.asNameMap()[query['upscaling']],
@@ -63,6 +64,7 @@ class PixelArt {
     this.framesPerSecond = 60,
     this.effects = const {},
     this.upscaling = Upscaling.nearest,
+    this.nebulaBrightness = 0.6,
   });
 
   /// The size of an art pixel, in logical pixels.
@@ -99,6 +101,10 @@ class PixelArt {
   final Set<PixelArtEffect> effects;
   final Upscaling upscaling;
 
+  /// Of the nebula under [PixelArtEffect.stars]. 1 is as bright as the site's
+  /// own sky.
+  final double nebulaBrightness;
+
   PixelArtLook get look => (
     hasOwnPalettes: effects.contains(PixelArtEffect.palettes),
     colors: colors,
@@ -121,6 +127,7 @@ class PixelArt {
     double? framesPerSecond,
     Set<PixelArtEffect>? effects,
     Upscaling? upscaling,
+    double? nebulaBrightness,
   }) => PixelArt(
     pixelSize: pixelSize ?? this.pixelSize,
     place: place ?? this.place,
@@ -136,6 +143,7 @@ class PixelArt {
     framesPerSecond: framesPerSecond ?? this.framesPerSecond,
     effects: effects ?? this.effects,
     upscaling: upscaling ?? this.upscaling,
+    nebulaBrightness: nebulaBrightness ?? this.nebulaBrightness,
   );
 }
 
@@ -165,8 +173,12 @@ enum PixelArtEffect {
   /// The planets and the disk have large plain shapes, without fine texture.
   shapes,
 
-  /// The stars are small drawn shapes over a smooth nebula.
+  /// The stars are small drawn shapes over a smooth nebula. Each keeps its
+  /// shape as it moves.
   stars,
+
+  /// With [stars], each star is brighter or dimmer for a moment at times.
+  twinkling,
 
   /// A planet's glow has a few steps.
   glow,
@@ -181,6 +193,15 @@ enum PixelArtEffect {
 
   /// The planets and the disk turn in steps, like a drawn animation.
   stepping,
+
+  /// In its section, a planet is nearer, so it has more art pixels.
+  closeUp,
+
+  /// In a crossfade, the old frame goes away pixel by pixel.
+  dissolve,
+
+  /// The planets' titles have letters and leaders of squares.
+  labels,
 }
 
 /// What turns a color into its art color.
@@ -372,9 +393,13 @@ class PaletteColors extends PixelArtColors {
 /// Each color goes to the ramp with the nearest hue, and there to the tone with
 /// the nearest lightness.
 class RampColors extends PixelArtColors {
-  const RampColors(this.ramps);
+  const RampColors(this.ramps, {this.firstRampError = 1});
 
   final List<Ramp> ramps;
+
+  /// How much an error counts in the first ramp. Below 1, colors without much
+  /// hue go there.
+  final double firstRampError;
 
   @override
   ArtColor Function(Rgb color) matcher(double ditherStrength) {
@@ -401,8 +426,7 @@ class RampColors extends PixelArtColors {
             darker.okLab.$2 + (lighter.okLab.$2 - darker.okLab.$2) * share;
         final blueYellow =
             darker.okLab.$3 + (lighter.okLab.$3 - darker.okLab.$3) * share;
-        // Without a preferred ramp, a gray area has pixels of every ramp.
-        final preference = rampIndex == 0 ? 0.35 : 1.0;
+        final preference = rampIndex == 0 ? firstRampError : 1.0;
         final error =
             preference *
             (math.pow(lab.$2 - greenRed, 2) + math.pow(lab.$3 - blueYellow, 2))
@@ -475,7 +499,7 @@ enum PixelArtStyle {
   sprite(
     PixelArt(
       pixelSize: 5,
-      colors: RampColors(sceneRamps),
+      colors: RampColors(sceneRamps, firstRampError: 0.35),
       dither: Dither.bayer2,
       ditherStrength: 0.4,
       contrast: 1.1,
@@ -484,10 +508,14 @@ enum PixelArtStyle {
         PixelArtEffect.palettes,
         PixelArtEffect.shapes,
         PixelArtEffect.stars,
+        PixelArtEffect.twinkling,
         PixelArtEffect.glow,
         PixelArtEffect.snapping,
         PixelArtEffect.gliding,
         PixelArtEffect.stepping,
+        PixelArtEffect.closeUp,
+        PixelArtEffect.dissolve,
+        PixelArtEffect.labels,
       },
     ),
   );
