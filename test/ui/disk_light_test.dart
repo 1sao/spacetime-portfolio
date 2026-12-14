@@ -13,8 +13,8 @@ import 'package:spacetime_portfolio/ui/disk_light.dart';
 import 'package:vector_math/vector_math_64.dart';
 
 void main() {
-  testWidgets('body text keeps a contrast above 10:1 where the light is '
-      'brightest', (tester) async {
+  testWidgets('where the light is brightest, body text keeps a contrast above '
+      '10:1, and the lowest text tone above 4.5:1', (tester) async {
     final pixels = await _paintLight(tester, _frameWithHoleAt(0.5));
 
     final brightest = [
@@ -24,6 +24,7 @@ void main() {
 
     expect(brightest, isNot(SiteColors.enamel));
     expect(SiteColors.readingCream.contrastWith(brightest), greaterThan(10));
+    expect(SiteColors.fadedPrint.contrastWith(brightest), greaterThan(4.5));
   });
 
   testWidgets('the light is brightest at the hole when its surface is away '
