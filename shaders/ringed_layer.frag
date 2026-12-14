@@ -35,9 +35,12 @@ vec4 shadeBody(vec2 pixel, vec3 origin, vec3 direction) {
 }
 
 #include "include/body_layer.glsl"
+#include "include/pixel_art.glsl"
 
 out vec4 fragColor;
 
 void main() {
-  fragColor = bodyLayerColor(pixelAt(FlutterFragCoord().xy));
+  vec2 fragCoord = FlutterFragCoord().xy;
+  fragColor =
+    pixelArtLayerColor(bodyLayerColor(pixelAt(fragCoord)), floor(fragCoord));
 }

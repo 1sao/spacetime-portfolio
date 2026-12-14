@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import '../../pixel_art/pixel_sky.dart';
 import '../shader/baked_image.dart';
 import '../shader/checked_uniforms.dart';
 
@@ -12,6 +13,7 @@ class SkyCache {
   SkyCache(this._program);
 
   final FragmentProgram _program;
+  late final pixelSky = PixelSky(this);
   double _cells = 0;
   Image? _image;
 
@@ -22,15 +24,19 @@ class SkyCache {
     if (image != null && cells == _cells) return image;
     // Frames already drawn keep their own reference to the old image.
     image?.dispose();
-    final shader = _program.fragmentShader();
-    shader.getSingleUniformFloat('uSkyCells').set(cells);
     _cells = cells;
-    // The faces are in 3 columns and 2 rows.
-    return _image = shader.bakeAndDispose(
-      (3 * cells).round(),
-      (2 * cells).round(),
-    );
+    return _image = bake(cells);
   }
 
-  void dispose() => _image?.dispose();
+  Image bake(double cells) {
+    final shader = _program.fragmentShader();
+    shader.getSingleUniformFloat('uSkyCells').set(cells);
+    // The faces are in 3 columns and 2 rows.
+    return shader.bakeAndDispose((3 * cells).round(), (2 * cells).round());
+  }
+
+  void dispose() {
+    _image?.dispose();
+    pixelSky.dispose();
+  }
 }

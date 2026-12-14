@@ -10,6 +10,7 @@
 #include "include/hole_light.glsl"
 #include "include/hole_pass.glsl"
 #include "include/cached_sky.glsl"
+#include "include/pixel_art.glsl"
 
 out vec4 fragColor;
 
@@ -62,5 +63,11 @@ void main() {
   vec3 caught = min(grade(light), 1.0);
   vec3 notCaught =
     min(grade(light + notCaughtLight) + cachedSky(direction), 1.0);
-  fragColor = vec4(mix(notCaught, caught, shadowCoverage), 1.0);
+  fragColor = vec4(
+    pixelArtColor(
+      mix(notCaught, caught, shadowCoverage),
+      floor(FlutterFragCoord().xy)
+    ),
+    1.0
+  );
 }

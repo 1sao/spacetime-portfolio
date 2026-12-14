@@ -5,7 +5,8 @@ import '../../space/scene_softness.dart';
 
 final sectionSoftnessProvider = Provider<ValueNotifier<SceneSoftness>>((ref) {
   final softness = ValueNotifier(
-    const bool.fromEnvironment('SOFT_SECTIONS')
+    const bool.fromEnvironment('SOFT_SECTIONS') ||
+            Uri.base.queryParameters['place'] == 'sections'
         ? SceneSoftness.soft
         : SceneSoftness.sharp,
   );

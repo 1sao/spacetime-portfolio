@@ -6,6 +6,9 @@ import '../../../space/camera/screen_extent.dart';
 import '../../../space/frame_snapshot.dart';
 import '../../../space/system/body.dart';
 import '../../../space/system/body_look.dart';
+import '../../pixel_art/pixel_art_uniforms.dart';
+import '../../pixel_art/pixel_grid.dart';
+import '../../pixel_art/plain_shapes.dart';
 import '../hole/hole_textures.dart';
 import '../hole/hole_uniforms.dart';
 import '../hole/lensing_radius.dart';
@@ -30,33 +33,43 @@ class BodyLayer {
     Looks looks, {
     required PlanetTextures? planetTextures,
     required HoleTextures holeTextures,
+    required bool hasPlainShapes,
   }) : this._(
          program.fragmentShader(),
          look,
          looks,
          planetTextures,
          holeTextures,
+         hasPlainShapes,
        );
 
   BodyLayer._(
     this.fragmentShader,
-    BodyLook look,
+    this._look,
     Looks looks,
     PlanetTextures? planetTextures,
     HoleTextures holeTextures,
+    bool hasPlainShapes,
   ) : _images = [...?planetTextures?.images, ...holeTextures.images],
       _camera = CameraUniforms(fragmentShader),
       _hole = HoleUniforms(fragmentShader, looks.hole),
-      _body = BodyUniforms(fragmentShader, look, looks.lighting),
+      _body = BodyUniforms(
+        fragmentShader,
+        hasPlainShapes ? _look.plain : _look,
+        looks.lighting,
+      ),
+      _pixelArt = PixelArtUniforms(fragmentShader),
       _samplers = Samplers(fragmentShader) {
     planetTextures?.setSizes(fragmentShader);
   }
 
   final FragmentShader fragmentShader;
+  final BodyLook _look;
   final List<Image> _images;
   final CameraUniforms _camera;
   final HoleUniforms _hole;
   final BodyUniforms _body;
+  final PixelArtUniforms _pixelArt;
   final Samplers _samplers;
 
   /// The boxes that the body in [pose] is drawn in, in the drawn scene's
@@ -85,10 +98,17 @@ class BodyLayer {
   }
 
   void set(BodyPose pose, FrameSnapshot frame, SceneResolution resolution) {
-    _camera.set(frame, resolution);
+    _camera.set(frame, resolution, center: pose.sphere.center);
     _hole.set(spinTime: frame.clocks.holeSpinTime);
     _body.set(pose, frame.camera);
-    _samplers.set(_images);
+    _samplers.set([
+      ..._images,
+      _pixelArt.set(
+        resolution.pixelArt,
+        place: resolution.placeOnGrid(frame, pose.sphere.center),
+        body: _look,
+      ),
+    ]);
   }
 
   void dispose() => fragmentShader.dispose();

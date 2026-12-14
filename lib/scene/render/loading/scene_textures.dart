@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../pixel_art/plain_shapes.dart';
 import '../bodies/gas_textures.dart';
 import '../bodies/kepler_textures.dart';
 import '../hole/hole_textures.dart';
@@ -12,6 +13,7 @@ import 'shader_precompiler.dart';
 
 final sceneTexturesProvider = FutureProvider<SceneTextures>((ref) async {
   final hole = ref.watch(looksProvider.select((looks) => looks.hole));
+  final hasPlainShapes = ref.watch(hasPlainShapesProvider);
   final (gasProgram, keplerProgram, holeProgram, skyProgram) = await (
     FragmentProgram.fromAsset(gasTexturesAsset),
     FragmentProgram.fromAsset(keplerTexturesAsset),
@@ -25,8 +27,8 @@ final sceneTexturesProvider = FutureProvider<SceneTextures>((ref) async {
   if (!ref.mounted) throw StateError('The scene was disposed while it loaded.');
   final textures = SceneTextures(
     gas: GasTextures.bake(gasProgram),
-    kepler: KeplerTextures.bake(keplerProgram),
-    hole: HoleTextures.bake(holeProgram, hole),
+    kepler: KeplerTextures.bake(keplerProgram, isPlain: hasPlainShapes),
+    hole: HoleTextures.bake(holeProgram, hole, isPlain: hasPlainShapes),
     sky: SkyCache(skyProgram),
   );
   ref.onDispose(textures.dispose);

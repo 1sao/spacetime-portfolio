@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fps_counter.dart';
+import 'pixel_art_controls.dart';
 import 'scene_detail_control.dart';
 import 'softness_controls.dart';
 
@@ -31,7 +32,12 @@ class DebugPanel extends StatelessWidget {
           child: const Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [FpsCounter(), SoftnessControls(), SceneDetailControl()],
+            children: [
+              FpsCounter(),
+              PixelArtControls(),
+              SoftnessControls(),
+              SceneDetailControl(),
+            ],
           ),
         ),
       ),

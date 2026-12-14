@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import '../../pixel_art/pixel_art.dart';
 import '../scene_resolution.dart';
 import '../shader/checked_uniforms.dart';
 import 'sky_cache.dart';
@@ -8,6 +9,10 @@ import 'sky_cache.dart';
 /// The uniform of `shaders/include/sky.glsl`, and the baked sky that it goes
 /// with.
 class SkyUniforms {
+  /// Drawn stars are one cell wide, so their cells are nearly as small as a
+  /// pixel. Larger ones make some stars twice as wide as others.
+  static const _starCellShare = 1.3;
+
   SkyUniforms(FragmentShader shader, this._cache)
     : _cells = shader.getSingleUniformFloat('uSkyCells');
 
@@ -21,8 +26,18 @@ class SkyUniforms {
   Image setAndBake(SceneResolution resolution) {
     final cells = _calculateSkyCells(
       resolution.skyFocalLength,
-      resolution.pixelRatio,
+      resolution.skyPixelRatio,
     );
+    if (resolution.hasEffect(PixelArtEffect.stars)) {
+      final starCells = _calculateSkyCells(
+        resolution.skyFocalLength,
+        resolution.skyPixelRatio * _starCellShare,
+      );
+      if (_cache.pixelSky.imageFor(starCells) case final image?) {
+        _cells.set(starCells);
+        return image;
+      }
+    }
     _cells.set(cells);
     return _cache.imageFor(cells);
   }

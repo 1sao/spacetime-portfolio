@@ -13,7 +13,9 @@ class KeplerTextures implements PlanetTextures {
   KeplerTextures._(this.surface, this.noise, this.detail);
 
   /// Draws the textures with [program], `shaders/kepler_textures.frag`.
-  factory KeplerTextures.bake(FragmentProgram program) {
+  ///
+  /// Plain ones have so few texels that only the largest shapes are left.
+  factory KeplerTextures.bake(FragmentProgram program, {bool isPlain = false}) {
     Image bake(int texels, int kind) {
       final size = texels + 2;
       final shader = program.fragmentShader();
@@ -24,7 +26,9 @@ class KeplerTextures implements PlanetTextures {
       return shader.bakeAndDispose(size, size);
     }
 
-    return KeplerTextures._(bake(1024, 0), bake(64, 1), bake(512, 2));
+    return isPlain
+        ? KeplerTextures._(bake(40, 0), bake(8, 1), bake(16, 2))
+        : KeplerTextures._(bake(1024, 0), bake(64, 1), bake(512, 2));
   }
 
   /// Textures of one black texel each, for a scene without Kepler planets.

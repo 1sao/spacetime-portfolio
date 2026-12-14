@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:spacetime_portfolio/scene/pixel_art/pixel_sky.dart';
 import 'package:spacetime_portfolio/scene/render/bodies/gas_textures.dart';
 import 'package:spacetime_portfolio/scene/render/bodies/kepler_textures.dart';
 import 'package:spacetime_portfolio/scene/render/hole/hole_textures.dart';
@@ -42,6 +43,12 @@ class OneColorSky implements SkyCache {
 
   @override
   Image imageFor(double cells) => _image;
+
+  @override
+  Image bake(double cells) => _image.clone();
+
+  @override
+  PixelSky get pixelSky => throw UnsupportedError('A test sky has no stars.');
 
   @override
   void dispose() => _image.dispose();

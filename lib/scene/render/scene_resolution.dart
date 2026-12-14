@@ -1,5 +1,9 @@
 import 'dart:ui';
 
+import '../pixel_art/pixel_art.dart';
+import '../pixel_art/pixel_art_uniforms.dart';
+import '../pixel_art/pixel_grid.dart';
+
 /// How finely the scene is drawn.
 class SceneResolution {
   const SceneResolution({
@@ -7,19 +11,39 @@ class SceneResolution {
     required this.skyFocalLength,
     required this.scale,
     required this.border,
-  });
+    double? skyPixelRatio,
+    this.pixelArt,
+    this.enlargement,
+  }) : skyPixelRatio = skyPixelRatio ?? pixelRatio;
 
   const SceneResolution.sharp({
     required this.pixelRatio,
     required this.skyFocalLength,
   }) : scale = 1,
-       border = 0;
+       border = 0,
+       pixelArt = null,
+       enlargement = null,
+       skyPixelRatio = pixelRatio;
 
   /// The screen's device pixels for each logical pixel.
   final double pixelRatio;
 
   /// The sky's lattice is made for it (see `FocalLengths.sky`).
   final double skyFocalLength;
+
+  /// The look that the scene's own shaders give it. Null for none.
+  final AppliedPixelArt? pixelArt;
+
+  /// How each layer grows to the screen on its own. Null if the scene is one
+  /// picture.
+  final LayerEnlargement? enlargement;
+
+  bool hasEffect(PixelArtEffect effect) =>
+      pixelArt?.effects.contains(effect) ?? false;
+
+  /// The [pixelRatio] that the sky's lattice is made for. Pixel art needs a
+  /// coarser lattice, so that each star fills at least one art pixel.
+  final double skyPixelRatio;
 
   /// How large the scene is drawn, compared with the screen, on each axis:
   /// 1 is full size, 0.5 is half the width and half the height.

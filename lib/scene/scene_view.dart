@@ -8,6 +8,9 @@ import '../space/scene_softness.dart';
 import '../viewport/lifecycle_resumed.dart';
 import 'frame_loop.dart';
 import 'framing/focal_lengths.dart';
+import 'pixel_art/pixel_art.dart';
+import 'pixel_art/pixel_art_renderer.dart';
+import 'pixel_art/pixel_art_table.dart';
 import 'remove_loading_notice.dart'
     if (dart.library.js_interop) 'remove_loading_notice_web.dart';
 import 'render/loading/scene_detail.dart';
@@ -44,6 +47,10 @@ class SceneView extends HookConsumerWidget {
     final skyFocalLength = ref.watch(
       focalLengthsProvider.select((focalLengths) => focalLengths.sky),
     );
+    final pixelArt = ref.watch(pixelArtProvider);
+    final pixelArtRenderer = pixelArt == null
+        ? null
+        : ref.watch(pixelArtRendererProvider).value;
     return switch (ref.watch(sceneRendererProvider)) {
       AsyncData(value: final renderer) => RepaintBoundary(
         child: CustomPaint(
@@ -56,6 +63,9 @@ class SceneView extends HookConsumerWidget {
             // The page can move over a still scene with no new frame.
             isResumed ? opaqueSurfaces : null,
             context,
+            pixelArt,
+            ref.watch(pixelArtTablesProvider),
+            pixelArtRenderer,
           ),
         ),
       ),
@@ -76,6 +86,9 @@ class _ScenePainter extends CustomPainter {
     this.skyFocalLength,
     this.opaqueSurfaces,
     this.sceneContext,
+    this.pixelArt,
+    this.pixelArtTables,
+    this.pixelArtRenderer,
   ) : super(repaint: currentFrame);
 
   final SceneRenderer renderer;
@@ -84,6 +97,9 @@ class _ScenePainter extends CustomPainter {
   final double skyFocalLength;
   final OpaqueSurfaceRegistry? opaqueSurfaces;
   final BuildContext sceneContext;
+  final PixelArt? pixelArt;
+  final PixelArtTables? pixelArtTables;
+  final PixelArtRenderer? pixelArtRenderer;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -95,6 +111,26 @@ class _ScenePainter extends CustomPainter {
       'The scene is $size, its frame '
       '${frame.screen.width}x${frame.screen.height}.',
     );
+    if ((pixelArt, pixelArtRenderer)
+        case (final pixelArt?, final pixelArtRenderer?)
+        when pixelArt.place == PixelArtPlace.everywhere || !softness.isSharp) {
+      pixelArtRenderer.paint(
+        canvas,
+        size,
+        frame,
+        pixelArt,
+        pixelArtTables,
+        renderer,
+        pixelRatio: pixelRatio,
+        skyFocalLength: skyFocalLength,
+        hiddenRects:
+            opaqueSurfaces
+                ?.rectsIn(sceneContext.findRenderObject()!)
+                .toList() ??
+            [],
+      );
+      return;
+    }
     final resolution = SceneResolution(
       skyFocalLength: skyFocalLength,
       pixelRatio: pixelRatio,
@@ -127,5 +163,8 @@ class _ScenePainter extends CustomPainter {
       oldDelegate.currentFrame != currentFrame ||
       oldDelegate.pixelRatio != pixelRatio ||
       oldDelegate.skyFocalLength != skyFocalLength ||
-      oldDelegate.opaqueSurfaces != opaqueSurfaces;
+      oldDelegate.opaqueSurfaces != opaqueSurfaces ||
+      oldDelegate.pixelArt != pixelArt ||
+      oldDelegate.pixelArtTables != pixelArtTables ||
+      oldDelegate.pixelArtRenderer != pixelArtRenderer;
 }

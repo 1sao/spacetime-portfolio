@@ -1,6 +1,9 @@
 import 'dart:ui';
 
+import 'package:vector_math/vector_math_64.dart';
+
 import '../../../space/frame_snapshot.dart';
+import '../../pixel_art/pixel_grid.dart';
 import '../scene_resolution.dart';
 import 'checked_uniforms.dart';
 import 'uniform_values.dart';
@@ -28,7 +31,12 @@ class CameraUniforms {
   final UniformVec3Slot _right;
   final UniformVec3Slot _up;
 
-  void set(FrameSnapshot frame, SceneResolution resolution) {
+  /// [center] is the point that the layer is drawn around.
+  void set(
+    FrameSnapshot frame,
+    SceneResolution resolution, {
+    required Vector3 center,
+  }) {
     final FrameSnapshot(:camera, :screen) = frame;
     final SceneResolution(:pixelRatio, :scale, :border) = resolution;
     _pixelRatio.set(pixelRatio * scale);
@@ -36,7 +44,8 @@ class CameraUniforms {
     _border.set(border);
     _focalLength.set(camera.focalLength);
     final targetPixel = camera.targetPixel(screen);
-    _targetPixel.set(targetPixel.x, targetPixel.y);
+    final shift = resolution.placeOnGrid(frame, center)?.shift ?? Offset.zero;
+    _targetPixel.set(targetPixel.x + shift.dx, targetPixel.y + shift.dy);
     _position.setVector(camera.position);
     _forward.setVector(camera.forward);
     _right.setVector(camera.right);
