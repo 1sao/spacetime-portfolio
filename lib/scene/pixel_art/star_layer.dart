@@ -2,14 +2,18 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
+import 'package:vector_math/vector_math_64.dart' show Vector2, Vector3;
+
+import '../../space/camera/camera.dart';
 import '../../space/frame_snapshot.dart';
 import '../render/scene_resolution.dart';
 import '../render/sky/sky_cache.dart';
 import 'pixel_art.dart';
-import 'pixel_sky.dart';
+import 'star_catalog.dart';
 import 'star_lensing.dart';
 
-/// Draws each star of a [PixelSky] as a few squares, behind the hole.
+/// Draws each star of a [StarCatalog] as a few squares, behind the hole.
 ///
 /// A star that the sky's shader draws is one or two art pixels wide, by where
 /// it lies on the grid, and jumps from pixel to pixel as the camera turns. Here
@@ -19,132 +23,443 @@ class StarLayer {
 
   static const _twinklesPerSecond = 6;
 
-  /// How many stars of each size the whole sky has, at a focal length of 1000.
-  /// A shorter one shows more of the sky, so it gets fewer, and the screen has
-  /// as many as before.
-  static const _starCounts = {
-    _StarSize.large: 48,
-    _StarSize.medium: 210,
-    _StarSize.small: 1100,
-  };
-
-  /// From dim to bright.
-  static const _warm = [0xFF6E1F2B, 0xFFC4472B, 0xFFF2913D, 0xFFFFF6DC];
-  static const _cool = [0xFF2F3372, 0xFF44509B, 0xFF7D9BE0, 0xFFE4F0FF];
-
   final SkyCache _cache;
   final StarLensing _lensing;
   final _squares = _Squares();
+  _View? _lastView;
 
   bool areShownAt(SceneResolution resolution) =>
       resolution.hasEffect(PixelArtEffect.stars) &&
-      _cache.pixelSky.stars.isNotEmpty;
+      _cache.pixelSky.catalog.stars.isNotEmpty;
 
   void paint(Canvas canvas, FrameSnapshot frame, SceneResolution resolution) {
     // The hole's layer is see-through for the stars.
     canvas.drawColor(const Color(0xFF000000), BlendMode.src);
-    final FrameSnapshot(:camera, :screen) = frame;
-    final enlargement = resolution.enlargement;
-    // The canvas is in logical pixels if each layer grows on its own, and else
-    // in art pixels.
-    final artPixel = enlargement == null ? 1.0 : 1 / resolution.scale;
-    final toCanvas = enlargement == null ? resolution.scale : 1.0;
-    final smallestMove = enlargement == null ? 1.0 : 1 / enlargement.pixelRatio;
-    double round(double value) =>
-        (value / smallestMove).floorToDouble() * smallestMove;
-
-    final target = camera.targetPixel(screen);
-    final isTwinkling = resolution.hasEffect(PixelArtEffect.twinkling);
-    final step = (frame.elapsedSeconds * _twinklesPerSecond).floor();
-    final share = math.pow(resolution.skyFocalLength / 1000, 2);
-    var lastIndex = 0;
-    final lastIndices = {
-      for (final MapEntry(key: size, value: count) in _starCounts.entries)
-        size: lastIndex += (count * share).round(),
-    };
-    _squares.clear();
-    for (final (index, star) in _cache.pixelSky.stars.take(lastIndex).indexed) {
-      // Nothing more than 60° off the camera's axis shows.
-      if (star.direction.dot(camera.forward) < 0.5) continue;
-      final direction = _lensing.imageOf(
-        star.direction,
-        camera: camera.position,
-      );
-      if (direction == null) continue;
-      final depth = direction.dot(camera.forward);
-      if (depth < 0.1) continue;
-      final zoom = camera.focalLength / depth;
-      final x = target.x + direction.dot(camera.right) * zoom;
-      final y = target.y - direction.dot(camera.up) * zoom;
-      final reach = 3 / resolution.scale;
-      if (x < -reach ||
-          y < -reach ||
-          x > screen.width + reach ||
-          y > screen.height + reach) {
-        continue;
-      }
-      final size = index < lastIndices[_StarSize.large]!
-          ? _StarSize.large
-          : index < lastIndices[_StarSize.medium]!
-          ? _StarSize.medium
-          : _StarSize.small;
-      _addStar(
-        star,
-        size,
-        left: round(x * toCanvas - artPixel / 2),
-        top: round(y * toCanvas - artPixel / 2),
-        artPixel: artPixel,
-        twinkle: isTwinkling ? _twinkleOf(star, size, step) : 0,
-      );
+    final view = _View.of(
+      frame,
+      resolution,
+      catalog: _cache.pixelSky.catalog,
+      twinkleStep: resolution.hasEffect(PixelArtEffect.twinkling)
+          ? (frame.elapsedSeconds * _twinklesPerSecond).floor()
+          : null,
+    );
+    if (view != _lastView) {
+      _lastView = view;
+      _squares.clear();
+      _StarPainter(view, _lensing.seenFrom(view.position), _squares).paint();
     }
     _squares.draw(canvas);
   }
 
-  /// 1 for a moment when the star is larger, -1 when it is smaller, and 0 for
-  /// most of the time.
-  static int _twinkleOf(DrawnStar star, _StarSize size, int step) =>
-      switch ((step + star.phase) % (size == .small ? 40 : 23)) {
-        0 || 2 => 1,
-        1 => size == .small ? 1 : 2,
-        9 || 10 => -1,
-        _ => 0,
-      };
+  void dispose() => _squares.dispose();
+}
 
-  void _addStar(
-    DrawnStar star,
-    _StarSize size, {
-    required double left,
-    required double top,
-    required double artPixel,
-    required int twinkle,
+/// All that the stars' squares depend on.
+@immutable
+class _View {
+  const _View._({
+    required this.catalog,
+    required this.twinkleStep,
+    required this.position,
+    required this.forward,
+    required this.right,
+    required this.up,
+    required this.focalLength,
+    required this.target,
+    required this.width,
+    required this.height,
+    required this.countScale,
+    required this.artPixel,
+    required this.canvasScale,
+    required this.smallestMove,
+  });
+
+  factory _View.of(
+    FrameSnapshot frame,
+    SceneResolution resolution, {
+    required StarCatalog catalog,
+    required int? twinkleStep,
   }) {
-    final colors = star.isWarm ? _warm : _cool;
+    final FrameSnapshot(:Camera camera, :screen) = frame;
+    final enlargement = resolution.enlargement;
+    return _View._(
+      catalog: catalog,
+      twinkleStep: twinkleStep,
+      position: camera.position,
+      forward: camera.forward,
+      right: camera.right,
+      up: camera.up,
+      focalLength: camera.focalLength,
+      target: camera.targetPixel(screen),
+      width: screen.width,
+      height: screen.height,
+      countScale: math.pow(resolution.skyFocalLength / 1000, 2).toDouble(),
+      artPixel: 1 / resolution.scale,
+      // The canvas is in logical pixels if each layer grows on its own, and
+      // else in art pixels.
+      canvasScale: enlargement == null ? resolution.scale : 1,
+      smallestMove: enlargement == null
+          ? 1 / resolution.scale
+          : 1 / enlargement.pixelRatio,
+    );
+  }
+
+  final StarCatalog catalog;
+
+  /// Null if the stars do not twinkle.
+  final int? twinkleStep;
+
+  final Vector3 position;
+  final Vector3 forward;
+  final Vector3 right;
+  final Vector3 up;
+  final double focalLength;
+  final Vector2 target;
+  final double width;
+  final double height;
+
+  /// A shorter focal length shows more of the sky, so the sky gets fewer stars,
+  /// and the screen has as many as before.
+  final double countScale;
+
+  /// In logical pixels.
+  final double artPixel;
+
+  final double canvasScale;
+
+  /// The steps in which a star moves, in logical pixels.
+  final double smallestMove;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _View &&
+      identical(other.catalog, catalog) &&
+      other.twinkleStep == twinkleStep &&
+      other.position == position &&
+      other.forward == forward &&
+      other.right == right &&
+      other.up == up &&
+      other.focalLength == focalLength &&
+      other.target == target &&
+      other.width == width &&
+      other.height == height &&
+      other.countScale == countScale &&
+      other.artPixel == artPixel &&
+      other.canvasScale == canvasScale &&
+      other.smallestMove == smallestMove;
+
+  @override
+  int get hashCode => Object.hash(twinkleStep, forward, target, artPixel);
+}
+
+enum _StarSize { large, medium, small }
+
+/// Adds the squares of one view's stars.
+class _StarPainter {
+  _StarPainter(this._view, this._lens, this._squares);
+
+  /// How many stars of each size the whole sky has, at a focal length of 1000.
+  static const _starCounts = {
+    _StarSize.large: 45,
+    _StarSize.medium: 240,
+    _StarSize.small: 3600,
+  };
+
+  /// From dim to bright. The clouds add their violet to them.
+  static const _colors = {
+    StarColor.red: [0xFF4A1412, 0xFF97261A, 0xFFE2501C, 0xFFFFD9A0],
+    StarColor.orange: [0xFF4A2408, 0xFFA84E10, 0xFFEA9A20, 0xFFFFF1BF],
+    StarColor.white: [0xFF2E2E34, 0xFF6C6C70, 0xFFC4C2B8, 0xFFFFFFFF],
+    StarColor.blue: [0xFF16285A, 0xFF2F55A0, 0xFF6FA4E4, 0xFFE4F4FF],
+  };
+
+  final _View _view;
+  final Lens? _lens;
+  final _Squares _squares;
+
+  void paint() {
+    final _View(:catalog, :forward, :right, :up, :countScale) = _view;
+    final stars = catalog.stars;
+    var count = 0;
+    final [largeEnd, mediumEnd, smallEnd] = [
+      for (final size in _StarSize.values)
+        count += (_starCounts[size]! * countScale).round(),
+    ];
+
+    final (middle, reach) = _screenCone;
+    final lens = _lens;
+    final isLensOnScreen =
+        lens != null &&
+        math.acos(lens.toHole.dot(middle).clamp(-1.0, 1.0)) <
+            lens.reach + reach;
+    for (final group in catalog.groups) {
+      final isOnScreen =
+          math.acos(group.direction.dot(middle).clamp(-1.0, 1.0)) <
+          reach + group.reach;
+      final isNearHole =
+          isLensOnScreen &&
+          math.acos(group.direction.dot(lens.toHole).clamp(-1.0, 1.0)) <
+              lens.trueReach + group.reach;
+      if (!isOnScreen && !isNearHole) continue;
+      for (final index in group.indices) {
+        if (index >= smallEnd) break;
+        final star = stars[index];
+        final size = index < largeEnd
+            ? _StarSize.large
+            : index < mediumEnd
+            ? _StarSize.medium
+            : _StarSize.small;
+        // A third of the small stars are brighter than the others.
+        final isDim = index > mediumEnd + (smallEnd - mediumEnd) ~/ 3;
+        final direction = star.direction;
+        if (isNearHole) {
+          final angle = math.acos(direction.dot(lens.toHole).clamp(-1.0, 1.0));
+          if (angle < lens.trueReach) {
+            _addImages(star, size, lens, angle, isDim: isDim);
+            continue;
+          }
+        }
+        final depth = direction.dot(forward);
+        if (depth < 0.1) continue;
+        _addStar(
+          star,
+          size,
+          direction.dot(right) / depth,
+          direction.dot(up) / depth,
+          isDim: isDim,
+        );
+      }
+    }
+  }
+
+  /// The direction through the middle of the screen, and the angle from it to
+  /// the farthest corner.
+  (Vector3 middle, double reach) get _screenCone {
+    final _View(:forward, :right, :up, :target, :width, :height) = _view;
+    Vector3 through(double x, double y) =>
+        (forward * _view.focalLength +
+              right * (x - target.x) +
+              up * (target.y - y))
+          ..normalize();
+    final middle = through(width / 2, height / 2);
+    var reach = 0.0;
+    for (final (x, y) in [
+      (0.0, 0.0),
+      (width, 0.0),
+      (0.0, height),
+      (width, height),
+    ]) {
+      reach = math.max(
+        reach,
+        math.acos(middle.dot(through(x, y)).clamp(-1, 1)),
+      );
+    }
+    return (middle, reach);
+  }
+
+  void _addImages(
+    CatalogStar star,
+    _StarSize size,
+    Lens lens,
+    double angle, {
+    required bool isDim,
+  }) {
+    final toHole = lens.toHole;
+    final sine = math.max(math.sin(angle), 1e-6);
+    final across = (star.direction - toHole * math.cos(angle)) / sine;
+    final around = toHole.cross(across);
+    for (final side in const [1, -1]) {
+      final image = lens.imageAt(side * angle);
+      if (image == null) continue;
+      final (cos, sin) = (math.cos(image.angle), math.sin(image.angle));
+      final stretch = sin / sine;
+      // The lens makes this image smaller than the star, so it is too dim.
+      if (stretch * image.stretch < 0.2) continue;
+      _addArc(
+        star,
+        size,
+        stretch: stretch,
+        isDim: isDim || stretch * image.stretch < 0.6,
+        directionAt: (turn) {
+          final (c, s) = (math.cos(turn) * side * sin, math.sin(turn) * sin);
+          return Vector3(
+            toHole.x * cos + across.x * c + around.x * s,
+            toHole.y * cos + across.y * c + around.y * s,
+            toHole.z * cos + across.z * c + around.z * s,
+          );
+        },
+        radius: sin,
+      );
+    }
+  }
+
+  /// A star that the lens stretches around the hole to [stretch] times its
+  /// size. [directionAt] gives the direction at an angle around the hole from
+  /// the star's middle, and [radius] is the sine of its angle from the hole.
+  void _addArc(
+    CatalogStar star,
+    _StarSize size, {
+    required double stretch,
+    required bool isDim,
+    required Vector3 Function(double turn) directionAt,
+    required double radius,
+  }) {
+    final _View(:forward, :right, :up, :focalLength, :artPixel) = _view;
+    final middle = directionAt(0);
+    final middleDepth = middle.dot(forward);
+    if (middleDepth < 0.1) return;
+    final x = middle.dot(right) / middleDepth;
+    final y = middle.dot(up) / middleDepth;
+    final length =
+        stretch *
+        switch (size) {
+          .small => 1.2,
+          .medium => 6,
+          .large => 9,
+        };
+    if (length < 2) return _addStar(star, size, x, y, isDim: isDim);
+
+    final (left, top) = _placeOf(x, y);
+    final colors = _colors[star.color]!;
+    final brightest = switch (size) {
+      .small => isDim ? 1 : 2,
+      _ => 3,
+    };
+    final halfTurn = math.min(
+      0.5 * length * artPixel / (focalLength * radius),
+      math.pi,
+    );
+    final steps = math.max(
+      2,
+      (2 * halfTurn * focalLength * radius / artPixel).ceil(),
+    );
+    var last = (column: 1 << 20, row: 0);
+    for (var step = 0; step <= steps; step++) {
+      final share = 2 * step / steps - 1;
+      final direction = directionAt(share * halfTurn);
+      final depth = direction.dot(forward);
+      if (depth < 0.1) continue;
+      final cell = (
+        column: ((direction.dot(right) / depth - x) * focalLength / artPixel)
+            .round(),
+        row: ((y - direction.dot(up) / depth) * focalLength / artPixel).round(),
+      );
+      if (cell == last) continue;
+      last = cell;
+      final fade = share.abs() < 0.2
+          ? 0
+          : share.abs() < 0.55
+          ? 1
+          : 2;
+      _addSquares(
+        left + cell.column * artPixel,
+        top + cell.row * artPixel,
+        1,
+        1,
+        colors[math.max(0, brightest - fade)],
+      );
+    }
+  }
+
+  /// Where the middle square of a star starts, in logical pixels.
+  (double left, double top) _placeOf(double x, double y) {
+    final _View(:target, :focalLength, :artPixel, :smallestMove) = _view;
+    double round(double value) =>
+        (value / smallestMove).floorToDouble() * smallestMove;
+    return (
+      round(target.x + x * focalLength - artPixel / 2),
+      round(target.y - y * focalLength - artPixel / 2),
+    );
+  }
+
+  /// [x] and [y] are to the right and up, for each unit ahead.
+  void _addStar(
+    CatalogStar star,
+    _StarSize size,
+    double x,
+    double y, {
+    required bool isDim,
+  }) {
+    final (left, top) = _placeOf(x, y);
+    final artPixel = _view.artPixel;
+    final reach = 4 * artPixel;
+    if (left < -reach ||
+        top < -reach ||
+        left > _view.width + reach ||
+        top > _view.height + reach) {
+      return;
+    }
+    final colors = _colors[star.color]!;
+    final twinkle = _twinkleOf(star, size);
+
     void cross(int arm, int color) {
-      final length = (2 * arm + 1) * artPixel;
-      final start = arm * artPixel;
-      _squares
-        ..add(left - start, top, length, artPixel, color)
-        ..add(left, top - start, artPixel, length, color);
+      final length = 2 * arm + 1;
+      _addSquares(left - arm * artPixel, top, length, 1, color);
+      _addSquares(left, top - arm * artPixel, 1, length, color);
     }
 
-    void dot(int color) => _squares.add(left, top, artPixel, artPixel, color);
+    void dot(int color) => _addSquares(left, top, 1, 1, color);
+
+    // Rows of squares that make a disk.
+    void disk(List<int> halfWidths, int color) {
+      for (var row = 0; row < halfWidths.length; row++) {
+        for (final side in row == 0 ? const [1] : const [1, -1]) {
+          _addSquares(
+            left - halfWidths[row] * artPixel,
+            top + side * row * artPixel,
+            2 * halfWidths[row] + 1,
+            1,
+            color,
+          );
+        }
+      }
+    }
 
     switch (size) {
       case .small:
-        dot(colors[(1 + star.phase % 2 + twinkle).clamp(0, 3)]);
+        dot(colors[((isDim ? 0 : 1) + star.phase % 2 + twinkle).clamp(0, 3)]);
       case .medium:
         if (twinkle >= 2) cross(2, colors[0]);
         if (twinkle >= 0) cross(1, colors[twinkle >= 1 ? 2 : 1]);
         dot(colors[twinkle < 0 ? 2 : 3]);
+      case .large when star.isWide:
+        disk(const [3, 3, 2, 1], colors[0]);
+        disk(twinkle > 0 ? const [2, 2, 1] : const [2, 1, 0], colors[1]);
+        cross(1, colors[2]);
+        dot(colors[3]);
       case .large:
         if (twinkle >= 0) cross(2 + twinkle, colors[0]);
         cross(twinkle < 0 ? 1 : 1 + twinkle ~/ 2, colors[2]);
         dot(colors[3]);
     }
   }
-}
 
-enum _StarSize { large, medium, small }
+  /// 1 or 2 for a moment when the star is larger, -1 when it is smaller, and 0
+  /// for most of the time.
+  int _twinkleOf(CatalogStar star, _StarSize size) {
+    final step = _view.twinkleStep;
+    if (step == null) return 0;
+    return switch ((step + star.phase) % (size == .small ? 40 : 23)) {
+      0 || 2 => 1,
+      1 => size == .small ? 1 : 2,
+      9 || 10 => -1,
+      _ => 0,
+    };
+  }
+
+  /// [left] and [top] are in logical pixels, [columns] and [rows] in art
+  /// pixels.
+  void _addSquares(double left, double top, int columns, int rows, int color) {
+    final _View(:artPixel, :canvasScale) = _view;
+    _squares.add(
+      left * canvasScale,
+      top * canvasScale,
+      columns * artPixel * canvasScale,
+      rows * artPixel * canvasScale,
+      color,
+    );
+  }
+}
 
 /// Rectangles of one color each, drawn with one call.
 class _Squares {
@@ -152,16 +467,23 @@ class _Squares {
   var _colors = Int32List(4 * 256);
   var _indices = _indicesFor(256);
   var _count = 0;
+  Vertices? _vertices;
 
   static Uint16List _indicesFor(int capacity) => Uint16List.fromList([
     for (var i = 0; i < capacity; i++)
       for (final corner in const [0, 1, 2, 0, 2, 3]) i * 4 + corner,
   ]);
 
-  void clear() => _count = 0;
+  void clear() {
+    _count = 0;
+    _vertices?.dispose();
+    _vertices = null;
+  }
 
   void add(double left, double top, double width, double height, int color) {
     if (_count * 8 == _positions.length) {
+      // 16 bits hold the corners of no more.
+      if (_count == 1 << 14) return;
       final capacity = _count * 2;
       _positions = Float32List(capacity * 8)..setAll(0, _positions);
       _colors = Int32List(capacity * 4)..setAll(0, _colors);
@@ -179,13 +501,14 @@ class _Squares {
 
   void draw(Canvas canvas) {
     if (_count == 0) return;
-    final vertices = Vertices.raw(
+    final vertices = _vertices ??= Vertices.raw(
       VertexMode.triangles,
       Float32List.sublistView(_positions, 0, _count * 8),
       colors: Int32List.sublistView(_colors, 0, _count * 4),
       indices: Uint16List.sublistView(_indices, 0, _count * 6),
     );
     canvas.drawVertices(vertices, BlendMode.dst, Paint()..isAntiAlias = false);
-    vertices.dispose();
   }
+
+  void dispose() => clear();
 }

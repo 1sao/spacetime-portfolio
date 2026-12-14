@@ -1,12 +1,13 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:vector_math/vector_math_64.dart';
 
 import '../../space/system/system.dart';
 import '../render/hole/lensing_radius.dart';
 
-/// Where the hole makes a star show: the shader bends the sky, and the stars
-/// are drawn without a shader.
+/// Bends the sky for the stars, which are drawn without a shader, as the hole's
+/// shader does for the clouds.
 class StarLensing {
   StarLensing(this._pull);
 
@@ -58,38 +59,76 @@ class StarLensing {
     return turn;
   }
 
-  /// The direction from [camera] in which a star in [direction] shows. Null if
-  /// it is behind the hole or its bright ring.
-  Vector3? imageOf(Vector3 direction, {required Vector3 camera}) {
+  /// The lens as [camera] sees it. Null from inside the lensing sphere, where
+  /// the shader bends nothing.
+  Lens? seenFrom(Vector3 camera) {
     final distance = camera.length;
-    if (distance <= lensingRadius) return direction;
-    final toHole = -camera / distance;
-    final cosine = direction.dot(toHole);
-    final angle = math.acos(cosine.clamp(-1.0, 1.0));
-    if (angle >= math.asin(lensingRadius / distance)) return direction;
-    final imageAngle = _angleFrom(angle, distance);
-    if (imageAngle == null) return null;
-    final across = (direction - toHole * cosine).normalized();
-    return toHole * math.cos(imageAngle) + across * math.sin(imageAngle);
+    if (distance <= lensingRadius) return null;
+    final imageAngles = Float64List(_samples);
+    final trueAngles = Float64List(_samples);
+    for (var i = 0; i < _samples; i++) {
+      imageAngles[i] = math.asin(_distanceOf(i.toDouble()) / distance);
+      trueAngles[i] = imageAngles[i] - _turns[i];
+    }
+    return Lens._(
+      toHole: -camera / distance,
+      reach: math.asin(lensingRadius / distance),
+      imageAngles: imageAngles,
+      trueAngles: trueAngles,
+    );
   }
+}
 
-  /// The angle from the hole at which a ray leaves the camera, so that after
-  /// its turn it goes at [angle] from the hole. Null if it passes too near.
-  double? _angleFrom(double angle, double cameraDistance) {
-    double start(double sample) =>
-        math.asin(_distanceOf(sample) / cameraDistance);
-    double end(int sample) => start(sample.toDouble()) - _turns[sample];
-    var (low, high) = (0, _samples - 1);
-    if (angle <= end(low)) return null;
+/// How the hole changes the sky for one place of the camera.
+///
+/// Each star near the hole has two images: one on its own side of the hole, and
+/// a smaller one on the other side.
+class Lens {
+  Lens._({
+    required this.toHole,
+    required this.reach,
+    required this._imageAngles,
+    required this._trueAngles,
+  });
+
+  /// From the camera, of length 1.
+  final Vector3 toHole;
+
+  /// The angle from the hole, in rad, past which the sky is not bent.
+  final double reach;
+
+  final Float64List _imageAngles;
+
+  /// Where a ray at each of [_imageAngles] goes after its turn. Below 0 is on
+  /// the other side of the hole.
+  final Float64List _trueAngles;
+
+  /// The farthest from the hole, in rad, that a star with an image in the lens
+  /// can be.
+  late final double trueReach = math.max(reach, -_trueAngles.first);
+
+  /// The angle from the hole at which a star shows that is at [trueAngle] from
+  /// it, and how much the lens stretches the star away from the hole. Null if
+  /// the image is behind the hole's bright ring.
+  ({double angle, double stretch})? imageAt(double trueAngle) {
+    if (trueAngle >= reach) return (angle: trueAngle, stretch: 1);
+    var (low, high) = (0, _trueAngles.length - 1);
+    if (trueAngle <= _trueAngles[low]) return null;
+    if (trueAngle >= _trueAngles[high]) return (angle: trueAngle, stretch: 1);
     while (high - low > 1) {
       final middle = (low + high) ~/ 2;
-      if (end(middle) <= angle) {
+      if (_trueAngles[middle] <= trueAngle) {
         low = middle;
       } else {
         high = middle;
       }
     }
-    final share = (angle - end(low)) / (end(high) - end(low));
-    return start(low + share);
+    final stretch =
+        (_imageAngles[high] - _imageAngles[low]) /
+        (_trueAngles[high] - _trueAngles[low]);
+    return (
+      angle: _imageAngles[low] + (trueAngle - _trueAngles[low]) * stretch,
+      stretch: stretch,
+    );
   }
 }

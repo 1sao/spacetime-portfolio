@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import '../../pixel_art/pixel_art.dart';
-import '../../pixel_art/pixel_sky.dart';
 import '../scene_resolution.dart';
 import '../shader/checked_uniforms.dart';
 import 'sky_cache.dart';
@@ -23,10 +22,13 @@ class SkyUniforms {
   Image setAndBake(SceneResolution resolution) {
     if (resolution.pixelArt case final pixelArt?
         when resolution.hasEffect(PixelArtEffect.stars)) {
-      final nebula = _cache.pixelSky.nebulaAt(pixelArt.nebulaBrightness);
+      final nebula = _cache.pixelSky.nebulaFor(
+        pixelArt.nebulaBrightness,
+        pixelArt.tables.look,
+      );
       if (nebula != null) {
-        _cells.set(PixelSky.nebulaCells.toDouble());
-        return nebula;
+        _cells.set(nebula.cells.toDouble());
+        return nebula.image;
       }
     }
     final cells = _calculateSkyCells(

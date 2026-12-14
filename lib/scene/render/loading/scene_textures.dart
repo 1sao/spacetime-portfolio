@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../pixel_art/pixel_sky.dart';
 import '../../pixel_art/plain_shapes.dart';
 import '../bodies/gas_textures.dart';
 import '../bodies/kepler_textures.dart';
@@ -20,6 +21,9 @@ final sceneTexturesProvider = FutureProvider<SceneTextures>((ref) async {
     FragmentProgram.fromAsset(holeTexturesAsset),
     FragmentProgram.fromAsset(skyCacheAsset),
   ).wait;
+  final sky = SkyCache(skyProgram);
+  ref.onDispose(sky.dispose);
+  if (ref.read(hasDrawnSkyProvider)) sky.pixelSky.start();
   // A texture bakes when a shader first reads it, and the hole's layer reads
   // only the hole's textures. So the hole's step compiles the bakes it needs.
   await ref.read(shaderPrecompilerProvider).whenCompiled(SceneDetail.hole);
@@ -29,7 +33,7 @@ final sceneTexturesProvider = FutureProvider<SceneTextures>((ref) async {
     gas: GasTextures.bake(gasProgram, isPlain: hasPlainShapes),
     kepler: KeplerTextures.bake(keplerProgram, isPlain: hasPlainShapes),
     hole: HoleTextures.bake(holeProgram, hole, isPlain: hasPlainShapes),
-    sky: SkyCache(skyProgram),
+    sky: sky,
   );
   ref.onDispose(textures.dispose);
   return textures;
@@ -49,10 +53,10 @@ class SceneTextures {
   final HoleTextures hole;
   final SkyCache sky;
 
+  /// Not of the sky.
   void dispose() {
     gas.dispose();
     kepler.dispose();
     hole.dispose();
-    sky.dispose();
   }
 }

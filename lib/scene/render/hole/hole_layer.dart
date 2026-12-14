@@ -69,5 +69,8 @@ class HoleLayer {
     if (_stars.areShownAt(resolution)) _stars.paint(canvas, frame, resolution);
   }
 
-  void dispose() => fragmentShader.dispose();
+  void dispose() {
+    _stars.dispose();
+    fragmentShader.dispose();
+  }
 }

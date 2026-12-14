@@ -61,10 +61,10 @@ extension on PixelArtLook {
 }
 
 class PixelArtTables {
-  const PixelArtTables._(this.scene, this._bodies, this.dissolve);
+  const PixelArtTables._(this.look, this.scene, this._bodies, this.dissolve);
 
   static Future<PixelArtTables> compute(PixelArtLook look) async =>
-      PixelArtTables._(await PixelArtTable.compute(look.forScene), {
+      PixelArtTables._(look, await PixelArtTable.compute(look.forScene), {
         if (look.hasOwnPalettes)
           for (final MapEntry(key: body, value: drawn) in drawnBodies.entries)
             body: await PixelArtTable.compute((
@@ -78,6 +78,7 @@ class PixelArtTables {
             )),
       }, await Dissolve.compute());
 
+  final PixelArtLook look;
   final PixelArtTable scene;
   final Map<BodyLook, PixelArtTable> _bodies;
   final Dissolve dissolve;

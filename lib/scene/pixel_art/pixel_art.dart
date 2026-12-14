@@ -64,7 +64,7 @@ class PixelArt {
     this.framesPerSecond = 60,
     this.effects = const {},
     this.upscaling = Upscaling.nearest,
-    this.nebulaBrightness = 0.6,
+    this.nebulaBrightness = 1,
   });
 
   /// The size of an art pixel, in logical pixels.
@@ -101,8 +101,7 @@ class PixelArt {
   final Set<PixelArtEffect> effects;
   final Upscaling upscaling;
 
-  /// Of the nebula under [PixelArtEffect.stars]. 1 is as bright as the site's
-  /// own sky.
+  /// Of the clouds under [PixelArtEffect.stars]. 0 is a black sky.
   final double nebulaBrightness;
 
   PixelArtLook get look => (
@@ -173,8 +172,8 @@ enum PixelArtEffect {
   /// The planets and the disk have large plain shapes, without fine texture.
   shapes,
 
-  /// The stars are small drawn shapes over a smooth nebula. Each keeps its
-  /// shape as it moves.
+  /// The stars are small drawn shapes over clouds of a few colors. Each keeps
+  /// its shape as it moves, and the hole stretches it to an arc.
   stars,
 
   /// With [stars], each star is brighter or dimmer for a moment at times.
@@ -221,6 +220,14 @@ typedef PixelArtLook = ({
 typedef ArtColor = int Function(double threshold);
 
 extension LookMatcher on PixelArtLook {
+  /// The color that [contrast] and [saturation] change to [color].
+  Rgb beforeGrading(Rgb color) {
+    final gray = 0.299 * color.red + 0.587 * color.green + 0.114 * color.blue;
+    double undo(double channel) =>
+        ((gray + (channel - gray) / saturation) - 0.5) / contrast + 0.5;
+    return Rgb(undo(color.red), undo(color.green), undo(color.blue));
+  }
+
   ArtColor Function(Rgb color) get matcher {
     final match = colors.matcher(ditherStrength);
     double grade(double channel) =>
@@ -427,12 +434,16 @@ class RampColors extends PixelArtColors {
         final blueYellow =
             darker.okLab.$3 + (lighter.okLab.$3 - darker.okLab.$3) * share;
         final preference = rampIndex == 0 ? firstRampError : 1.0;
+        final lightness =
+            darker.okLab.$1 + (lighter.okLab.$1 - darker.okLab.$1) * share;
         final error =
             preference *
-            (math.pow(lab.$2 - greenRed, 2) + math.pow(lab.$3 - blueYellow, 2))
-                .toDouble();
+                (math.pow(lab.$2 - greenRed, 2) +
+                    math.pow(lab.$3 - blueYellow, 2)) +
+            // Only a ramp that ends before this lightness has this error.
+            math.pow(lab.$1 - lightness, 2);
         if (error < smallestError) {
-          smallestError = error;
+          smallestError = error.toDouble();
           nearest = (darker: darker, lighter: lighter, share: share);
         }
       }
@@ -499,7 +510,7 @@ enum PixelArtStyle {
   sprite(
     PixelArt(
       pixelSize: 5,
-      colors: RampColors(sceneRamps, firstRampError: 0.35),
+      colors: RampColors(sceneRamps, firstRampError: 0.25),
       dither: Dither.bayer2,
       ditherStrength: 0.4,
       contrast: 1.1,
