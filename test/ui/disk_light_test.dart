@@ -26,8 +26,27 @@ void main() {
     expect(SiteColors.readingCream.contrastWith(brightest), greaterThan(10));
   });
 
-  testWidgets('during a crossfade, the light moves with the opacity from '
-      "the outgoing frame's hole to the current one", (tester) async {
+  testWidgets('the light is brightest at the hole when its surface is away '
+      "from the window's corner", (tester) async {
+    final pixels = await _paintLight(
+      tester,
+      _frameWithHoleAt(0.5),
+      surfaceInset: const .only(left: 120, top: 40),
+    );
+
+    final y = _screen.height ~/ 2;
+    final luminances = {
+      for (var x = 120; x < _screen.width; x += 4)
+        x: pixels.colorAt(x, y).computeLuminance(),
+    };
+    final atHole = luminances[_screen.width ~/ 2]!;
+
+    expect(luminances.values, everyElement(lessThanOrEqualTo(atHole)));
+    expect(luminances[120], lessThan(atHole));
+  });
+
+  testWidgets('during a crossfade, the light is brighter at the hole of the '
+      'frame that shows more', (tester) async {
     final current = _frameWithHoleAt(0.75);
     final outgoing = _frameWithHoleAt(0.25);
     Future<(double, double)> luminancesAtHolesWith(double opacity) async {
@@ -59,7 +78,7 @@ FrameSnapshot _frameWithHoleAt(double x) => FrameSnapshot(
   clocks: const Clocks(scrollTime: 0),
   screen: _screen,
   camera: Camera(
-    target: Vector3.zero(),
+    target: .zero(),
     fromTarget: const DirectionAndDistance(
       azimuth: 0,
       elevation: 0,
@@ -71,8 +90,13 @@ FrameSnapshot _frameWithHoleAt(double x) => FrameSnapshot(
   bodies: const [],
 );
 
-/// The light over enamel that fills the screen, as RGBA bytes.
-Future<ByteData> _paintLight(WidgetTester tester, FrameSnapshot frame) async {
+/// The light over enamel that fills the screen inside [surfaceInset], as the
+/// screen's RGBA bytes.
+Future<ByteData> _paintLight(
+  WidgetTester tester,
+  FrameSnapshot frame, {
+  EdgeInsets surfaceInset = .zero,
+}) async {
   addTearDown(tester.view.reset);
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = Size(_screen.width, _screen.height);
@@ -84,9 +108,12 @@ Future<ByteData> _paintLight(WidgetTester tester, FrameSnapshot frame) async {
       ],
       child: RepaintBoundary(
         key: boundary,
-        child: const ColoredBox(
-          color: SiteColors.enamel,
-          child: DiskLight(borderRadius: .zero),
+        child: Padding(
+          padding: surfaceInset,
+          child: const ColoredBox(
+            color: SiteColors.enamel,
+            child: DiskLight(borderRadius: .zero),
+          ),
         ),
       ),
     ),
