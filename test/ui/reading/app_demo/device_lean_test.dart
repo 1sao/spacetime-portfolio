@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,8 @@ import 'package:spacetime_portfolio/ui/reading/app_demo/device_lean.dart';
 import 'package:spacetime_portfolio/viewport/lifecycle_resumed.dart';
 import 'package:spacetime_portfolio/viewport/motion.dart';
 import 'package:vector_math/vector_math_64.dart' show Vector2;
+
+import '../../../pump_app.dart';
 
 void main() {
   test('a device that leans toward the top left turns its screen there', () {
@@ -45,13 +48,17 @@ void main() {
     tester,
   ) async {
     final lean = await _pumpLean(tester);
-    await _moveCursorAndWait(tester, to: Vector2(0, 0));
-    final leanBefore = lean.value;
+    await _moveCursorAndWait(
+      tester,
+      to: Vector2(0, 0),
+      wait: const Duration(milliseconds: 200),
+    );
+    final leanOnEntry = lean.value;
 
     await _moveCursorAndWait(tester, to: Vector2(0.5, 0.5));
 
-    expect(lean.value.turn, closeTo(leanBefore.turn, 1e-6));
-    expect(lean.value.tilt, closeTo(leanBefore.tilt, 1e-6));
+    expect(leanOnEntry, isNot(noLean));
+    expect(lean.value, leanOnEntry);
   });
 
   testWidgets('a device goes back to no lean when the cursor leaves', (
@@ -62,8 +69,7 @@ void main() {
 
     await _moveCursorAndWait(tester, to: null);
 
-    expect(lean.value.turn, closeTo(0, 1e-6));
-    expect(lean.value.tilt, closeTo(0, 1e-6));
+    expect(lean.value, noLean);
   });
 
   testWidgets('with reduced motion, a device does not lean', (tester) async {
@@ -72,6 +78,23 @@ void main() {
     await _moveCursorAndWait(tester, to: Vector2(0, 0));
 
     expect(lean.value, noLean);
+  });
+
+  testWidgets('a device on the page leans when the mouse moves', (
+    tester,
+  ) async {
+    await pumpApp(tester, isLifecycleResumed: true);
+    final device = find.byType(DeviceFrame).first;
+    await tester.ensureVisible(device);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: .zero);
+
+    await mouse.moveTo(const Offset(5, 5));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+
+    expect(tester.widget<DeviceFrame>(device).lean, isNot(noLean));
   });
 }
 
@@ -102,16 +125,17 @@ Future<ValueListenable<DeviceLean>> _pumpLean(
 }
 
 /// Moves the cursor to [to], a fraction of the window's size, or off the
-/// window, and runs the scene's clock for 10 seconds.
+/// window, and runs the scene's clock for [wait].
 Future<void> _moveCursorAndWait(
   WidgetTester tester, {
   required Vector2? to,
+  Duration wait = const Duration(seconds: 10),
 }) async {
   ProviderScope.containerOf(tester.element(find.byType(_LeanHost)))
           .read(cursorPositionProvider)
           .value =
       to;
-  await tester.pump(const Duration(seconds: 10));
+  await tester.pump(wait);
 }
 
 class _LeanHost extends HookConsumerWidget {
@@ -121,8 +145,8 @@ class _LeanHost extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final device = useMemoized(GlobalKey.new);
-    onLean(useDeviceLean(ref, device: device));
-    return Center(child: SizedBox.square(key: device, dimension: 100));
+    final deviceKey = useMemoized(GlobalKey.new);
+    onLean(useDeviceLean(ref, deviceKey: deviceKey));
+    return Center(child: SizedBox.square(key: deviceKey, dimension: 100));
   }
 }

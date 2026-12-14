@@ -36,10 +36,10 @@ enum DevicePose {
       };
 
   /// Turns a device by [turn] and [lean] in perspective, or anything that
-  /// lies in the device's plane. [scale] is the device's size on the screen
-  /// over its [DeviceFrame]'s own size; it keeps the perspective the same at
-  /// each size.
-  Matrix4 transform({required double scale, DeviceLean lean = noLean}) {
+  /// lies in the device's plane. [scale] is the size that the caller draws
+  /// at, over the [DeviceFrame]'s own size; it keeps the perspective the same
+  /// at each size.
+  Matrix4 transform({required double scale, required DeviceLean lean}) {
     assert(scale > 0);
     return Matrix4.identity()
       // Make far points smaller. Without this, a turn only makes the device
@@ -214,9 +214,9 @@ extension on DeviceLean {
   }
 }
 
-/// How far the sheen slides for each radian of lean, as a fraction of half
-/// of the screen.
-const _sheenSlidePerRadian = 15.0;
+/// How far the sheen slides for each radian of lean. 1 is half of the
+/// screen's width or height.
+const _sheenSlidePerRadian = 6.0;
 
 extension on DeviceKind {
   /// The width of the frame around the screen.

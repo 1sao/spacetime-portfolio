@@ -42,7 +42,7 @@ class AppDemoView extends HookConsumerWidget {
       builder: (_) => demo.buildScreen(momentController),
     );
     final deviceKey = useMemoized(GlobalKey.new);
-    final lean = useDeviceLean(ref, device: deviceKey);
+    final lean = useDeviceLean(ref, deviceKey: deviceKey);
 
     return SelectionContainer.disabled(
       child: LayoutBuilder(
@@ -93,10 +93,17 @@ class AppDemoView extends HookConsumerWidget {
                 ),
                 // Turn the note and the hint about the device's middle, so
                 // that they lie in the device's plane.
-                Transform(
-                  alignment: .topCenter,
-                  origin: Offset(0, -(SiteSpacing.sm + deviceSize.height / 2)),
-                  transform: pose.transform(scale: scale),
+                ValueListenableBuilder(
+                  valueListenable: lean,
+                  builder: (_, lean, lines) => Transform(
+                    alignment: .topCenter,
+                    origin: Offset(
+                      0,
+                      -(SiteSpacing.sm + deviceSize.height / 2),
+                    ),
+                    transform: pose.transform(scale: scale, lean: lean),
+                    child: lines,
+                  ),
                   child: Column(
                     children: [
                       Text(demo.note, textAlign: .center, style: lineStyle),

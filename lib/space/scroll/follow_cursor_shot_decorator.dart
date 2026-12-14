@@ -54,7 +54,7 @@ class FollowCursorShotDecorator implements ShotDecorator {
     _followedPosition = _followedPosition.approached(
       cursorPosition.value ?? _middle,
       seconds: secondsSinceLastFrame,
-      halfLifeSeconds: cursorFollowHalfLifeSeconds,
+      halfLifeSeconds: _followHalfLifeSeconds,
     );
     return shot.turnedBy(
       shot.camera.turnToward(_followedPosition) * _fraction.value,
@@ -85,7 +85,7 @@ const _azimuthAtScreenEdge = 0.05;
 const _elevationAtScreenEdge = 0.03;
 
 /// How quickly the camera follows the cursor.
-const cursorFollowHalfLifeSeconds = 0.62;
+const _followHalfLifeSeconds = 0.62;
 
 /// How quickly the turn changes to the fraction of a new station.
 const _fractionHalfLifeSeconds = 0.55;
