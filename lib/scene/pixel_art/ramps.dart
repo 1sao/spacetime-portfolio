@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:flutter/painting.dart' show HSVColor;
+
 import '../../space/rgb.dart';
 import 'sky_palette.dart';
 import 'sky_style.dart';
@@ -114,7 +116,8 @@ List<Ramp> sceneRampsAt(
 
 /// From cold to warm. At a [skyColorfulness] of 0, they have no hues. At 1,
 /// they go from teal over violet to plum, or for [SkyStyle.drawn] the one ramp
-/// goes from navy to plum, and for [SkyStyle.puffs] it is [skyPalette].
+/// goes from navy to plum, and for [SkyStyle.puffs] the two ramps are
+/// [skyPalette] turned to blue and [skyPalette].
 List<Ramp> nebulaRampsAt(
   double skyColorfulness,
   SkyStyle skyStyle,
@@ -126,10 +129,11 @@ List<Ramp> nebulaRampsAt(
         Color.lerp(color, _night[tone], skyColorfulness)!,
     ]
   else if (skyStyle == .puffs)
-    [
-      for (final color in skyPalette.colors)
-        Color.lerp(color.grayed, color, skyColorfulness)!,
-    ]
+    for (final coldTurn in const [_coldPuffTurn, 0.0])
+      [
+        for (final color in skyPalette.puffRamp(coldTurn: coldTurn))
+          Color.lerp(color.grayed, color, skyColorfulness)!,
+      ]
   else
     for (final ramp in const [_teal, _violet, _plum])
       [
@@ -137,6 +141,41 @@ List<Ramp> nebulaRampsAt(
           Color.lerp(color, ramp[tone], skyColorfulness)!,
       ],
 ];
+
+/// The hue that shadows and cold puffs of [SkyStyle.puffs] turn to: a blue
+/// violet. In degrees, as [HSVColor.hue] gives it.
+const _coldHue = 250.0;
+
+/// The hue that the lights of [SkyStyle.puffs] turn to: an orange. In
+/// degrees, as [HSVColor.hue] gives it.
+const _warmHue = 40.0;
+
+/// How far each tone of [SkyStyle.puffs] turns from its palette's hue, in
+/// degrees for each tone from the middle tone.
+const _hueTurnPerTone = 12.0;
+
+/// How far the colors of the cold puffs of [SkyStyle.puffs] turn to
+/// [_coldHue], in degrees.
+const _coldPuffTurn = 30.0;
+
+extension on SkyPalette {
+  /// [colors] with their shadows turned to [_coldHue] and their lights to
+  /// [_warmHue], and then all turned by [coldTurn] degrees to [_coldHue]. The
+  /// darkest color stays, because it is the empty sky.
+  Ramp puffRamp({required double coldTurn}) {
+    final middleTone = colors.length / 2;
+    return [
+      colors.first,
+      for (final (tone, color) in colors.indexed.skip(1))
+        color
+            .turnedTo(
+              tone < middleTone ? _coldHue : _warmHue,
+              maxDegrees: ((tone - middleTone) * _hueTurnPerTone).abs(),
+            )
+            .turnedTo(_coldHue, maxDegrees: coldTurn),
+    ];
+  }
+}
 
 extension BlendedRamp on Ramp {
   /// The color at [tone], in colors from the first.
@@ -152,6 +191,14 @@ extension BlendedRamp on Ramp {
 }
 
 extension on Color {
+  /// This color with its hue turned to [hue], by [maxDegrees] at most.
+  Color turnedTo(double hue, {required double maxDegrees}) {
+    final hsv = HSVColor.fromColor(this);
+    final toHue = (hue - hsv.hue + 540) % 360 - 180;
+    final turn = toHue.clamp(-maxDegrees, maxDegrees);
+    return hsv.withHue((hsv.hue + turn) % 360).toColor();
+  }
+
   /// A blue gray of about the same lightness.
   Color get grayed {
     final luminance = 0.2126 * r * r + 0.7152 * g * g + 0.0722 * b * b;

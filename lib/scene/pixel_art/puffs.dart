@@ -9,14 +9,21 @@ import 'sky_map.dart';
 /// [heights] has, for each cell, the height of the highest puff over it: 0 at
 /// a puff's edge and where no puff is, up to 1 in the middle of the largest
 /// puffs. [shades] has how much light that puff gets there from a point of the
-/// sky: from -1 on its far side to 1 on the side toward the point.
+/// sky: from -1 on its far side to 1 on the side toward the point. [hues] has
+/// that puff's hue, from cold to warm, and where no puff is, the sky's.
 class Puffs {
-  Puffs._(this.heights, this.shades);
+  Puffs._(this.heights, this.shades, this.hues);
 
   /// [lightSource] is the direction of the point that lights the puffs.
-  factory Puffs.over(int cells, {required Vector3 lightSource}) {
+  /// [hueAt] gives the hue of the sky in a direction, from cold to warm.
+  factory Puffs.over(
+    int cells, {
+    required Vector3 lightSource,
+    required double Function(Vector3 direction) hueAt,
+  }) {
     final heights = SkyMap(cells);
     final shades = SkyMap(cells);
+    final hues = SkyMap(cells);
     final random = math.Random(_seed);
     final slopes = [
       for (var cell = 0; cell < cells; cell++)
@@ -35,27 +42,48 @@ class Puffs {
               _minRadius +
               (_maxRadius - _minRadius) *
                   math.pow(random.nextDouble(), 1.5).toDouble();
+          // Move the hue of each puff a little, so that cold and warm puffs
+          // mix where cold and warm clouds meet.
+          final hue =
+              hueAt(middle) + _maxHueChange * (2 * random.nextDouble() - 1);
           _addPuff(
             middle,
             radius,
+            hue: hue,
             lightSource: lightSource,
             slopes: slopes,
             heights: heights,
             shades: shades,
+            hues: hues,
           );
         }
       }
     }
-    return Puffs._(heights, shades);
+    for (var face = 0; face < 6; face++) {
+      for (var y = 0; y < cells; y++) {
+        for (var x = 0; x < cells; x++) {
+          final index = hues.indexOf(face, x, y);
+          if (heights.values[index] == 0) {
+            hues.values[index] = hueAt(hues.directionOf(face, x, y));
+          }
+        }
+      }
+    }
+    return Puffs._(heights, shades, hues);
   }
 
   /// The puffs across a face: one in each square of a grid of this many
   /// squares, at a random place in it.
-  static const _grid = 48;
+  static const _grid = 56;
 
   /// In radians.
   static const _minRadius = 0.72 * math.pi / 180;
-  static const _maxRadius = 2.64 * math.pi / 180;
+  static const _maxRadius = 2 * math.pi / 180;
+
+  /// The most that a puff's hue differs from the sky's at its middle, from
+  /// cold to warm. 1 is about the range from the sky's coldest clouds to its
+  /// warmest.
+  static const _maxHueChange = 0.3;
 
   /// The same puffs on every visit.
   static const _seed = 7;
@@ -66,14 +94,17 @@ class Puffs {
 
   final SkyMap heights;
   final SkyMap shades;
+  final SkyMap hues;
 
   static void _addPuff(
     Vector3 middle,
     double radius, {
+    required double hue,
     required Vector3 lightSource,
     required List<double> slopes,
     required SkyMap heights,
     required SkyMap shades,
+    required SkyMap hues,
   }) {
     final cells = heights.cells;
     final cosRadius = math.cos(radius);
@@ -128,6 +159,7 @@ class Puffs {
           final rise = math.sqrt(1 - edgeShare);
           if (height * rise <= heights.values[index]) continue;
           heights.values[index] = height * rise;
+          hues.values[index] = hue;
           final towardLight =
               (lightAhead + slopeX * lightAcross + slopeY * lightAlong) /
               length;

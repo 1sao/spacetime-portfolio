@@ -140,25 +140,39 @@ class Nebula {
     required SkyStyle style,
     required Rgb Function(Rgb color) change,
   }) async {
-    if (style case .drawn || .puffs) {
-      final ramp = ramps.single;
-      final colors = [
-        for (var step = 0; step <= (ramp.length - 1) * _stepsPerTone; step++)
-          _stored(
-            change(
-              ramp.colorAt(
-                (step / _stepsPerTone * brightness).seamed(style.seamWidth),
-              ),
+    List<int> colorsOf(Ramp ramp) => [
+      for (var step = 0; step <= (ramp.length - 1) * _stepsPerTone; step++)
+        _stored(
+          change(
+            ramp.colorAt(
+              (step / _stepsPerTone * brightness).seamed(style.seamWidth),
             ),
           ),
-      ];
-      final tones = style == .drawn ? _drawnTones : _puffTones;
+        ),
+    ];
+    if (style == .drawn) {
+      final colors = colorsOf(ramps.single);
       return (
         image: await _imageOf(
-          tones.cells,
-          (index) => colors[(tones.values[index] * _stepsPerTone).round()],
+          _drawnTones.cells,
+          (index) =>
+              colors[(_drawnTones.values[index] * _stepsPerTone).round()],
         ),
-        cells: tones.cells,
+        cells: _drawnTones.cells,
+      );
+    }
+    if (style == .puffs) {
+      final [coldColors, warmColors] = [
+        for (final ramp in ramps) colorsOf(ramp),
+      ];
+      return (
+        image: await _imageOf(
+          _puffTones.cells,
+          (index) => (_puffs.hues.values[index] < 0
+              ? coldColors
+              : warmColors)[(_puffTones.values[index] * _stepsPerTone).round()],
+        ),
+        cells: _puffTones.cells,
       );
     }
     final colors = _storedColors(ramps, brightness, style.seamWidth, change);
@@ -229,8 +243,15 @@ class Nebula {
     _drawnShares,
   ).blurred(1);
 
+  late final Puffs _puffs = Puffs.over(
+    cells * _puffFactor,
+    lightSource: _lightSource,
+    hueAt: _hues.valueToward,
+  );
+
   late final SkyMap _puffTones = _puffTonesOf(
     _composedLight(_stops, SkyStyle.puffs.details),
+    _puffs,
   );
 
   /// The light of the clouds of [SkyStyle.drawn] in each cell, in stops: the
@@ -295,21 +316,21 @@ class Nebula {
 
   /// How much lighter a cloud is in the middle of the largest puff than at a
   /// puff's edge, in stops.
-  static const _puffStrength = 1.1;
+  static const _puffStrength = 1.6;
 
   /// The share of [_puffStrength] that the side of a puff toward
   /// [_lightSource] gains, and that its far side loses.
-  static const _puffShadeStrength = 0.7;
+  static const _puffShadeStrength = 1.0;
 
   /// The point that lights the puffs of [SkyStyle.puffs]: beyond the upper
   /// left of the Landing.
   static final _lightSource = Vector3(-0.725, 0.661, -0.194);
 
   /// The tone of each cell of [SkyStyle.puffs], from 0 for the darkest, on a
-  /// lattice of [_puffFactor] times as many cells across as [light]'s.
-  static SkyMap _puffTonesOf(SkyMap light) {
-    final cells = light.cells * _puffFactor;
-    final puffs = Puffs.over(cells, lightSource: _lightSource);
+  /// lattice of [_puffFactor] times as many cells across as [light]'s, as
+  /// [puffs]'s.
+  static SkyMap _puffTonesOf(SkyMap light, Puffs puffs) {
+    final cells = puffs.heights.cells;
     final lumpy = SkyMap(cells);
     for (var face = 0; face < 6; face++) {
       for (var y = 0; y < cells; y++) {
