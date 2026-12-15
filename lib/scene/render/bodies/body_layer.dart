@@ -83,8 +83,10 @@ class BodyLayer {
   /// The boxes that the body in [view] is drawn in, in the drawn scene's
   /// logical pixels: its own box, and the rest of the lensing sphere's box,
   /// where the bent rays can show it. The boxes do not overlap, also once each
-  /// is moved to its [place], so no pixel is drawn twice.
-  ({Rect body, List<Rect> bentRays}) boxesOf(
+  /// is moved to its [place], so no pixel is drawn twice. The bent rays' boxes
+  /// move by [bentRaysMove], in logical pixels, and the body's by the place's
+  /// move.
+  ({Rect body, List<Rect> bentRays, Offset bentRaysMove}) boxesOf(
     BodyView view,
     SceneResolution resolution, {
     required GridPlace? place,
@@ -97,12 +99,29 @@ class BodyLayer {
     final lensing = frame
         .boxOfSphere(Vector3.zero(), lensingRadius, resolution)
         .shift(shift);
+    // Move the images in the bent rays with the hole, so that they stay on it,
+    // unless the body is in the lensing sphere's circle. There, the lens moves
+    // parts of the body's own picture into the bent rays' boxes, and two moves
+    // would tear it apart. A held body there stays within an art pixel of its
+    // place to the hole.
+    final isOnLens =
+        (body.center - lensing.center).distance <
+        (body.width + lensing.width) / 2;
+    final bentRaysMove = place == null
+        ? Offset.zero
+        : isOnLens
+        ? place.move
+        : place.holeMove;
     // Cut out the body twice: where the bent rays' layer has the body itself,
     // and where the body's own layer puts it after the two moves.
     final bodyOnHole = place == null
         ? body
-        : body.shift((place.move - place.holeMove) * resolution.scale);
-    return (body: body, bentRays: lensing.rectsOutside([body, bodyOnHole]));
+        : body.shift((place.move - bentRaysMove) * resolution.scale);
+    return (
+      body: body,
+      bentRays: lensing.rectsOutside([body, bodyOnHole]),
+      bentRaysMove: bentRaysMove,
+    );
   }
 
   void set(

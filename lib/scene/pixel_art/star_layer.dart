@@ -378,7 +378,6 @@ class _StarPainter {
         };
     if (length < 2) return _addStar(star, size, x, y, isDim: isDim);
 
-    final (left, top) = _placeOf(x, y);
     final colors = _colorsOf(star, size);
     final brightest = switch (size) {
       .small => isDim ? 1 : 2,
@@ -392,27 +391,28 @@ class _StarPainter {
       2,
       (2 * halfTurn * focalLength * radius / artPixel).ceil(),
     );
-    var last = (column: 1 << 20, row: 0);
+    (double, double)? last;
     for (var step = 0; step <= steps; step++) {
       final share = 2 * step / steps - 1;
       final direction = directionAt(share * halfTurn);
       final depth = direction.dot(forward);
       if (depth < 0.1) continue;
-      final cell = (
-        column: ((direction.dot(right) / depth - x) * focalLength / artPixel)
-            .round(),
-        row: ((y - direction.dot(up) / depth) * focalLength / artPixel).round(),
+      // Place each square on its own, as a star. Squares placed from the
+      // arc's middle jump back and forth as the camera moves a little.
+      final place = _placeOf(
+        direction.dot(right) / depth,
+        direction.dot(up) / depth,
       );
-      if (cell == last) continue;
-      last = cell;
+      if (place == last) continue;
+      last = place;
       final fade = share.abs() < 0.2
           ? 0
           : share.abs() < 0.55
           ? 1
           : 2;
       _addSquares(
-        left + cell.column * artPixel,
-        top + cell.row * artPixel,
+        place.$1,
+        place.$2,
         1,
         1,
         colors[math.max(0, brightest - fade)],

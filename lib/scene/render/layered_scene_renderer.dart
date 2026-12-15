@@ -109,10 +109,12 @@ class LayeredSceneRenderer implements SceneRenderer {
         drawnFrame: view.frame,
         drawnCenter: view.pose.sphere.center,
       );
-      final (:body, :bentRays) = layer.boxesOf(view, resolution, place: place);
+      final (:body, :bentRays, :bentRaysMove) = layer.boxesOf(
+        view,
+        resolution,
+        place: place,
+      );
       final move = place?.move ?? Offset.zero;
-      // The images of the body in the bent rays stay on the hole.
-      final bentRaysMove = place?.holeMove ?? Offset.zero;
       final bodyParts = resolution.layerParts([body], parts: parts, move: move);
       final bentRaysParts = resolution.layerParts(
         bentRays,
