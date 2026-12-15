@@ -25,37 +25,59 @@ ValueListenable<DeviceLean> useDeviceLean(
   final lean = useValueNotifier(noLean);
   useEffect(() {
     var lastElapsedSeconds = clock.value.elapsedSeconds;
+
     void follow() {
       final elapsedSeconds = clock.value.elapsedSeconds;
-      final seconds = elapsedSeconds - lastElapsedSeconds;
+      final secondsSinceLastFrame = elapsedSeconds - lastElapsedSeconds;
       lastElapsedSeconds = elapsedSeconds;
-      final box = deviceKey.currentContext?.findRenderObject() as RenderBox?;
-      if (box == null || !box.hasSize) return;
-      final deviceRect = MatrixUtils.transformRect(
-        box.getTransformTo(null),
-        Offset.zero & box.size,
+
+      final deviceRect = deviceKey.windowRect;
+      if (deviceRect == null) return;
+      final isDeviceInWindow = deviceRect.overlaps(Offset.zero & window);
+      if (!isDeviceInWindow) return;
+
+      if (isMotionReduced) {
+        lean.value = noLean;
+        return;
+      }
+
+      final cursorPoint = cursor.value?.inWindow(window);
+      final isCursorOverDevice =
+          cursorPoint != null && deviceRect.contains(cursorPoint);
+      if (isCursorOverDevice) return;
+
+      final target = cursorPoint == null
+          ? noLean
+          : _leanToward(cursorPoint - deviceRect.center, window: window);
+      lean.value = lean.value.approached(
+        target,
+        seconds: secondsSinceLastFrame,
       );
-      if (!deviceRect.overlaps(Offset.zero & window)) return;
-      final pointer = switch (cursor.value) {
-        final fraction? when !isMotionReduced => Offset(
-          fraction.x * window.width,
-          fraction.y * window.height,
-        ),
-        _ => null,
-      };
-      if (pointer != null && deviceRect.contains(pointer)) return;
-      final target = pointer == null
-          ? noLean
-          : _leanToward(pointer - deviceRect.center, window: window);
-      lean.value = isMotionReduced
-          ? noLean
-          : lean.value.approached(target, seconds: seconds);
     }
 
     clock.addListener(follow);
     return () => clock.removeListener(follow);
   }, [clock, cursor, isMotionReduced, window, deviceKey]);
   return lean;
+}
+
+extension on GlobalKey {
+  /// The bounds of this key's render box in the window, in logical pixels, or
+  /// null before its first layout.
+  Rect? get windowRect {
+    final box = currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return null;
+    return MatrixUtils.transformRect(
+      box.getTransformTo(null),
+      Offset.zero & box.size,
+    );
+  }
+}
+
+extension on Vector2 {
+  /// This point, given as fractions of [window]'s width and height, in logical
+  /// pixels.
+  Offset inWindow(Size window) => Offset(x * window.width, y * window.height);
 }
 
 /// The lean toward a cursor that is [fromDevice] away from the device's middle.
