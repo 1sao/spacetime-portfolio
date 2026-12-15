@@ -12,6 +12,13 @@ final isCloseUpProvider = Provider<bool>(
   ),
 );
 
+/// How much larger the Landing shows the system. 1 without pixel art.
+final landingZoomProvider = Provider<double>(
+  (ref) => ref.watch(
+    pixelArtProvider.select((pixelArt) => pixelArt?.landingZoom ?? 1),
+  ),
+);
+
 /// The bodies of the system, each with its camera nearer.
 final closeUpBodies = {
   for (final MapEntry(key: section, value: body) in bodies.entries)

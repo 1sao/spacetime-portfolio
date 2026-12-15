@@ -51,7 +51,12 @@ extension on PixelArtLook {
   PixelArtLook get forScene => !hasOwnPalettes
       ? this
       : withColors(
-          RampColors(sceneRampsAt(skyColorfulness), firstRampError: 0.25),
+          RampColors(
+            sceneRampsAt(skyColorfulness),
+            firstRampError: 0.25,
+            // Those of the hole, its disk and the jets.
+            ditheredRamps: skyStyle.hasDitheredClouds ? null : 2,
+          ),
           ditherStrength: ditherStrength * 0.5,
         );
 
@@ -59,6 +64,7 @@ extension on PixelArtLook {
     hasOwnPalettes: hasOwnPalettes,
     colors: colors,
     skyColorfulness: skyColorfulness,
+    skyStyle: skyStyle,
     dither: dither,
     ditherStrength: ditherStrength ?? this.ditherStrength,
     contrast: contrast,

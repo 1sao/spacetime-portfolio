@@ -3,7 +3,6 @@ import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../space/rgb.dart';
 import '../render/sky/sky_cache.dart';
 import 'nebula.dart';
 import 'pixel_art.dart';
@@ -37,6 +36,11 @@ class PixelSky {
   Nebula? _nebula;
   Image? _image;
   (double brightness, PixelArtLook look)? _imageKey;
+  (double brightness, PixelArtLook look)? _drawnKey;
+
+  /// Whether the sky is computed, or an image of it is drawn. A frame drawn
+  /// before it ends has no sky or an old one.
+  bool get isBusy => _isStarted && (_image == null || _drawnKey != _imageKey);
 
   /// Empty until it is computed.
   StarCatalog catalog = const StarCatalog.empty();
@@ -49,15 +53,16 @@ class PixelSky {
   }
 
   /// The image of the clouds and its cells across a face. Null until it is
-  /// computed. While the image of a new
-  /// [brightness] or [look] is computed, it is the last one.
+  /// computed. While the image of a new [brightness] or [look] is computed, it
+  /// is the last one.
   ({Image image, int cells})? nebulaFor(double brightness, PixelArtLook look) {
     start();
     final nebula = _nebula;
     if (nebula == null) return null;
-    if ((brightness, look) != _imageKey) {
-      _imageKey = (brightness, look);
-      unawaited(_draw(nebula, brightness, look));
+    final key = (brightness, look);
+    if (key != _imageKey) {
+      _imageKey = key;
+      unawaited(_draw(nebula, key));
     }
     return switch (_image) {
       final image? => (image: image, cells: nebula.cells),
@@ -73,17 +78,19 @@ class PixelSky {
 
   Future<void> _draw(
     Nebula nebula,
-    double brightness,
-    PixelArtLook look,
+    (double brightness, PixelArtLook look) key,
   ) async {
+    final (brightness, look) = key;
     final image = await nebula.toImage(
       ramps: nebulaRampsAt(look.skyColorfulness),
       brightness: brightness,
-      change: (Rgb color) => look.beforeGrading(color),
+      style: look.skyStyle,
+      change: look.beforeGrading,
     );
-    if (_imageKey != (brightness, look)) return image.dispose();
+    if (_imageKey != key) return image.dispose();
     _image?.dispose();
     _image = image;
+    _drawnKey = key;
   }
 
   void dispose() => _image?.dispose();

@@ -8,6 +8,8 @@ import '../../space/rgb.dart';
 import 'gas_style.dart';
 import 'palette.dart';
 import 'ramps.dart';
+import 'reading_stillness.dart';
+import 'sky_style.dart';
 
 /// Null draws the scene as it is. The `pixels` value of the URL's query, such
 /// as `?pixels=console`, sets the first one.
@@ -36,6 +38,9 @@ class PixelArtNotifier extends Notifier<PixelArt?> {
       dither: Dither.values.asNameMap()[query['dither']],
       upscaling: Upscaling.values.asNameMap()[query['upscaling']],
       gasStyle: GasStyle.values.asNameMap()[query['gas']],
+      landingZoom: number('landingZoom'),
+      skyStyle: SkyStyle.values.asNameMap()[query['sky']],
+      readingMotion: ReadingMotion.values.asNameMap()[query['reading']],
       effects: query['effects']
           ?.split(',')
           .map((name) => PixelArtEffect.values.asNameMap()[name])
@@ -70,6 +75,9 @@ class PixelArt {
     this.nebulaBrightness = 1,
     this.skyColorfulness = 1,
     this.gasStyle = GasStyle.flow,
+    this.landingZoom = 1,
+    this.skyStyle = SkyStyle.nest,
+    this.readingMotion = ReadingMotion.full,
   });
 
   /// The size of an art pixel, in logical pixels.
@@ -116,6 +124,13 @@ class PixelArt {
   /// Only with [PixelArtEffect.shapes].
   final GasStyle gasStyle;
 
+  /// How much larger the Landing shows the system than the sharp scene does.
+  final double landingZoom;
+
+  final SkyStyle skyStyle;
+
+  final ReadingMotion readingMotion;
+
   /// Whether a crossfade is a dissolve, with art pixels of one size. Where only
   /// a part of the page is pixel art, they still grow.
   bool get hasDissolve =>
@@ -128,6 +143,7 @@ class PixelArt {
     hasOwnPalettes: effects.contains(PixelArtEffect.palettes),
     colors: colors,
     skyColorfulness: skyColorfulness,
+    skyStyle: skyStyle,
     dither: dither,
     ditherStrength: ditherStrength,
     contrast: contrast,
@@ -150,6 +166,9 @@ class PixelArt {
     double? nebulaBrightness,
     double? skyColorfulness,
     GasStyle? gasStyle,
+    double? landingZoom,
+    SkyStyle? skyStyle,
+    ReadingMotion? readingMotion,
   }) => PixelArt(
     pixelSize: pixelSize ?? this.pixelSize,
     place: place ?? this.place,
@@ -168,6 +187,9 @@ class PixelArt {
     nebulaBrightness: nebulaBrightness ?? this.nebulaBrightness,
     skyColorfulness: skyColorfulness ?? this.skyColorfulness,
     gasStyle: gasStyle ?? this.gasStyle,
+    landingZoom: landingZoom ?? this.landingZoom,
+    skyStyle: skyStyle ?? this.skyStyle,
+    readingMotion: readingMotion ?? this.readingMotion,
   );
 }
 
@@ -238,6 +260,7 @@ typedef PixelArtLook = ({
   bool hasOwnPalettes,
   PixelArtColors colors,
   double skyColorfulness,
+  SkyStyle skyStyle,
   Dither dither,
   double ditherStrength,
   double contrast,
@@ -430,9 +453,13 @@ class PaletteColors extends PixelArtColors {
 /// Each color goes to the ramp with the nearest hue, and there to the tone with
 /// the nearest lightness.
 class RampColors extends PixelArtColors {
-  const RampColors(this.ramps, {this.firstRampError = 1});
+  const RampColors(this.ramps, {this.firstRampError = 1, this.ditheredRamps});
 
   final List<Ramp> ramps;
+
+  /// How many of the first [ramps] dither. The others have hard edges between
+  /// their tones. Null dithers all of them.
+  final int? ditheredRamps;
 
   /// How much an error counts in the first ramp. Below 1, colors without much
   /// hue go there.
@@ -449,7 +476,8 @@ class RampColors extends PixelArtColors {
     ];
     return (color) {
       final lab = color.okLab;
-      ({PaletteColor darker, PaletteColor lighter, double share})? nearest;
+      ({PaletteColor darker, PaletteColor lighter, double share, int ramp})?
+      nearest;
       var smallestError = double.infinity;
       for (final (rampIndex, ramp) in ramps.indexed) {
         var index = 0;
@@ -474,13 +502,20 @@ class RampColors extends PixelArtColors {
             math.pow(lab.$1 - lightness, 2);
         if (error < smallestError) {
           smallestError = error.toDouble();
-          nearest = (darker: darker, lighter: lighter, share: share);
+          nearest = (
+            darker: darker,
+            lighter: lighter,
+            share: share,
+            ramp: rampIndex,
+          );
         }
       }
-      final (:darker, :lighter, :share) = nearest!;
+      final (:darker, :lighter, :share, :ramp) = nearest!;
+      final strength = ramp < (ditheredRamps ?? ramps.length)
+          ? ditherStrength
+          : 0;
       return (threshold) =>
-          (share > 0.5 + (threshold - 0.5) * ditherStrength ? lighter : darker)
-              .bytes;
+          (share > 0.5 + (threshold - 0.5) * strength ? lighter : darker).bytes;
     };
   }
 }
@@ -543,6 +578,9 @@ enum PixelArtStyle {
       colors: LightnessLevels(14),
       skyColorfulness: 0.4,
       gasStyle: GasStyle.swirls,
+      landingZoom: 1.12,
+      skyStyle: SkyStyle.calm,
+      readingMotion: ReadingMotion.stopped,
       dither: Dither.bayer2,
       ditherStrength: 0.4,
       contrast: 1.1,

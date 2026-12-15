@@ -11,6 +11,7 @@ import '../render/scene_resolution.dart';
 import '../render/sky/sky_cache.dart';
 import 'pixel_art.dart';
 import 'pixel_grid.dart';
+import 'sky_style.dart';
 import 'star_catalog.dart';
 import 'star_lensing.dart';
 
@@ -74,6 +75,7 @@ class _View {
     required this.canvasScale,
     required this.smallestMove,
     required this.glide,
+    required this.hasCalmStars,
   });
 
   factory _View.of(
@@ -104,6 +106,8 @@ class _View {
           ? 1 / resolution.scale
           : 1 / enlargement.pixelRatio,
       glide: enlargement?.glide ?? 1,
+      hasCalmStars:
+          resolution.pixelArt?.tables.look.skyStyle.hasCalmStars ?? false,
     );
   }
 
@@ -136,6 +140,9 @@ class _View {
   /// As [LayerEnlargement.glide].
   final double glide;
 
+  /// As [SkyStyle.hasCalmStars].
+  final bool hasCalmStars;
+
   @override
   bool operator ==(Object other) =>
       other is _View &&
@@ -153,7 +160,8 @@ class _View {
       other.artPixel == artPixel &&
       other.canvasScale == canvasScale &&
       other.smallestMove == smallestMove &&
-      other.glide == glide;
+      other.glide == glide &&
+      other.hasCalmStars == hasCalmStars;
 
   @override
   int get hashCode => Object.hash(twinkleStep, forward, target, artPixel);
@@ -180,17 +188,25 @@ class _StarPainter {
     StarColor.blue: [0xFF1C2A4E, 0xFF425F96, 0xFF8AB0E0, 0xFFE8F5FF],
   };
 
+  /// Those of each small star with [SkyStyle.hasCalmStars].
+  static const _calmColors = [0xFF1E2234, 0xFF3C4460, 0xFF8890B4, 0xFFE4EAFF];
+
   final _View _view;
   final Lens? _lens;
   final _Squares _squares;
 
   void paint() {
-    final _View(:catalog, :forward, :right, :up, :countScale) = _view;
+    final _View(:catalog, :forward, :right, :up, :countScale, :hasCalmStars) =
+        _view;
     final stars = catalog.stars;
     var count = 0;
     final [largeEnd, mediumEnd, smallEnd] = [
       for (final size in _StarSize.values)
-        count += (_starCounts[size]! * countScale).round(),
+        count +=
+            (_starCounts[size]! *
+                    countScale *
+                    (hasCalmStars && size == .small ? 0.5 : 1))
+                .round(),
     ];
 
     final (middle, reach) = _screenCone;
@@ -327,7 +343,7 @@ class _StarPainter {
     if (length < 2) return _addStar(star, size, x, y, isDim: isDim);
 
     final (left, top) = _placeOf(x, y);
-    final colors = _colors[star.color]!;
+    final colors = _colorsOf(star, size);
     final brightest = switch (size) {
       .small => isDim ? 1 : 2,
       _ => 3,
@@ -402,7 +418,7 @@ class _StarPainter {
         top > _view.height + reach) {
       return;
     }
-    final colors = _colors[star.color]!;
+    final colors = _colorsOf(star, size);
     final twinkle = _twinkleOf(star, size);
 
     void cross(int arm, int color) {
@@ -446,6 +462,9 @@ class _StarPainter {
         dot(colors[3]);
     }
   }
+
+  List<int> _colorsOf(CatalogStar star, _StarSize size) =>
+      _view.hasCalmStars && size == .small ? _calmColors : _colors[star.color]!;
 
   /// 1 or 2 for a moment when the star is larger, -1 when it is smaller, and 0
   /// for most of the time.
