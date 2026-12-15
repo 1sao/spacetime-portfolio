@@ -3,18 +3,36 @@ import 'dart:ui';
 import 'package:vector_math/vector_math_64.dart';
 
 import '../../space/frame_snapshot.dart';
+import '../../space/system/turbulence.dart';
 import '../render/scene_renderer.dart';
 import '../render/scene_resolution.dart';
+import 'held_body_views.dart';
 import 'pixel_art.dart';
 
-/// Where a point of the scene lies on the grid of art pixels.
+/// Where a layer of the scene lies on the grid of art pixels.
 class GridPlace {
-  const GridPlace._(this.shift, this.column, this.row);
+  const GridPlace._({
+    required this.shift,
+    required this.move,
+    required this.holeMove,
+    required this.column,
+    required this.row,
+  });
 
-  /// What moves the point to the middle of its art pixel, in logical pixels.
+  /// What moves the layer's center to the middle of an art pixel, in logical
+  /// pixels.
   final Offset shift;
 
-  /// The point's art pixel.
+  /// What moves the layer's center from the middle of its art pixel to its
+  /// exact place on the screen, in logical pixels.
+  final Offset move;
+
+  /// What moves the images in the bent rays, so that they stay on the hole, in
+  /// logical pixels. It differs from [move] if the layer is drawn from an
+  /// earlier frame, where the hole was at another distance from the body.
+  final Offset holeMove;
+
+  /// The art pixel of the center.
   final int column;
   final int row;
 }
@@ -25,6 +43,7 @@ class LayerEnlargement {
     required this.pixelRatio,
     required this.factor,
     required this.filterQuality,
+    this.glide = 1,
   });
 
   /// The screen's device pixels for each logical pixel.
@@ -34,6 +53,17 @@ class LayerEnlargement {
   final double factor;
 
   final FilterQuality filterQuality;
+
+  /// How far a layer moves from the screen's grid of art pixels to its own
+  /// place: 0 is not at all, 1 is all the way.
+  final double glide;
+
+  LayerEnlargement withGlide(double glide) => LayerEnlargement(
+    pixelRatio: pixelRatio,
+    factor: factor,
+    filterQuality: filterQuality,
+    glide: glide,
+  );
 
   /// Draws [parts], in art pixels, and moves them by [offset], in logical
   /// pixels.
@@ -66,39 +96,113 @@ class LayerEnlargement {
 }
 
 extension PixelGrid on SceneResolution {
-  /// Null if the layers do not snap, or [point] is behind the camera.
+  /// The view to draw the body at [index] of [frame] from.
+  BodyView viewOfBody(
+    int index,
+    FrameSnapshot frame, {
+    required Turbulence gas,
+  }) {
+    final heldViews =
+        hasEffect(PixelArtEffect.snapping) && hasEffect(PixelArtEffect.holding)
+        ? pixelArt?.heldBodyViews
+        : null;
+    return heldViews?.viewOf(index, frame, scale: scale, gas: gas) ??
+        (frame: frame, pose: frame.bodies[index]);
+  }
+
+  /// Where a layer around [center] lies on the grid. Null if the layers do not
+  /// snap, or the center is behind the camera in one of the two frames.
   ///
-  /// A layer that is drawn around [point], moved by the shift, has the same
+  /// A layer that is drawn around its center, moved by the shift, has the same
   /// pixels wherever it is on the screen. Without this, its pixels change with
   /// each small move of the camera.
-  GridPlace? placeOnGrid(FrameSnapshot frame, Vector3 point) {
+  ///
+  /// The center is at [center] in [frame]. The layer is drawn from
+  /// [drawnFrame], where it is at [drawnCenter].
+  GridPlace? placeOnGrid(
+    FrameSnapshot frame,
+    Vector3 center, {
+    required FrameSnapshot drawnFrame,
+    required Vector3 drawnCenter,
+  }) {
     if (!hasEffect(PixelArtEffect.snapping)) return null;
-    final pixel = frame.camera.project(point, frame.screen);
-    if (pixel == null) return null;
-    final drawn = pixel * scale;
-    final (column, row) = (drawn.x.floor(), drawn.y.floor());
+    final pixel = frame.pixelOf(center);
+    final drawnPixel = drawnFrame.pixelOf(drawnCenter);
+    if (pixel == null || drawnPixel == null) return null;
+    final (column, row) = (
+      (pixel.dx * scale).floor(),
+      (pixel.dy * scale).floor(),
+    );
+    final artPixelMiddle = Offset(column + 0.5, row + 0.5) / scale;
+    final shift = artPixelMiddle - drawnPixel;
+    final move = pixel - artPixelMiddle;
+    final hole = frame.pixelOf(Vector3.zero());
+    final drawnHole = drawnFrame.pixelOf(Vector3.zero());
     return GridPlace._(
-      Offset(column + 0.5 - drawn.x, row + 0.5 - drawn.y) / scale,
-      column,
-      row,
+      shift: shift,
+      move: move,
+      holeMove: hole == null || drawnHole == null
+          ? move
+          : hole - drawnHole - shift,
+      column: column,
+      row: row,
     );
   }
 
-  /// Draws the [parts] of a layer that is drawn around [center].
+  /// What a layer draws in [boxes], in art pixels, to show in [parts] of the
+  /// screen once it is moved by [move], in logical pixels.
+  List<Rect> layerParts(
+    List<Rect> boxes, {
+    required List<Rect> parts,
+    required Offset move,
+  }) {
+    final wholeMove = _wholeMove(move);
+    return [
+      for (final part in parts.map((part) => part.shift(-wholeMove)))
+        for (final box in boxes)
+          if (box.overlaps(part)) box.intersect(part),
+    ];
+  }
+
+  /// Draws [layerParts], moved by [move], in logical pixels. Without an
+  /// [enlargement], the move is in whole art pixels.
   void drawLayer(
     Canvas canvas,
-    FrameSnapshot frame,
-    Vector3 center,
-    List<Rect> parts,
-    FragmentShader shader,
-  ) {
-    final enlargement = this.enlargement;
-    if (enlargement == null) {
-      canvas.drawParts(parts, shader);
+    List<Rect> layerParts,
+    FragmentShader shader, {
+    required Offset move,
+  }) {
+    if (layerParts.isEmpty) return;
+    final wholeMove = _wholeMove(move);
+    if (enlargement case final enlargement?) {
+      final moveOnGrid = wholeMove / scale;
+      enlargement.draw(
+        canvas,
+        layerParts,
+        shader,
+        offset: moveOnGrid + (move - moveOnGrid) * enlargement.glide,
+      );
       return;
     }
-    // Moves the layer back to where it is between two art pixels.
-    final shift = placeOnGrid(frame, center)?.shift ?? Offset.zero;
-    enlargement.draw(canvas, parts, shader, offset: -shift);
+    canvas
+      ..save()
+      ..translate(wholeMove.dx, wholeMove.dy)
+      ..drawParts(layerParts, shader)
+      ..restore();
   }
+
+  /// [move] in whole art pixels.
+  Offset _wholeMove(Offset move) {
+    // A little more, or half an art pixel back can round to a whole one.
+    double round(double value) => (value * scale + 0.5 + 1e-6).floorToDouble();
+    return Offset(round(move.dx), round(move.dy));
+  }
+}
+
+extension on FrameSnapshot {
+  /// Null if [point] is behind the camera.
+  Offset? pixelOf(Vector3 point) => switch (camera.project(point, screen)) {
+    final pixel? => Offset(pixel.x, pixel.y),
+    null => null,
+  };
 }

@@ -10,7 +10,7 @@ uniform vec3 uSpinAxis;
 uniform float uReachInLensingRadius;
 // The body's look. What each element holds depends on the look (see
 // keplerLook and ringedLook).
-const int lookSize = 11;
+const int lookSize = 12;
 uniform vec4 uLook[lookSize];
 
 // The element of a ringed look that holds the ring layout.

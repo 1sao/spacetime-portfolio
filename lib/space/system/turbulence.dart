@@ -9,6 +9,9 @@ class Turbulence {
     required this.contrast,
     required this.maxFlowLength,
     required this.flowCyclesPerTurn,
+    this.beltTurnsPerTurn = 0,
+    this.shadeCycles = 0,
+    this.shadeCyclesPerTurn = 0,
   });
 
   /// No gas, as in the original. The shader ignores [flow].
@@ -35,6 +38,19 @@ class Turbulence {
 
   /// How many flow cycles the gas goes through while the planet turns once.
   final double flowCyclesPerTurn;
+
+  /// How far the slowest of the moving belts turn on the planet while it turns
+  /// once. The fastest turn twice as far, and some belts stand still. 0 is a
+  /// planet that turns as one.
+  final double beltTurnsPerTurn;
+
+  /// How many cycles of dark and light replace the range from the middle shade
+  /// to the lightest. 0 leaves the shades as they are.
+  final double shadeCycles;
+
+  /// How many cycles of dark and light pass each place on the planet while it
+  /// turns once. It has no effect if [shadeCycles] is 0.
+  final double shadeCyclesPerTurn;
 }
 
 /// How the gas of a ringed planet moves. `shaders/gas_textures.frag` draws

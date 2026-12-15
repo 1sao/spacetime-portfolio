@@ -117,24 +117,29 @@ class Nebula {
         : (light: sum / count, warmth: warmth / sum);
   }
 
-  /// As `shaders/sky_cache.frag` stores a sky. [change] gets each color from
-  /// 0 to 1, as the screen shows it, and returns the light to store.
+  /// As `shaders/sky_cache.frag` stores a sky. [ramps] go from cold to warm.
+  /// [change] gets each color from 0 to 1, as the screen shows it, and returns
+  /// the light to store.
   Future<Image> toImage({
+    required List<Ramp> ramps,
     required double brightness,
     required Rgb Function(Rgb color) change,
   }) async {
-    final colors = _storedColors(brightness, change);
+    final colors = _storedColors(ramps, brightness, change);
     final pixels = Uint32List(3 * cells * 2 * cells);
     for (var face = 0; face < 6; face++) {
       for (var y = 0; y < cells; y++) {
         var pixel = ((face ~/ 3) * cells + y) * 3 * cells + (face % 3) * cells;
         var index = _tones.indexOf(face, 0, y);
         for (var x = 0; x < cells; x++, pixel++, index++) {
-          final hue = (1.6 + 2.2 * _hues.values[index]).round().clamp(
+          final hue = (1 + 1.6 * _hues.values[index]).round().clamp(
             0,
-            nebulaRamps.length - 1,
+            ramps.length - 1,
           );
-          final tone = (1.3 + 1.7 * _tones.values[index]).clamp(0.0, _maxTone);
+          final tone = (1.3 + 1.7 * _tones.values[index]).clamp(
+            0.0,
+            _maxTone.toDouble(),
+          );
           pixels[pixel] =
               colors[hue * _toneSteps + (tone * _stepsPerTone).round()];
         }
@@ -151,16 +156,20 @@ class Nebula {
     return image.future;
   }
 
-  static const _maxTone = 4.0;
+  static const _maxTone = 3;
   static const _stepsPerTone = 64;
-  static const _toneSteps = 4 * _stepsPerTone + 1;
+  static const _toneSteps = _maxTone * _stepsPerTone + 1;
 
   /// The pixel of every tone of each ramp.
-  Uint32List _storedColors(double brightness, Rgb Function(Rgb color) change) {
+  Uint32List _storedColors(
+    List<Ramp> ramps,
+    double brightness,
+    Rgb Function(Rgb color) change,
+  ) {
     int byte(double light) =>
         (math.sqrt((light / 2).clamp(0.0, 1.0)) * 255).round();
-    final colors = Uint32List(nebulaRamps.length * _toneSteps);
-    for (final (hue, ramp) in nebulaRamps.indexed) {
+    final colors = Uint32List(ramps.length * _toneSteps);
+    for (final (hue, ramp) in ramps.indexed) {
       for (var step = 0; step < _toneSteps; step++) {
         final color = change(ramp.colorAt(step / _stepsPerTone * brightness));
         colors[hue * _toneSteps + step] =

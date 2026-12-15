@@ -8,9 +8,9 @@ typedef Ramp = List<Color>;
 
 const _fire = [
   Color(0xFF07060D),
-  Color(0xFF150B1C),
-  Color(0xFF321229),
-  Color(0xFF6E1F2B),
+  Color(0xFF1A0A10),
+  Color(0xFF3A1218),
+  Color(0xFF74211F),
   Color(0xFFC4472B),
   Color(0xFFF2913D),
   Color(0xFFFFD27A),
@@ -28,28 +28,53 @@ const _blue = [
   Color(0xFFFFF6DC),
 ];
 
-const _violet = [
-  Color(0xFF07060D),
-  Color(0xFF140A22),
-  Color(0xFF29123C),
-  Color(0xFF4A1F5C),
-  Color(0xFF7E3A86),
-];
-
+/// The colors of the sky's clouds, which are dark.
 const _teal = [
   Color(0xFF07060D),
-  Color(0xFF0A141F),
-  Color(0xFF0F2735),
-  Color(0xFF164653),
-  Color(0xFF2B7A80),
+  Color(0xFF081822),
+  Color(0xFF11334A),
+  Color(0xFF1E5876),
 ];
 
-/// The hole, its disk and the jets, and the sky. A color without much hue goes
-/// to the first ramp.
-const sceneRamps = <Ramp>[_fire, _blue, _violet, _teal];
+const _violet = [
+  Color(0xFF07060D),
+  Color(0xFF110D24),
+  Color(0xFF221B3F),
+  Color(0xFF43306E),
+];
 
-/// From cold to warm.
-const nebulaRamps = <Ramp>[_teal, _blue, _violet, _fire];
+const _plum = [
+  Color(0xFF07060D),
+  Color(0xFF1E0B14),
+  Color(0xFF3B1627),
+  Color(0xFF6C2A44),
+];
+
+/// A sky without hues: only the blue of a dark night.
+const _dusk = [
+  Color(0xFF07060D),
+  Color(0xFF0E0F1C),
+  Color(0xFF1B1D33),
+  Color(0xFF30345A),
+];
+
+/// The hole, its disk and the jets, and then the sky. A color without much hue
+/// goes to the first ramp.
+List<Ramp> sceneRampsAt(double skyColorfulness) => [
+  _fire,
+  _blue,
+  ...nebulaRampsAt(skyColorfulness),
+];
+
+/// From cold to warm. At 0, all are the same blue. At 1, they go from teal over
+/// violet to plum.
+List<Ramp> nebulaRampsAt(double skyColorfulness) => [
+  for (final ramp in const [_teal, _violet, _plum])
+    [
+      for (final (tone, color) in _dusk.indexed)
+        Color.lerp(color, ramp[tone], skyColorfulness)!,
+    ],
+];
 
 extension BlendedRamp on Ramp {
   /// The color at [tone], in colors from the first.

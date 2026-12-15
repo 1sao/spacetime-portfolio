@@ -6,25 +6,33 @@ import '../scene_softness.dart';
 import 'scroll_script.dart';
 import 'station_view.dart';
 
+/// Whether the scene turns soft around a crossfade.
+enum CrossfadeSoftening { soft, none }
+
 /// Crossfades between stations.
 ///
 /// The scene turns soft, the view fades into the new one, and the scene turns
-/// sharp.
+/// sharp. With [CrossfadeSoftening.none], the scene stays sharp, and the fade
+/// starts without a wait.
 ///
 /// If one crossfade leads to another, the scene stays soft until
 /// all transitions are finished.
 final class StationCrossfade implements StationTransition {
-  StationCrossfade({required StationView from, required this.toIndex})
-    : assert(
-        from is! StationCrossfade || !from.isFadeInProgress,
-        'The scene draws at most two views.',
-      ),
-      _shown = from is StationCrossfade ? from._shown : from,
-      _softeningProgress = from is StationCrossfade
-          ? from._softeningProgress
-          : 0;
+  StationCrossfade({
+    required StationView from,
+    required this.toIndex,
+    required this.softening,
+  }) : assert(
+         from is! StationCrossfade || !from.isFadeInProgress,
+         'The scene draws at most two views.',
+       ),
+       _shown = from is StationCrossfade ? from._shown : from,
+       _softeningProgress = from is StationCrossfade
+           ? from._softeningProgress
+           : 0;
 
   final int toIndex;
+  final CrossfadeSoftening softening;
 
   /// The view that shows fully once the fade ends.
   StationView get shown => _shown;
@@ -64,7 +72,8 @@ final class StationCrossfade implements StationTransition {
       _startFade();
     }
 
-    final isSoft = _outgoing != null || !_shown.canEndAt(targetIndex);
+    final isFading = _outgoing != null || !_shown.canEndAt(targetIndex);
+    final isSoft = isFading && softening == .soft;
     _softeningProgress =
         (_softeningProgress + (isSoft ? 1 : -1) * seconds / _softenSeconds)
             .clamp(0.0, 1.0);
@@ -77,7 +86,7 @@ final class StationCrossfade implements StationTransition {
     _fadeProgress = math.min(1, _fadeProgress + seconds / _fadeSeconds);
     if (_fadeProgress == 1) _outgoing = null;
 
-    return _softeningProgress == 0 && !isSoft ? _shown : this;
+    return _softeningProgress == 0 && !isFading ? _shown : this;
   }
 
   /// Whether the page is back at the view that fades out.
@@ -85,11 +94,12 @@ final class StationCrossfade implements StationTransition {
       !_shown.canEndAt(targetIndex) &&
       (_outgoing?.canEndAt(targetIndex) ?? false);
 
-  /// Whether the scene is fully soft and the shown view should fade out.
+  /// Whether the shown view should fade out, and the scene is as soft as the
+  /// fade needs.
   bool _isReadyToFade(int targetIndex) =>
       !_shown.canEndAt(targetIndex) &&
       !isFadeInProgress &&
-      _softeningProgress == 1;
+      (softening == .none || _softeningProgress == 1);
 
   /// The two views swap roles. Each one keeps its opacity, because the
   /// eased fade is symmetric.

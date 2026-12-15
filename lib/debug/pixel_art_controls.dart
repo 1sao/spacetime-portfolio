@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../scene/pixel_art/gas_style.dart';
 import '../scene/pixel_art/pixel_art.dart';
 import '../scene/softness/section_softness.dart';
 import '../space/scene_softness.dart';
@@ -13,27 +14,61 @@ class PixelArtControls extends ConsumerWidget {
     final pixelArt = ref.watch(pixelArtProvider);
     final show = ref.read(pixelArtProvider.notifier).show;
 
+    Widget row(String label, List<Widget> children) => Row(
+      children: [
+        SizedBox(width: 68, child: Text(label)),
+        ...children,
+      ],
+    );
+
     Widget slider(
       String label,
       double value, {
       required double min,
       required double max,
       int? divisions,
+      bool isEnabled = true,
       required PixelArt Function(double value) change,
-    }) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('$label ${value.toStringAsFixed(divisions == null ? 2 : 0)}'),
-        Slider(
+    }) => row(label, [
+      Expanded(
+        child: Slider(
           value: value.clamp(min, max),
           min: min,
           max: max,
           divisions: divisions,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          onChanged: (value) => show(change(value)),
+          onChanged: isEnabled ? (value) => show(change(value)) : null,
         ),
-      ],
-    );
+      ),
+      SizedBox(
+        width: 28,
+        child: Text(
+          value.toStringAsFixed(divisions == null ? 2 : 0),
+          textAlign: .end,
+        ),
+      ),
+    ]);
+
+    Widget dropdown<T extends Enum>(
+      String label,
+      T value,
+      List<T> values, {
+      bool isEnabled = true,
+      required PixelArt Function(T value) change,
+    }) => row(label, [
+      Expanded(
+        child: DropdownButton<T>(
+          value: value,
+          isDense: true,
+          isExpanded: true,
+          items: [
+            for (final value in values)
+              DropdownMenuItem(value: value, child: Text(value.name)),
+          ],
+          onChanged: isEnabled ? (value) => show(change(value!)) : null,
+        ),
+      ),
+    ]);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -58,31 +93,21 @@ class PixelArtControls extends ConsumerWidget {
           ],
         ),
         if (pixelArt != null) ...[
-          DropdownButton<PixelArtMethod>(
-            value: pixelArt.method,
-            isDense: true,
-            isExpanded: true,
-            items: [
-              for (final method in PixelArtMethod.values)
-                DropdownMenuItem(value: method, child: Text(method.name)),
-            ],
-            onChanged: (method) => show(pixelArt.copyWith(method: method)),
+          dropdown(
+            'Method',
+            pixelArt.method,
+            PixelArtMethod.values,
+            change: (method) => pixelArt.copyWith(method: method),
           ),
-          DropdownButton<PixelArtPlace>(
-            value: pixelArt.place,
-            isDense: true,
-            isExpanded: true,
-            items: [
-              for (final place in PixelArtPlace.values)
-                DropdownMenuItem(value: place, child: Text(place.name)),
-            ],
-            onChanged: (place) {
-              ref
-                  .read(sectionSoftnessProvider)
-                  .value = place == PixelArtPlace.sections
+          dropdown(
+            'Place',
+            pixelArt.place,
+            PixelArtPlace.values,
+            change: (place) {
+              ref.read(sectionSoftnessProvider).value = place == .sections
                   ? SceneSoftness.soft
                   : SceneSoftness.sharp;
-              show(pixelArt.copyWith(place: place));
+              return pixelArt.copyWith(place: place);
             },
           ),
           slider(
@@ -93,19 +118,42 @@ class PixelArtControls extends ConsumerWidget {
             divisions: 7,
             change: (value) => pixelArt.copyWith(pixelSize: value),
           ),
-          slider(
-            'Dither',
-            pixelArt.ditherStrength,
-            min: 0,
-            max: 1,
-            change: (value) => pixelArt.copyWith(ditherStrength: value),
+          dropdown(
+            'Upscaling',
+            pixelArt.upscaling,
+            Upscaling.values,
+            change: (upscaling) => pixelArt.copyWith(upscaling: upscaling),
           ),
           slider(
-            'Sharpness (image only)',
+            'Sharpness',
             pixelArt.sharpness,
             min: 0,
             max: 2,
+            isEnabled: pixelArt.method == .image,
             change: (value) => pixelArt.copyWith(sharpness: value),
+          ),
+          slider(
+            'Scene fps',
+            pixelArt.framesPerSecond,
+            min: 6,
+            max: 60,
+            divisions: 9,
+            isEnabled: pixelArt.method == .image,
+            change: (value) => pixelArt.copyWith(framesPerSecond: value),
+          ),
+          dropdown(
+            'Dither',
+            pixelArt.dither,
+            Dither.values,
+            change: (dither) => pixelArt.copyWith(dither: dither),
+          ),
+          slider(
+            'Strength',
+            pixelArt.ditherStrength,
+            min: 0,
+            max: 1,
+            isEnabled: pixelArt.dither != .none,
+            change: (value) => pixelArt.copyWith(ditherStrength: value),
           ),
           slider(
             'Contrast',
@@ -122,63 +170,80 @@ class PixelArtControls extends ConsumerWidget {
             change: (value) => pixelArt.copyWith(gamma: value),
           ),
           slider(
-            'Nebula (with stars)',
+            'Sky clouds',
             pixelArt.nebulaBrightness,
             min: 0,
             max: 2,
+            isEnabled: pixelArt.effects.contains(PixelArtEffect.stars),
             change: (value) => pixelArt.copyWith(nebulaBrightness: value),
           ),
           slider(
-            'Scene fps (image only)',
-            pixelArt.framesPerSecond,
-            min: 6,
-            max: 60,
-            divisions: 9,
-            change: (value) => pixelArt.copyWith(framesPerSecond: value),
+            'Sky colors',
+            pixelArt.skyColorfulness,
+            min: 0,
+            max: 1,
+            isEnabled: pixelArt.effects.contains(PixelArtEffect.stars),
+            change: (value) => pixelArt.copyWith(skyColorfulness: value),
           ),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final effect in PixelArtEffect.values)
-                _StyleButton(
-                  pixelArt.effects.contains(effect)
-                      ? '${effect.name}: on'
-                      : effect.name,
-                  onPressed: () => show(
-                    pixelArt.copyWith(
-                      effects: pixelArt.effects.contains(effect)
-                          ? pixelArt.effects.difference({effect})
-                          : {...pixelArt.effects, effect},
-                    ),
-                  ),
-                ),
-            ],
+          dropdown(
+            'Gas giants',
+            pixelArt.gasStyle,
+            GasStyle.values,
+            isEnabled: pixelArt.effects.contains(PixelArtEffect.shapes),
+            change: (gasStyle) => pixelArt.copyWith(gasStyle: gasStyle),
           ),
-          DropdownButton<Upscaling>(
-            value: pixelArt.upscaling,
-            isDense: true,
-            isExpanded: true,
-            items: [
-              for (final upscaling in Upscaling.values)
-                DropdownMenuItem(value: upscaling, child: Text(upscaling.name)),
-            ],
-            onChanged: (upscaling) =>
-                show(pixelArt.copyWith(upscaling: upscaling)),
-          ),
-          DropdownButton<Dither>(
-            value: pixelArt.dither,
-            isDense: true,
-            isExpanded: true,
-            items: [
-              for (final dither in Dither.values)
-                DropdownMenuItem(value: dither, child: Text(dither.name)),
-            ],
-            onChanged: (dither) => show(pixelArt.copyWith(dither: dither)),
+          _EffectToggles(
+            pixelArt.effects,
+            onChanged: (effects) => show(pixelArt.copyWith(effects: effects)),
           ),
         ],
       ],
     );
   }
+}
+
+/// A checkbox for each effect. Each has a place of its own, so that a click
+/// does not move the others.
+class _EffectToggles extends StatelessWidget {
+  const _EffectToggles(this.effects, {required this.onChanged});
+
+  final Set<PixelArtEffect> effects;
+  final ValueChanged<Set<PixelArtEffect>> onChanged;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => Wrap(
+      children: [
+        for (final effect in PixelArtEffect.values)
+          SizedBox(
+            width: constraints.maxWidth / 2,
+            child: InkWell(
+              onTap: () => onChanged(
+                effects.contains(effect)
+                    ? effects.difference({effect})
+                    : {...effects, effect},
+              ),
+              child: Padding(
+                padding: const .symmetric(vertical: 3),
+                child: Row(
+                  spacing: 4,
+                  children: [
+                    Icon(
+                      effects.contains(effect)
+                          ? Icons.check_box
+                          : Icons.check_box_outline_blank,
+                      size: 16,
+                      color: DefaultTextStyle.of(context).style.color,
+                    ),
+                    Text(effect.name),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 class _StyleButton extends StatelessWidget {

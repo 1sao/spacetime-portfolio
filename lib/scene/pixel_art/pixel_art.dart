@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../space/rgb.dart';
+import 'gas_style.dart';
 import 'palette.dart';
 import 'ramps.dart';
 
@@ -30,9 +31,11 @@ class PixelArtNotifier extends Notifier<PixelArt?> {
       contrast: number('contrast'),
       gamma: number('gamma'),
       nebulaBrightness: number('nebula'),
+      skyColorfulness: number('skyColorfulness'),
       ditherStrength: number('ditherStrength'),
       dither: Dither.values.asNameMap()[query['dither']],
       upscaling: Upscaling.values.asNameMap()[query['upscaling']],
+      gasStyle: GasStyle.values.asNameMap()[query['gas']],
       effects: query['effects']
           ?.split(',')
           .map((name) => PixelArtEffect.values.asNameMap()[name])
@@ -65,6 +68,8 @@ class PixelArt {
     this.effects = const {},
     this.upscaling = Upscaling.nearest,
     this.nebulaBrightness = 1,
+    this.skyColorfulness = 1,
+    this.gasStyle = GasStyle.flow,
   });
 
   /// The size of an art pixel, in logical pixels.
@@ -104,9 +109,25 @@ class PixelArt {
   /// Of the clouds under [PixelArtEffect.stars]. 0 is a black sky.
   final double nebulaBrightness;
 
+  /// How far apart the hues of the sky's clouds are. At 0, they are all of one
+  /// blue. At 1, they go from teal over violet to plum.
+  final double skyColorfulness;
+
+  /// Only with [PixelArtEffect.shapes].
+  final GasStyle gasStyle;
+
+  /// Whether a crossfade is a dissolve, with art pixels of one size. Where only
+  /// a part of the page is pixel art, they still grow.
+  bool get hasDissolve =>
+      effects.contains(PixelArtEffect.dissolve) &&
+      place == PixelArtPlace.everywhere &&
+      method == PixelArtMethod.layers &&
+      colors is! AllColors;
+
   PixelArtLook get look => (
     hasOwnPalettes: effects.contains(PixelArtEffect.palettes),
     colors: colors,
+    skyColorfulness: skyColorfulness,
     dither: dither,
     ditherStrength: ditherStrength,
     contrast: contrast,
@@ -127,6 +148,8 @@ class PixelArt {
     Set<PixelArtEffect>? effects,
     Upscaling? upscaling,
     double? nebulaBrightness,
+    double? skyColorfulness,
+    GasStyle? gasStyle,
   }) => PixelArt(
     pixelSize: pixelSize ?? this.pixelSize,
     place: place ?? this.place,
@@ -143,6 +166,8 @@ class PixelArt {
     effects: effects ?? this.effects,
     upscaling: upscaling ?? this.upscaling,
     nebulaBrightness: nebulaBrightness ?? this.nebulaBrightness,
+    skyColorfulness: skyColorfulness ?? this.skyColorfulness,
+    gasStyle: gasStyle ?? this.gasStyle,
   );
 }
 
@@ -190,6 +215,10 @@ enum PixelArtEffect {
   /// own grid.
   gliding,
 
+  /// With [snapping], a planet keeps its pixels until it looks different by
+  /// about an art pixel.
+  holding,
+
   /// The planets and the disk turn in steps, like a drawn animation.
   stepping,
 
@@ -205,9 +234,10 @@ enum PixelArtEffect {
 
 /// What turns a color into its art color.
 typedef PixelArtLook = ({
-  /// Each body has its own colors, not those of [colors].
+  /// Whether the scene and each body have palettes of their own.
   bool hasOwnPalettes,
   PixelArtColors colors,
+  double skyColorfulness,
   Dither dither,
   double ditherStrength,
   double contrast,
@@ -510,7 +540,9 @@ enum PixelArtStyle {
   sprite(
     PixelArt(
       pixelSize: 5,
-      colors: RampColors(sceneRamps, firstRampError: 0.25),
+      colors: LightnessLevels(14),
+      skyColorfulness: 0.4,
+      gasStyle: GasStyle.swirls,
       dither: Dither.bayer2,
       ditherStrength: 0.4,
       contrast: 1.1,
@@ -523,6 +555,7 @@ enum PixelArtStyle {
         PixelArtEffect.glow,
         PixelArtEffect.snapping,
         PixelArtEffect.gliding,
+        PixelArtEffect.holding,
         PixelArtEffect.stepping,
         PixelArtEffect.closeUp,
         PixelArtEffect.dissolve,

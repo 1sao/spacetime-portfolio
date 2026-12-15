@@ -10,6 +10,7 @@ import '../../space/frame_snapshot.dart';
 import '../render/scene_resolution.dart';
 import '../render/sky/sky_cache.dart';
 import 'pixel_art.dart';
+import 'pixel_grid.dart';
 import 'star_catalog.dart';
 import 'star_lensing.dart';
 
@@ -72,6 +73,7 @@ class _View {
     required this.artPixel,
     required this.canvasScale,
     required this.smallestMove,
+    required this.glide,
   });
 
   factory _View.of(
@@ -101,6 +103,7 @@ class _View {
       smallestMove: enlargement == null
           ? 1 / resolution.scale
           : 1 / enlargement.pixelRatio,
+      glide: enlargement?.glide ?? 1,
     );
   }
 
@@ -130,6 +133,9 @@ class _View {
   /// The steps in which a star moves, in logical pixels.
   final double smallestMove;
 
+  /// As [LayerEnlargement.glide].
+  final double glide;
+
   @override
   bool operator ==(Object other) =>
       other is _View &&
@@ -146,7 +152,8 @@ class _View {
       other.countScale == countScale &&
       other.artPixel == artPixel &&
       other.canvasScale == canvasScale &&
-      other.smallestMove == smallestMove;
+      other.smallestMove == smallestMove &&
+      other.glide == glide;
 
   @override
   int get hashCode => Object.hash(twinkleStep, forward, target, artPixel);
@@ -167,10 +174,10 @@ class _StarPainter {
 
   /// From dim to bright. The clouds add their violet to them.
   static const _colors = {
-    StarColor.red: [0xFF4A1412, 0xFF97261A, 0xFFE2501C, 0xFFFFD9A0],
-    StarColor.orange: [0xFF4A2408, 0xFFA84E10, 0xFFEA9A20, 0xFFFFF1BF],
+    StarColor.red: [0xFF3A1C1C, 0xFF7E3A30, 0xFFD07A52, 0xFFFFE2BC],
+    StarColor.orange: [0xFF3A2818, 0xFF8A5C30, 0xFFDCA860, 0xFFFFF3D2],
     StarColor.white: [0xFF2E2E34, 0xFF6C6C70, 0xFFC4C2B8, 0xFFFFFFFF],
-    StarColor.blue: [0xFF16285A, 0xFF2F55A0, 0xFF6FA4E4, 0xFFE4F4FF],
+    StarColor.blue: [0xFF1C2A4E, 0xFF425F96, 0xFF8AB0E0, 0xFFE8F5FF],
   };
 
   final _View _view;
@@ -363,9 +370,15 @@ class _StarPainter {
 
   /// Where the middle square of a star starts, in logical pixels.
   (double left, double top) _placeOf(double x, double y) {
-    final _View(:target, :focalLength, :artPixel, :smallestMove) = _view;
-    double round(double value) =>
-        (value / smallestMove).floorToDouble() * smallestMove;
+    final _View(:target, :focalLength, :artPixel, :smallestMove, :glide) =
+        _view;
+    double round(double value) {
+      final onGrid = (value / artPixel).roundToDouble() * artPixel;
+      final glided = onGrid + (value - onGrid) * glide;
+      // A little more, or a star on the grid can round to the move before it.
+      return (glided / smallestMove + 1e-6).floorToDouble() * smallestMove;
+    }
+
     return (
       round(target.x + x * focalLength - artPixel / 2),
       round(target.y - y * focalLength - artPixel / 2),

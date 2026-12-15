@@ -7,6 +7,7 @@ import '../../space/rgb.dart';
 import '../render/sky/sky_cache.dart';
 import 'nebula.dart';
 import 'pixel_art.dart';
+import 'ramps.dart';
 import 'star_catalog.dart';
 import 'star_layer.dart';
 import 'star_nest.dart';
@@ -76,6 +77,7 @@ class PixelSky {
     PixelArtLook look,
   ) async {
     final image = await nebula.toImage(
+      ramps: nebulaRampsAt(look.skyColorfulness),
       brightness: brightness,
       change: (Rgb color) => look.beforeGrading(color),
     );

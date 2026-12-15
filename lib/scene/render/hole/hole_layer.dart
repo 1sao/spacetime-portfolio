@@ -1,7 +1,5 @@
 import 'dart:ui';
 
-import 'package:vector_math/vector_math_64.dart' show Vector3;
-
 import '../../../space/frame_snapshot.dart';
 import '../../pixel_art/pixel_art_uniforms.dart';
 import '../../pixel_art/pixel_grid.dart';
@@ -45,18 +43,19 @@ class HoleLayer {
   final PixelArtUniforms _pixelArt;
   final Samplers _samplers;
 
-  void set(FrameSnapshot frame, SceneResolution resolution) {
-    _camera.set(frame, resolution, center: Vector3.zero());
+  void set(
+    FrameSnapshot frame,
+    SceneResolution resolution, {
+    required GridPlace? place,
+  }) {
+    _camera.set(frame, resolution, place: place);
     _hole.set(spinTime: frame.clocks.holeSpinTime);
     final sky = _sky.setAndBake(resolution);
     _isOverStars.set(_stars.areShownAt(resolution) ? 1 : 0);
     _samplers.set([
       ..._images,
       sky,
-      _pixelArt.set(
-        resolution.pixelArt,
-        place: resolution.placeOnGrid(frame, Vector3.zero()),
-      ),
+      _pixelArt.set(resolution.pixelArt, place: place),
     ]);
   }
 

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:spacetime_portfolio/space/scroll/default_station_transition.dart';
 import 'package:spacetime_portfolio/space/scroll/scroll_script.dart';
 import 'package:spacetime_portfolio/space/scroll/station_change_shot_decorator.dart';
+import 'package:spacetime_portfolio/space/scroll/station_crossfade.dart';
 import 'package:vector_math/vector_math_64.dart';
 
 import '../../frames.dart';
@@ -40,6 +41,22 @@ void main() {
       expect(shot.station, same(stations[2]));
     }
     expect(shots.last.softness.isSharp, isTrue);
+  });
+
+  test('without softening, the scene stays sharp and the old view fades at '
+      'once', () {
+    final run = _ChangeRun(
+      script,
+      page: stations[1].middleOffset,
+      softening: .none,
+    )..frame(0);
+    run.page = stations[2].middleOffset;
+
+    final shots = run.framesUntilSettled().toList();
+
+    expect(shots.first.outgoingShot, isNotNull);
+    expect(shots.every((shot) => shot.softness.isSharp), isTrue);
+    expect(shots.last.station, same(stations[2]));
   });
 
   test('when the visitor turns back during a crossfade, the old view comes '
@@ -200,18 +217,24 @@ double _shownPartOf(PositionedStation station, Shot shot) {
 
 /// A [StationChangeShotDecorator] after a page whose offset a test sets.
 class _ChangeRun {
-  _ChangeRun(this.script, {required double page, bool isMotionReduced = false})
-    : _inputs = ValueNotifier((
-        pageOffset: page,
-        pageDestination: null,
-        isMotionReduced: isMotionReduced,
-      ));
+  _ChangeRun(
+    this.script, {
+    required double page,
+    bool isMotionReduced = false,
+    this.softening = .soft,
+  }) : _inputs = ValueNotifier((
+         pageOffset: page,
+         pageDestination: null,
+         isMotionReduced: isMotionReduced,
+       ));
 
   final ScrollScript script;
+  final CrossfadeSoftening softening;
   final ValueNotifier<StationChangeInputs> _inputs;
   late final _decorator = StationChangeShotDecorator(
     _inputs,
-    transitionFor: defaultStationTransition,
+    transitionFor: (change) =>
+        defaultStationTransition(change, softening: softening),
   );
 
   double get page => _inputs.value.pageOffset;

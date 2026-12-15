@@ -3,6 +3,7 @@ import 'dart:ui';
 import '../../space/system/body_look.dart';
 import '../render/shader/blank_image.dart';
 import '../render/shader/checked_uniforms.dart';
+import 'held_body_views.dart';
 import 'pixel_art.dart';
 import 'pixel_art_table.dart';
 import 'pixel_grid.dart';
@@ -11,6 +12,7 @@ import 'pixel_grid.dart';
 /// all of it.
 typedef AppliedPixelArt = ({
   PixelArtTables tables,
+  HeldBodyViews heldBodyViews,
   Set<PixelArtEffect> effects,
   double nebulaBrightness,
   double strength,

@@ -22,7 +22,10 @@ Ringed ringedLook(Look look) {
       look.element3.w,
       look.element7.w,
       look.element5.w,
-      look.element6.w
+      look.element6.w,
+      look.element11.x,
+      look.element11.y,
+      look.element11.z
     )
   );
 }

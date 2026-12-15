@@ -9,6 +9,7 @@ import '../../space/system/body_look.dart';
 import 'dissolve.dart';
 import 'drawn_bodies.dart';
 import 'pixel_art.dart';
+import 'ramps.dart';
 
 /// The tables of the look in [pixelArtProvider]. Null until they are ready.
 /// While those of a new look are computed, they are the last ones.
@@ -49,15 +50,21 @@ extension on PixelArtLook {
   /// most of it.
   PixelArtLook get forScene => !hasOwnPalettes
       ? this
-      : (
-          hasOwnPalettes: true,
-          colors: colors,
-          dither: dither,
+      : withColors(
+          RampColors(sceneRampsAt(skyColorfulness), firstRampError: 0.25),
           ditherStrength: ditherStrength * 0.5,
-          contrast: contrast,
-          saturation: saturation,
-          gamma: gamma,
         );
+
+  PixelArtLook withColors(PixelArtColors colors, {double? ditherStrength}) => (
+    hasOwnPalettes: hasOwnPalettes,
+    colors: colors,
+    skyColorfulness: skyColorfulness,
+    dither: dither,
+    ditherStrength: ditherStrength ?? this.ditherStrength,
+    contrast: contrast,
+    saturation: saturation,
+    gamma: gamma,
+  );
 }
 
 class PixelArtTables {
@@ -67,15 +74,9 @@ class PixelArtTables {
       PixelArtTables._(look, await PixelArtTable.compute(look.forScene), {
         if (look.hasOwnPalettes)
           for (final MapEntry(key: body, value: drawn) in drawnBodies.entries)
-            body: await PixelArtTable.compute((
-              hasOwnPalettes: true,
-              colors: RampColors(drawn.ramps),
-              dither: look.dither,
-              ditherStrength: look.ditherStrength,
-              contrast: look.contrast,
-              saturation: look.saturation,
-              gamma: look.gamma,
-            )),
+            body: await PixelArtTable.compute(
+              look.withColors(RampColors(drawn.ramps)),
+            ),
       }, await Dissolve.compute());
 
   final PixelArtLook look;

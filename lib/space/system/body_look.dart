@@ -89,6 +89,22 @@ final class RingedLook extends BodyLook {
 
   final Turbulence turbulence;
 
+  RingedLook withTurbulence(Turbulence turbulence) => RingedLook(
+    base: base,
+    wideBand: wideBand,
+    thinBand: thinBand,
+    darkBand: darkBand,
+    bandFrequencies: bandFrequencies,
+    rim: rim,
+    absorption: absorption,
+    ringColor: ringColor,
+    ringStripeColor: ringStripeColor,
+    ringLayout: ringLayout,
+    ringFrequencies: ringFrequencies,
+    ringOpacity: ringOpacity,
+    turbulence: turbulence,
+  );
+
   static const paleGold = RingedLook(
     base: Rgb(0.85, 0.75, 0.58),
     wideBand: Rgb(0.78, 0.62, 0.42),

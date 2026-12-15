@@ -4,11 +4,11 @@ import 'package:vector_math/vector_math_64.dart' show Vector3;
 
 import '../../../space/camera/screen_extent.dart';
 import '../../../space/frame_snapshot.dart';
-import '../../../space/system/body.dart';
 import '../../../space/system/body_look.dart';
+import '../../../space/system/turbulence.dart';
+import '../../pixel_art/held_body_views.dart';
 import '../../pixel_art/pixel_art_uniforms.dart';
 import '../../pixel_art/pixel_grid.dart';
-import '../../pixel_art/plain_shapes.dart';
 import '../hole/hole_textures.dart';
 import '../hole/hole_uniforms.dart';
 import '../hole/lensing_radius.dart';
@@ -29,42 +29,45 @@ const flatLayerAsset = 'shaders/flat_layer.frag';
 class BodyLayer {
   BodyLayer(
     FragmentProgram program,
-    BodyLook look,
-    Looks looks, {
+    BodyLook look, {
+    required BodyLook drawnLook,
+    required HoleLook holeLook,
+    required Lighting lighting,
     required PlanetTextures? planetTextures,
     required HoleTextures holeTextures,
-    required bool hasPlainShapes,
   }) : this._(
          program.fragmentShader(),
          look,
-         looks,
+         drawnLook,
+         holeLook,
+         lighting,
          planetTextures,
          holeTextures,
-         hasPlainShapes,
        );
 
   BodyLayer._(
     this.fragmentShader,
     this._look,
-    Looks looks,
+    this._drawnLook,
+    HoleLook holeLook,
+    Lighting lighting,
     PlanetTextures? planetTextures,
     HoleTextures holeTextures,
-    bool hasPlainShapes,
   ) : _images = [...?planetTextures?.images, ...holeTextures.images],
       _camera = CameraUniforms(fragmentShader),
-      _hole = HoleUniforms(fragmentShader, looks.hole),
-      _body = BodyUniforms(
-        fragmentShader,
-        hasPlainShapes ? _look.plain : _look,
-        hasPlainShapes ? looks.lighting.plain : looks.lighting,
-      ),
+      _hole = HoleUniforms(fragmentShader, holeLook),
+      _body = BodyUniforms(fragmentShader, _drawnLook, lighting),
       _pixelArt = PixelArtUniforms(fragmentShader),
       _samplers = Samplers(fragmentShader) {
     planetTextures?.setSizes(fragmentShader);
   }
 
   final FragmentShader fragmentShader;
+
+  /// The look of the system's own body, which has the colors of the pixel art.
   final BodyLook _look;
+
+  final BodyLook _drawnLook;
   final List<Image> _images;
   final CameraUniforms _camera;
   final HoleUniforms _hole;
@@ -72,42 +75,47 @@ class BodyLayer {
   final PixelArtUniforms _pixelArt;
   final Samplers _samplers;
 
-  /// The boxes that the body in [pose] is drawn in, in the drawn scene's
+  Turbulence get gas => switch (_drawnLook) {
+    RingedLook(:final turbulence) => turbulence,
+    _ => Turbulence.none,
+  };
+
+  /// The boxes that the body in [view] is drawn in, in the drawn scene's
   /// logical pixels: its own box, and the rest of the lensing sphere's box,
-  /// where the bent rays can show it. The boxes do not overlap, so no pixel
-  /// is drawn twice.
-  List<Rect> boxesOf(
-    BodyPose pose,
-    FrameSnapshot frame,
-    SceneResolution resolution,
-  ) {
-    final bodyBox = frame.boxOfSphere(
-      pose.sphere.center,
-      pose.reach,
-      resolution,
-    );
-    final lensingBox = frame.boxOfSphere(
-      Vector3.zero(),
-      lensingRadius,
-      resolution,
-    );
-    return [
-      bodyBox,
-      ...lensingBox.rectsOutside([bodyBox]),
-    ];
+  /// where the bent rays can show it. Once each is moved to its [place], the
+  /// boxes do not overlap, so no pixel is drawn twice.
+  ({Rect body, List<Rect> bentRays}) boxesOf(
+    BodyView view,
+    SceneResolution resolution, {
+    required GridPlace? place,
+  }) {
+    final (:frame, :pose) = view;
+    final shift = (place?.shift ?? Offset.zero) * resolution.scale;
+    final body = frame
+        .boxOfSphere(pose.sphere.center, pose.reach, resolution)
+        .shift(shift);
+    final lensing = frame
+        .boxOfSphere(Vector3.zero(), lensingRadius, resolution)
+        .shift(shift);
+    final bodyOnHole = place == null
+        ? body
+        : body.shift((place.move - place.holeMove) * resolution.scale);
+    return (body: body, bentRays: lensing.rectsOutside([bodyOnHole]));
   }
 
-  void set(BodyPose pose, FrameSnapshot frame, SceneResolution resolution) {
-    _camera.set(frame, resolution, center: pose.sphere.center);
-    _hole.set(spinTime: frame.clocks.holeSpinTime);
+  void set(
+    BodyView view,
+    SceneResolution resolution, {
+    required GridPlace? place,
+    required double holeSpinTime,
+  }) {
+    final (:frame, :pose) = view;
+    _camera.set(frame, resolution, place: place);
+    _hole.set(spinTime: holeSpinTime);
     _body.set(pose, frame.camera);
     _samplers.set([
       ..._images,
-      _pixelArt.set(
-        resolution.pixelArt,
-        place: resolution.placeOnGrid(frame, pose.sphere.center),
-        body: _look,
-      ),
+      _pixelArt.set(resolution.pixelArt, place: place, body: _look),
     ]);
   }
 

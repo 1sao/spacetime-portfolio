@@ -17,11 +17,20 @@ class GasTextures implements PlanetTextures {
   /// Draws the textures with [program], `shaders/gas_textures.frag`.
   ///
   /// Plain ones have so few texels that only the larger shapes are left.
-  GasTextures.bake(FragmentProgram program, {bool isPlain = false})
-    : this(
-        streaks: GasFlowTextures._bake(program, GasFlow.streaks, isPlain),
-        vortices: GasFlowTextures._bake(program, GasFlow.vortices, isPlain),
-      );
+  /// [shapeSize] is how large the shapes are, compared with the usual ones.
+  factory GasTextures.bake(
+    FragmentProgram program, {
+    bool isPlain = false,
+    double shapeSize = 1,
+  }) {
+    GasFlowTextures bake(GasFlow flow) => GasFlowTextures._bake(
+      program,
+      flow,
+      isPlain: isPlain,
+      shapeSize: shapeSize,
+    );
+    return GasTextures(streaks: bake(.streaks), vortices: bake(.vortices));
+  }
 
   /// Textures of one black texel each, for a scene without ringed planets.
   /// The shader needs an image for each sampler.
@@ -56,9 +65,10 @@ class GasFlowTextures {
 
   factory GasFlowTextures._bake(
     FragmentProgram program,
-    GasFlow flow,
-    bool isPlain,
-  ) {
+    GasFlow flow, {
+    required bool isPlain,
+    required double shapeSize,
+  }) {
     Image bake(_TextureKind kind, {required int columns, required int rows}) {
       // With the border of one texel on the left and right.
       final width = columns + 2;
@@ -68,6 +78,7 @@ class GasFlowTextures {
           .set(width.toDouble(), rows.toDouble());
       shader.getSingleUniformFloat('uFlow').set(flow.shaderValue);
       shader.getSingleUniformFloat('uKind').set(kind.shaderValue);
+      shader.getSingleUniformFloat('uShapeSize').set(shapeSize);
       return shader.bakeAndDispose(width, rows);
     }
 

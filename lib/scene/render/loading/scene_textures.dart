@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../pixel_art/gas_style.dart';
 import '../../pixel_art/pixel_sky.dart';
 import '../../pixel_art/plain_shapes.dart';
 import '../bodies/gas_textures.dart';
@@ -31,6 +32,8 @@ final sceneTexturesProvider = FutureProvider<SceneTextures>((ref) async {
   if (!ref.mounted) throw StateError('The scene was disposed while it loaded.');
   final textures = SceneTextures(
     gas: GasTextures.bake(gasProgram, isPlain: hasPlainShapes),
+    bakeLargeGas: () =>
+        GasTextures.bake(gasProgram, isPlain: true, shapeSize: 2),
     kepler: KeplerTextures.bake(keplerProgram, isPlain: hasPlainShapes),
     hole: HoleTextures.bake(holeProgram, hole, isPlain: hasPlainShapes),
     sky: sky,
@@ -41,14 +44,23 @@ final sceneTexturesProvider = FutureProvider<SceneTextures>((ref) async {
 
 /// The textures that the scene's shaders read.
 class SceneTextures {
-  const SceneTextures({
+  SceneTextures({
     required this.gas,
+    required this._bakeLargeGas,
     required this.kepler,
     required this.hole,
     required this.sky,
   });
 
   final GasTextures gas;
+
+  final GasTextures Function() _bakeLargeGas;
+  GasTextures? _largeGas;
+
+  /// For [GasStyle.hasLargeShapes]. Baked at the first use, because few scenes
+  /// need it.
+  GasTextures get largeGas => _largeGas ??= _bakeLargeGas();
+
   final KeplerTextures kepler;
   final HoleTextures hole;
   final SkyCache sky;
@@ -56,6 +68,7 @@ class SceneTextures {
   /// Not of the sky.
   void dispose() {
     gas.dispose();
+    _largeGas?.dispose();
     kepler.dispose();
     hole.dispose();
   }

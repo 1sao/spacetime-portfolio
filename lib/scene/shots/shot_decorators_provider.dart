@@ -13,6 +13,7 @@ import '../../space/scroll/wobble_shot_decorator.dart';
 import '../../viewport/motion.dart';
 import '../framing/scene_screen.dart';
 import '../page_scroll.dart';
+import '../pixel_art/dissolve.dart';
 import '../ref_value_listenable.dart';
 import '../render/loading/scene_detail.dart';
 import '../render/loading/scene_shown.dart';
@@ -46,7 +47,12 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
   );
   final stationChange = StationChangeShotDecorator(
     stationChangeInputs,
-    transitionFor: defaultStationTransition,
+    transitionFor: (change) => defaultStationTransition(
+      change,
+      // Read at each change, because a new decorator would start its
+      // animation again.
+      softening: ref.read(hasDissolveProvider) ? .none : .soft,
+    ),
   );
   final drag = ref.watch(landingDragShotDecoratorProvider);
   final wobble = WobbleShotDecorator(

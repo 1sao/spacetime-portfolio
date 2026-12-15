@@ -72,15 +72,21 @@ class LayeredSceneRenderer implements SceneRenderer {
     required List<Rect> parts,
   }) {
     final FrameSnapshot(:bodies, :camera) = frame;
-    _holeLayer
-      ..set(frame, resolution)
-      ..paintBehind(canvas, frame, resolution);
-    resolution.drawLayer(
-      canvas,
+    final holePlace = resolution.placeOnGrid(
       frame,
       Vector3.zero(),
-      parts,
+      drawnFrame: frame,
+      drawnCenter: Vector3.zero(),
+    );
+    _holeLayer
+      ..set(frame, resolution, place: holePlace)
+      ..paintBehind(canvas, frame, resolution);
+    final holeMove = holePlace?.move ?? Offset.zero;
+    resolution.drawLayer(
+      canvas,
+      resolution.layerParts(const [Rect.largest], parts: parts, move: holeMove),
       _holeLayer.fragmentShader,
+      move: holeMove,
     );
     if (_bodyLayers.isEmpty) return;
 
@@ -96,21 +102,40 @@ class LayeredSceneRenderer implements SceneRenderer {
       ..sort((a, b) => squaredDistanceTo(b).compareTo(squaredDistanceTo(a)));
     for (final index in farthestFirst) {
       final layer = _bodyLayers[index];
-      final pose = bodies[index];
-      final bodyParts = [
-        for (final box in layer.boxesOf(pose, frame, resolution))
-          for (final part in parts)
-            if (part.overlaps(box)) part.intersect(box),
-      ];
-      if (bodyParts.isEmpty) continue;
-      layer.set(pose, frame, resolution);
-      resolution.drawLayer(
-        canvas,
+      final view = resolution.viewOfBody(index, frame, gas: layer.gas);
+      final place = resolution.placeOnGrid(
         frame,
-        pose.sphere.center,
-        bodyParts,
-        layer.fragmentShader,
+        bodies[index].sphere.center,
+        drawnFrame: view.frame,
+        drawnCenter: view.pose.sphere.center,
       );
+      final (:body, :bentRays) = layer.boxesOf(view, resolution, place: place);
+      final move = place?.move ?? Offset.zero;
+      // The images of the body in the bent rays stay on the hole.
+      final bentRaysMove = place?.holeMove ?? Offset.zero;
+      final bodyParts = resolution.layerParts([body], parts: parts, move: move);
+      final bentRaysParts = resolution.layerParts(
+        bentRays,
+        parts: parts,
+        move: bentRaysMove,
+      );
+      if (bodyParts.isEmpty && bentRaysParts.isEmpty) continue;
+      layer.set(
+        view,
+        resolution,
+        place: place,
+        // The disk shows in front of the body too, where it turns as it does
+        // around the body.
+        holeSpinTime: frame.clocks.holeSpinTime,
+      );
+      resolution
+        ..drawLayer(canvas, bodyParts, layer.fragmentShader, move: move)
+        ..drawLayer(
+          canvas,
+          bentRaysParts,
+          layer.fragmentShader,
+          move: bentRaysMove,
+        );
     }
   }
 }

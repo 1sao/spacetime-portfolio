@@ -20,24 +20,29 @@ class CrossfadeSceneRenderer implements SceneRenderer {
     SceneResolution resolution, {
     required List<Rect> parts,
   }) {
-    current.paint(canvas, frame, resolution, parts: parts);
-    if (frame.outgoingFrame case (:final frame, :final opacity)) {
-      final dissolve = resolution.hasEffect(PixelArtEffect.dissolve)
-          ? resolution.pixelArt?.tables.dissolve
-          : null;
-      // In a layer, so that the frame fades as one image, not layer by layer.
-      canvas.saveLayer(
-        null,
-        Paint()
-          ..color = Color.fromRGBO(0, 0, 0, dissolve == null ? opacity : 1),
-      );
-      outgoing.paint(canvas, frame, resolution, parts: parts);
-      dissolve?.apply(
-        canvas,
-        opacity,
-        artPixel: resolution.enlargement == null ? 1 : 1 / resolution.scale,
-      );
-      canvas.restore();
+    final outgoingFrame = frame.outgoingFrame;
+    if (outgoingFrame == null) {
+      current.paint(canvas, frame, resolution, parts: parts);
+      return;
     }
+    final (frame: fadingFrame, :opacity) = outgoingFrame;
+    final dissolve = resolution.hasEffect(PixelArtEffect.dissolve)
+        ? resolution.pixelArt?.tables.dissolve
+        : null;
+    SceneResolution resolutionAt(double opacity) =>
+        dissolve == null ? resolution : resolution.inDissolve(opacity);
+    current.paint(canvas, frame, resolutionAt(1 - opacity), parts: parts);
+    // In a layer, so that the frame fades as one image, not layer by layer.
+    canvas.saveLayer(
+      null,
+      Paint()..color = Color.fromRGBO(0, 0, 0, dissolve == null ? opacity : 1),
+    );
+    outgoing.paint(canvas, fadingFrame, resolutionAt(opacity), parts: parts);
+    dissolve?.apply(
+      canvas,
+      opacity,
+      artPixel: resolution.enlargement == null ? 1 : 1 / resolution.scale,
+    );
+    canvas.restore();
   }
 }

@@ -12,6 +12,7 @@ import '../render/scene_renderer.dart';
 import '../render/scene_resolution.dart';
 import '../render/shader/checked_uniforms.dart';
 import 'animation_steps.dart';
+import 'held_body_views.dart';
 import 'pixel_art.dart';
 import 'pixel_art_table.dart';
 import 'pixel_art_uniforms.dart';
@@ -48,6 +49,7 @@ class PixelArtRenderer {
   final PixelArtUniforms _uniforms;
 
   final _steps = AnimationSteps();
+  final _heldBodyViews = HeldBodyViews();
 
   Image? _image;
   _ImageKey? _imageKey;
@@ -84,12 +86,9 @@ class PixelArtRenderer {
             0.0,
             1.0,
           );
-    // With larger ones, a dissolve is only noise.
-    final maxGrowth = pixelArt.effects.contains(PixelArtEffect.dissolve)
-        ? 2
-        : 4;
+    final growth = pixelArt.hasDissolve ? 1 : math.min(enlargement.round(), 4);
     final pixelSize = isEverywhere
-        ? basePixelSize * math.min(enlargement.round(), maxGrowth)
+        ? basePixelSize * growth
         : math.max(
             math.min(2.0, basePixelSize),
             (basePixelSize * strength * pixelRatio).round() / pixelRatio,
@@ -99,6 +98,7 @@ class PixelArtRenderer {
         ? null
         : (
             tables: tables,
+            heldBodyViews: _heldBodyViews,
             effects: pixelArt.effects,
             nebulaBrightness: pixelArt.nebulaBrightness,
             strength: strength,

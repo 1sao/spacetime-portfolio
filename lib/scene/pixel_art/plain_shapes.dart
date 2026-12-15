@@ -4,6 +4,7 @@ import '../../space/rgb.dart';
 import '../../space/system/body_look.dart';
 import '../render/looks.dart';
 import 'drawn_bodies.dart';
+import 'gas_style.dart';
 import 'pixel_art.dart';
 
 /// Whether the scene has the shapes of [PixelArtEffect.shapes].
@@ -32,7 +33,12 @@ extension PlainHole on HoleLook {
 }
 
 extension PlainBody on BodyLook {
-  BodyLook get plain => drawnBodies[this]?.look ?? this;
+  BodyLook plain(GasStyle gasStyle) => switch (drawnBodies[this]?.look) {
+    final RingedLook look => look.withTurbulence(
+      gasStyle.turbulenceOf(look.turbulence),
+    ),
+    final look => look ?? this,
+  };
 }
 
 extension PlainLighting on Lighting {

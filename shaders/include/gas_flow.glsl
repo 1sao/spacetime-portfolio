@@ -16,6 +16,9 @@ uniform vec2 uGasTextureWidths;
 
 const float gasPi = 3.14159265;
 
+// The belts from pole to pole that turn at speeds of their own.
+const float gasBelts = 9.0;
+
 struct Gas {
   // streaksFlow or vorticesFlow.
   float flow;
@@ -28,6 +31,14 @@ struct Gas {
   float spin;
   // How far the flow is through its cycle, from 0 to 1.
   float flowPhase;
+  // How far the slowest of the moving belts have turned on the planet, in
+  // turns.
+  float beltTurn;
+  // The cycles of dark and light that replace the range from the middle shade to
+  // the lightest. 0 leaves the shades as they are.
+  float shadeCycles;
+  // How far the shades are through a cycle, from 0 to 1.
+  float shadePhase;
 };
 
 // The gas at one point, both from -1 to 1: how far it has moved along the
@@ -70,7 +81,11 @@ vec3 gasVelocityAt(float flow, vec3 point) {
 // The gas flows for one cycle, and then starts again. There are two layers of
 // it, half a cycle apart. Each one is invisible when it starts again.
 GasPattern flowingGasPatternAt(Gas gas, vec3 normal) {
-  float turn = gas.spin * 2.0 * gasPi;
+  float belt = floor((normal.y * 0.5 + 0.5) * gasBelts);
+  // From -2 to 2, and a whole number, so that a belt is back at its start when
+  // beltTurn starts again.
+  float beltSpeed = floor(2.5 * sin(belt * 2.4) + 0.5);
+  float turn = (gas.spin + beltSpeed * gas.beltTurn) * 2.0 * gasPi;
   vec3 point = vec3(
     normal.x * cos(turn) - normal.z * sin(turn),
     normal.y,
@@ -87,8 +102,11 @@ GasPattern flowingGasPatternAt(Gas gas, vec3 normal) {
   GasPattern pattern2 =
     gasPatternAt(gas.flow, normalize(point - flowVector * (phase2 - 0.5)));
   float share2 = abs(2.0 * phase1 - 1.0);
+  float shade = mix(pattern1.shade, pattern2.shade, share2);
+  float cycledShade =
+    sin((shade * gas.shadeCycles - gas.shadePhase) * 2.0 * gasPi);
   return GasPattern(
     mix(pattern1.shift, pattern2.shift, share2),
-    mix(pattern1.shade, pattern2.shade, share2)
+    gas.shadeCycles > 0.0 ? cycledShade : shade
   );
 }

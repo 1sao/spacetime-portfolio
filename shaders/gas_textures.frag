@@ -24,6 +24,8 @@
 uniform vec2 uResolution;
 uniform float uFlow;
 uniform float uKind;
+// How large the flow's shapes are. 1 is their usual size.
+uniform float uShapeSize;
 
 out vec4 fragColor;
 
@@ -154,6 +156,9 @@ void main() {
   );
 
   GasFlow flow = uFlow < 0.5 ? streaks : vortices;
+  flow.frequency /= uShapeSize;
+  flow.shadeFrequency /= uShapeSize;
+  flow.stepTime *= uShapeSize;
   // Where the gas at point came from. One call of velocityAt for both kinds,
   // because Direct3D compiles a copy of it for each call.
   vec3 origin = point;
