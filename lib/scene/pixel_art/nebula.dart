@@ -6,6 +6,7 @@ import 'dart:ui';
 import 'package:vector_math/vector_math_64.dart' show Vector3;
 
 import '../../space/rgb.dart';
+import 'puffs.dart';
 import 'ramps.dart';
 import 'sky_map.dart';
 import 'sky_style.dart';
@@ -130,30 +131,16 @@ class Nebula {
         : (light: sum / count, warmth: warmth / sum);
   }
 
-  /// As `shaders/sky_cache.frag` stores a sky. [ramps] go from cold to warm.
-  /// [change] gets each color from 0 to 1, as the screen shows it, and returns
-  /// the light to store.
-  Future<Image> toImage({
+  /// As `shaders/sky_cache.frag` stores a sky, with its cells across a face.
+  /// [ramps] go from cold to warm. [change] gets each color from 0 to 1, as
+  /// the screen shows it, and returns the light to store.
+  Future<({Image image, int cells})> toImage({
     required List<Ramp> ramps,
     required double brightness,
     required SkyStyle style,
     required Rgb Function(Rgb color) change,
   }) async {
-    final pixels = Uint32List(3 * cells * 2 * cells);
-    void fill(int Function(int index) pixelAt) {
-      for (var face = 0; face < 6; face++) {
-        for (var y = 0; y < cells; y++) {
-          var pixel =
-              ((face ~/ 3) * cells + y) * 3 * cells + (face % 3) * cells;
-          var index = _shapes.indexOf(face, 0, y);
-          for (var x = 0; x < cells; x++, pixel++, index++) {
-            pixels[pixel] = pixelAt(index);
-          }
-        }
-      }
-    }
-
-    if (style == .drawn) {
+    if (style case .drawn || .puffs) {
       final ramp = ramps.single;
       final colors = [
         for (var step = 0; step <= (ramp.length - 1) * _stepsPerTone; step++)
@@ -165,11 +152,18 @@ class Nebula {
             ),
           ),
       ];
-      final tones = _drawnTones;
-      fill((index) => colors[(tones.values[index] * _stepsPerTone).round()]);
-    } else {
-      final colors = _storedColors(ramps, brightness, style.seamWidth, change);
-      fill((index) {
+      final tones = style == .drawn ? _drawnTones : _puffTones;
+      return (
+        image: await _imageOf(
+          tones.cells,
+          (index) => colors[(tones.values[index] * _stepsPerTone).round()],
+        ),
+        cells: tones.cells,
+      );
+    }
+    final colors = _storedColors(ramps, brightness, style.seamWidth, change);
+    return (
+      image: await _imageOf(cells, (index) {
         final hue = (1 + 1.6 * _hues.values[index]).round().clamp(
           0,
           ramps.length - 1,
@@ -179,7 +173,23 @@ class Nebula {
             (style.details * _details.values[index]).clamp(-0.6, 0.8);
         final tone = (1.3 + 1.7 * light).clamp(0.0, _maxTone.toDouble());
         return colors[hue * _toneSteps + (tone * _stepsPerTone).round()];
-      });
+      }),
+      cells: cells,
+    );
+  }
+
+  /// The faces of the sky in two rows of three, [pixelAt] each cell's index in
+  /// a [SkyMap] of [cells].
+  static Future<Image> _imageOf(int cells, int Function(int index) pixelAt) {
+    final pixels = Uint32List(3 * cells * 2 * cells);
+    var index = 0;
+    for (var face = 0; face < 6; face++) {
+      for (var y = 0; y < cells; y++) {
+        var pixel = ((face ~/ 3) * cells + y) * 3 * cells + (face % 3) * cells;
+        for (var x = 0; x < cells; x++, pixel++, index++) {
+          pixels[pixel] = pixelAt(index);
+        }
+      }
     }
     final image = Completer<Image>();
     decodeImageFromPixels(
@@ -214,10 +224,19 @@ class Nebula {
   /// How much lighter a cloud's side toward the light is.
   static const _sideLightStrength = 30.0;
 
-  late final SkyMap _drawnTones = _drawnTonesOf(_stops);
+  late final SkyMap _drawnTones = _tonesByShare(
+    _composedLight(_stops, SkyStyle.drawn.details),
+    _drawnShares,
+  ).blurred(1);
 
-  /// The tone of each cell of [SkyStyle.drawn], from 0 for the darkest.
-  static SkyMap _drawnTonesOf(SkyMap stops) {
+  late final SkyMap _puffTones = _puffTonesOf(
+    _composedLight(_stops, SkyStyle.puffs.details),
+  );
+
+  /// The light of the clouds of [SkyStyle.drawn] in each cell, in stops: the
+  /// large clouds, their fine detail by [details], the band and the light from
+  /// one side.
+  static SkyMap _composedLight(SkyMap stops, double details) {
     // Take out the glow around each star: it is less than 5 cells wide.
     final clouds = stops.smallestAround(2).largestAround(2);
     final fine = clouds.blurred(1);
@@ -259,19 +278,69 @@ class Nebula {
           final detail = (fine.values[index] - cloud).clamp(-0.6, 0.8);
           light.values[index] =
               shape +
-              SkyStyle.drawn.details * detail +
+              details * detail +
               composition.sampleAt(face, coarseX, coarseY);
         }
       }
     }
+    return light;
+  }
+
+  /// The share of the sky that has each tone of [SkyStyle.puffs], from the
+  /// darkest.
+  static const _puffShares = [0.55, 0.2, 0.13, 0.095, 0.025];
+
+  /// The cells of the puffs' lattice across one of the nebula's.
+  static const _puffFactor = 2;
+
+  /// How much lighter a cloud is in the middle of the largest puff than at a
+  /// puff's edge, in stops.
+  static const _puffStrength = 1.1;
+
+  /// The share of [_puffStrength] that the side of a puff toward
+  /// [_lightSource] gains, and that its far side loses.
+  static const _puffShadeStrength = 0.7;
+
+  /// The point that lights the puffs of [SkyStyle.puffs]: beyond the upper
+  /// left of the Landing.
+  static final _lightSource = Vector3(-0.725, 0.661, -0.194);
+
+  /// The tone of each cell of [SkyStyle.puffs], from 0 for the darkest, on a
+  /// lattice of [_puffFactor] times as many cells across as [light]'s.
+  static SkyMap _puffTonesOf(SkyMap light) {
+    final cells = light.cells * _puffFactor;
+    final puffs = Puffs.over(cells, lightSource: _lightSource);
+    final lumpy = SkyMap(cells);
+    for (var face = 0; face < 6; face++) {
+      for (var y = 0; y < cells; y++) {
+        for (var x = 0; x < cells; x++) {
+          final index = lumpy.indexOf(face, x, y);
+          lumpy.values[index] =
+              light.sampleAt(
+                face,
+                (x + 0.5) / _puffFactor,
+                (y + 0.5) / _puffFactor,
+              ) +
+              _puffStrength *
+                  (puffs.heights.values[index] +
+                      _puffShadeStrength * puffs.shades.values[index]);
+        }
+      }
+    }
+    // Without the blur, a cell much lighter or darker than all around it would
+    // be a lone speck.
+    return _tonesByShare(lumpy, _puffShares).blurred(1);
+  }
+
+  /// The tone of each cell, from 0 for the darkest, so that each tone has its
+  /// share of the cells. A tone blends into the next where the light passes
+  /// the middle between them.
+  static SkyMap _tonesByShare(SkyMap light, List<double> shares) {
     var darker = 0.0;
     final thresholds = light.quantilesAt([
-      for (final share in _drawnShares.take(_drawnShares.length - 1))
-        darker += share,
+      for (final share in shares.take(shares.length - 1)) darker += share,
     ]);
-    // Each threshold is the middle between two tones, so that a tone blends
-    // into the next where the light passes it.
-    final tones = light.map((value) {
+    return light.map((value) {
       var above = 0;
       while (above < thresholds.length - 1 && value > thresholds[above]) {
         above++;
@@ -283,9 +352,6 @@ class Nebula {
         thresholds.length.toDouble(),
       );
     });
-    // Without this, a cell much lighter or darker than all around it would be
-    // a lone speck.
-    return tones.blurred(1);
   }
 
   static const _maxTone = 3;

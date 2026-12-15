@@ -100,11 +100,13 @@ class SkyMap {
     return sorted[(share * (sorted.length - 1)).round()];
   }
 
-  /// The values that each of [shares] of the cells are below, from a seventh
-  /// of the cells, which is near enough and sorts much faster.
+  /// The values that each of [shares] of the cells are below, from about
+  /// [_quantileSamples] of the cells, which is near enough and sorts much
+  /// faster.
   List<double> quantilesAt(List<double> shares) {
+    final stride = math.max(1, values.length ~/ _quantileSamples);
     final sorted = Float32List.fromList([
-      for (var i = 0; i < values.length; i += 7) values[i],
+      for (var i = 0; i < values.length; i += stride) values[i],
     ])..sort();
     return [
       for (final share in shares) sorted[(share * (sorted.length - 1)).round()],
@@ -112,12 +114,23 @@ class SkyMap {
   }
 
   /// The direction through the middle of a cell, of length 1.
-  Vector3 directionOf(int face, int x, int y) {
+  Vector3 directionOf(int face, int x, int y) =>
+      directionAt(face, x + 0.5, y + 0.5);
+
+  /// The direction through a place in cells from the face's corner, of length
+  /// 1.
+  Vector3 directionAt(int face, double x, double y) {
     final (normal, across, along) = _faces[face];
-    double slope(int cell) =>
-        math.tan((cell + 0.5 - 0.5 * cells) * (math.pi / 2 / cells));
+    double slope(double place) =>
+        math.tan((place - 0.5 * cells) * (math.pi / 2 / cells));
     return (normal + across * slope(x) + along * slope(y)).normalized();
   }
+
+  /// The normal of a face, and the axes across and along it.
+  static (Vector3 normal, Vector3 across, Vector3 along) axesOf(int face) =>
+      _faces[face];
+
+  static const _quantileSamples = 30000;
 
   /// The value in [direction], blended between the nearest four cells.
   double valueToward(Vector3 direction) {

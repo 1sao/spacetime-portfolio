@@ -81,22 +81,59 @@ const _grayNight = [
   Color(0xFF595C80),
 ];
 
-/// The hole, its disk and the jets, and then the sky. A color without much hue
-/// goes to the first ramp.
+/// The clouds of [SkyStyle.puffs], from the darkest sky to the lit side of
+/// the lightest puffs: a muted mauve in even steps of lightness.
+const _mauve = [
+  Color(0xFF120A1C),
+  Color(0xFF2A1A36),
+  Color(0xFF452A55),
+  Color(0xFF6A4174),
+  Color(0xFF956394),
+];
+
+/// [_mauve] without its hues: the same steps of lightness in a blue gray.
+const _grayMauve = [
+  Color(0xFF120A1C),
+  Color(0xFF1D232B),
+  Color(0xFF323841),
+  Color(0xFF4D545E),
+  Color(0xFF717883),
+];
+
+/// The hole's disk with [SkyStyle.puffs]. Its darker tones turn to a deep
+/// magenta, so that its edge goes well with the mauve sky. Its darkest tone is
+/// the darkest sky's: without this, a color a little darker than the sky takes
+/// the hole's darkest tone, and outlines the clouds.
+const _ember = [
+  Color(0xFF120A1C),
+  Color(0xFF34082E),
+  Color(0xFF6A1034),
+  Color(0xFFA8261C),
+  Color(0xFFE0642A),
+  Color(0xFFFFC27A),
+  Color(0xFFFFF4E0),
+];
+
+/// The hole and its disk, the jets, and then the sky. With [SkyStyle.puffs],
+/// the star layer draws the jets, so they have no ramp here.
 List<Ramp> sceneRampsAt(double skyColorfulness, SkyStyle skyStyle) => [
-  _fire,
-  _blue,
+  ...skyStyle == .puffs ? const [_ember] : const [_fire, _blue],
   ...nebulaRampsAt(skyColorfulness, skyStyle),
 ];
 
 /// From cold to warm. At a [skyColorfulness] of 0, they have no hues. At 1,
-/// they go from teal over violet to plum, or for [SkyStyle.drawn] the one ramp
-/// goes from navy to plum.
+/// they go from teal over violet to plum, or for [SkyStyle.drawn] and
+/// [SkyStyle.puffs] the one ramp goes from navy to plum or is mauve.
 List<Ramp> nebulaRampsAt(double skyColorfulness, SkyStyle skyStyle) => [
-  if (skyStyle == .drawn)
+  if (skyStyle case .drawn || .puffs)
     [
-      for (final (tone, color) in _grayNight.indexed)
-        Color.lerp(color, _night[tone], skyColorfulness)!,
+      for (final (tone, color)
+          in (skyStyle == .drawn ? _grayNight : _grayMauve).indexed)
+        Color.lerp(
+          color,
+          (skyStyle == .drawn ? _night : _mauve)[tone],
+          skyColorfulness,
+        )!,
     ]
   else
     for (final ramp in const [_teal, _violet, _plum])

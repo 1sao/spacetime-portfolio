@@ -8,7 +8,8 @@ enum SkyStyle {
     details: 1.1,
     seamWidth: null,
     hasDitheredClouds: true,
-    hasCalmStars: false,
+    stars: .colored,
+    coveringLight: null,
   ),
 
   /// The clouds have flat tones with hard edges between them, and less fine
@@ -17,7 +18,8 @@ enum SkyStyle {
     details: 0.5,
     seamWidth: 0.15,
     hasDitheredClouds: false,
-    hasCalmStars: false,
+    stars: .colored,
+    coveringLight: null,
   ),
 
   /// As [terraced], with half the small stars, and all of them a pale blue.
@@ -25,7 +27,8 @@ enum SkyStyle {
     details: 0.5,
     seamWidth: 0.15,
     hasDitheredClouds: false,
-    hasCalmStars: true,
+    stars: .calm,
+    coveringLight: null,
   ),
 
   /// As a pixel artist draws a night sky. Most of it has the darkest tone, and
@@ -36,14 +39,27 @@ enum SkyStyle {
     details: 1.3,
     seamWidth: 0.2,
     hasDitheredClouds: false,
-    hasCalmStars: true,
+    stars: .calm,
+    coveringLight: null,
+  ),
+
+  /// As [drawn], with clouds of round puffs in a muted mauve, lit from the
+  /// upper left of the Landing, and pink stars that sparkle. The hole is drawn
+  /// over the sky, as an object in front of it.
+  puffs(
+    details: 0.5,
+    seamWidth: 0.2,
+    hasDitheredClouds: false,
+    stars: .sparkling,
+    coveringLight: 0.22,
   );
 
   const SkyStyle({
     required this.details,
     required this.seamWidth,
     required this.hasDitheredClouds,
-    required this.hasCalmStars,
+    required this.stars,
+    required this.coveringLight,
   });
 
   /// How strong the fine detail of the clouds is.
@@ -57,5 +73,24 @@ enum SkyStyle {
   /// dither. Without it, they have hard edges.
   final bool hasDitheredClouds;
 
-  final bool hasCalmStars;
+  final StarStyle stars;
+
+  /// The hole's light, from 0 to 1 in its brightest channel, from which it
+  /// covers the sky with its own colors. Fainter light leaves the sky as it is.
+  /// Null adds all of the hole's light to the sky.
+  final double? coveringLight;
+}
+
+/// How the small squares of the sky's stars look.
+enum StarStyle {
+  /// Each star has the color of its Star Nest point: red, orange, white or
+  /// blue.
+  colored,
+
+  /// As [colored], with half the small stars, and all of them a pale blue.
+  calm,
+
+  /// Pink and white, with long arms on the large stars, and half the small
+  /// stars.
+  sparkling,
 }

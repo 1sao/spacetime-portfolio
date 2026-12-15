@@ -28,8 +28,9 @@ class HoleLayer {
       _camera = CameraUniforms(fragmentShader),
       _hole = HoleUniforms(fragmentShader, look),
       _sky = SkyUniforms(fragmentShader, textures.sky),
-      _stars = StarLayer(textures.sky, pull: look.pull),
+      _stars = StarLayer(textures.sky, look.jetLength, pull: look.pull),
       _isOverStars = fragmentShader.getSingleUniformFloat('uIsOverStars'),
+      _coveringLight = fragmentShader.getSingleUniformFloat('uCoveringLight'),
       _pixelArt = PixelArtUniforms(fragmentShader),
       _samplers = Samplers(fragmentShader);
 
@@ -40,6 +41,7 @@ class HoleLayer {
   final SkyUniforms _sky;
   final StarLayer _stars;
   final UniformFloatSlot _isOverStars;
+  final UniformFloatSlot _coveringLight;
   final PixelArtUniforms _pixelArt;
   final Samplers _samplers;
 
@@ -49,9 +51,18 @@ class HoleLayer {
     required GridPlace? place,
   }) {
     _camera.set(frame, resolution, place: place);
-    _hole.set(spinTime: frame.clocks.holeSpinTime);
+    final coveringLight =
+        resolution.pixelArt?.tables.look.skyStyle.coveringLight;
+    // With a covering light, the star layer draws the jets. Their light fades
+    // too slowly from their middle for a hard edge at a light to give them a
+    // good shape.
+    _hole.set(
+      spinTime: frame.clocks.holeSpinTime,
+      jetGain: coveringLight == null ? 1 : 0,
+    );
     final sky = _sky.setAndBake(resolution);
     _isOverStars.set(_stars.areShownAt(resolution) ? 1 : 0);
+    _coveringLight.set(coveringLight ?? 0);
     _samplers.set([
       ..._images,
       sky,

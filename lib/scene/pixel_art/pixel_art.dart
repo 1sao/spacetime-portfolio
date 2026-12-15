@@ -595,10 +595,10 @@ enum PixelArtStyle {
     PixelArt(
       pixelSize: 5,
       colors: LightnessLevels(14),
-      skyColorfulness: 0.7,
+      skyColorfulness: 1,
       gasStyle: GasStyle.swirls,
       landingZoom: 1.12,
-      skyStyle: SkyStyle.drawn,
+      skyStyle: SkyStyle.puffs,
       readingMotion: ReadingMotion.stopped,
       dither: Dither.bayer2,
       ditherStrength: 0.4,

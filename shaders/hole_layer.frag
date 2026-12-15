@@ -14,6 +14,9 @@
 
 // 1 if stars are drawn under this layer, else 0.
 uniform float uIsOverStars;
+// The light, in its brightest channel, from which the hole's light covers the
+// sky. Fainter light leaves the sky as it is. 0 adds all light to the sky.
+uniform float uCoveringLight;
 
 out vec4 fragColor;
 
@@ -65,10 +68,24 @@ void main() {
   // is many times brighter than the screen can show.
   vec3 caught = min(grade(light), 1.0);
   vec3 notCaughtGraded = grade(light + notCaughtLight);
-  vec3 notCaught = min(notCaughtGraded + cachedSky(direction), 1.0);
+  // With a covering light, the hole is an object in front of the sky, as in a
+  // drawing. Without one, the gas's light and the sky's add up.
+  float brightest =
+    max(notCaughtGraded.r, max(notCaughtGraded.g, notCaughtGraded.b));
+  float covers = uCoveringLight > 0.0 ? step(uCoveringLight, brightest) : 0.0;
+  vec3 sky = cachedSky(direction);
+  vec3 notCaught = min(
+    uCoveringLight > 0.0
+      ? mix(sky, notCaughtGraded, covers)
+      : notCaughtGraded + sky,
+    1.0
+  );
   // Only the shadow and bright gas hide the stars. Elsewhere, this layer adds
   // its light to them.
-  float hidesStars = max(shadowCoverage, step(0.3, notCaughtGraded.r));
+  float hidesStars = max(
+    shadowCoverage,
+    uCoveringLight > 0.0 ? covers : step(0.3, notCaughtGraded.r)
+  );
   fragColor = vec4(
     pixelArtColor(
       mix(notCaught, caught, shadowCoverage),

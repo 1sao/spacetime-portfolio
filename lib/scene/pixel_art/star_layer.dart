@@ -7,6 +7,7 @@ import 'package:vector_math/vector_math_64.dart' show Vector2, Vector3;
 
 import '../../space/camera/camera.dart';
 import '../../space/frame_snapshot.dart';
+import '../../space/system/system.dart';
 import '../render/scene_resolution.dart';
 import '../render/sky/sky_cache.dart';
 import 'pixel_art.dart';
@@ -15,18 +16,22 @@ import 'sky_style.dart';
 import 'star_catalog.dart';
 import 'star_lensing.dart';
 
-/// Draws each star of a [StarCatalog] as a few squares, behind the hole.
+/// Draws each star of a [StarCatalog] as a few squares, behind the hole. When
+/// the hole is drawn over the sky, it also draws the hole's jets.
 ///
 /// A star that the sky's shader draws is one or two art pixels wide, by where
 /// it lies on the grid, and jumps from pixel to pixel as the camera turns. Here
 /// each star keeps its shape, and moves by device pixels.
 class StarLayer {
-  StarLayer(this._cache, {required double pull}) : _lensing = StarLensing(pull);
+  /// [_jetLength] is in world units.
+  StarLayer(this._cache, this._jetLength, {required double pull})
+    : _lensing = StarLensing(pull);
 
   static const _twinklesPerSecond = 6;
 
   final SkyCache _cache;
   final StarLensing _lensing;
+  final double _jetLength;
   final _squares = _Squares();
   _View? _lastView;
 
@@ -49,6 +54,7 @@ class StarLayer {
       _lastView = view;
       _squares.clear();
       _StarPainter(view, _lensing.seenFrom(view.position), _squares).paint();
+      if (view.hasDrawnJets) _JetPainter(view, _jetLength, _squares).paint();
     }
     _squares.draw(canvas);
   }
@@ -75,7 +81,8 @@ class _View {
     required this.canvasScale,
     required this.smallestMove,
     required this.glide,
-    required this.hasCalmStars,
+    required this.starStyle,
+    required this.hasDrawnJets,
   });
 
   factory _View.of(
@@ -106,8 +113,10 @@ class _View {
           ? 1 / resolution.scale
           : 1 / enlargement.pixelRatio,
       glide: enlargement?.glide ?? 1,
-      hasCalmStars:
-          resolution.pixelArt?.tables.look.skyStyle.hasCalmStars ?? false,
+      starStyle:
+          resolution.pixelArt?.tables.look.skyStyle.stars ?? StarStyle.colored,
+      hasDrawnJets:
+          resolution.pixelArt?.tables.look.skyStyle.coveringLight != null,
     );
   }
 
@@ -140,8 +149,10 @@ class _View {
   /// As [LayerEnlargement.glide].
   final double glide;
 
-  /// As [SkyStyle.hasCalmStars].
-  final bool hasCalmStars;
+  final StarStyle starStyle;
+
+  /// Whether the hole's jets are drawn here, and not by the hole's shader.
+  final bool hasDrawnJets;
 
   @override
   bool operator ==(Object other) =>
@@ -161,10 +172,27 @@ class _View {
       other.canvasScale == canvasScale &&
       other.smallestMove == smallestMove &&
       other.glide == glide &&
-      other.hasCalmStars == hasCalmStars;
+      other.starStyle == starStyle &&
+      other.hasDrawnJets == hasDrawnJets;
 
   @override
   int get hashCode => Object.hash(twinkleStep, forward, target, artPixel);
+
+  /// Where the middle square of something that lies [x] to the right and [y]
+  /// up, for each unit ahead, starts, in logical pixels.
+  (double left, double top) placeOf(double x, double y) {
+    double round(double value) {
+      final onGrid = (value / artPixel).roundToDouble() * artPixel;
+      final glided = onGrid + (value - onGrid) * glide;
+      // A little more, or a star on the grid can round to the move before it.
+      return (glided / smallestMove + 1e-6).floorToDouble() * smallestMove;
+    }
+
+    return (
+      round(target.x + x * focalLength - artPixel / 2),
+      round(target.y - y * focalLength - artPixel / 2),
+    );
+  }
 }
 
 enum _StarSize { large, medium, small }
@@ -188,15 +216,23 @@ class _StarPainter {
     StarColor.blue: [0xFF1C2A4E, 0xFF425F96, 0xFF8AB0E0, 0xFFE8F5FF],
   };
 
-  /// Those of each small star with [SkyStyle.hasCalmStars].
+  /// Those of each small star with [StarStyle.calm].
   static const _calmColors = [0xFF1E2234, 0xFF3C4460, 0xFF8890B4, 0xFFE4EAFF];
+
+  /// Those of every star with [StarStyle.sparkling].
+  static const _sparklingColors = [
+    0xFF4A2152,
+    0xFFB04A8C,
+    0xFFF2A2C4,
+    0xFFFFFFFF,
+  ];
 
   final _View _view;
   final Lens? _lens;
   final _Squares _squares;
 
   void paint() {
-    final _View(:catalog, :forward, :right, :up, :countScale, :hasCalmStars) =
+    final _View(:catalog, :forward, :right, :up, :countScale, :starStyle) =
         _view;
     final stars = catalog.stars;
     var count = 0;
@@ -205,7 +241,7 @@ class _StarPainter {
         count +=
             (_starCounts[size]! *
                     countScale *
-                    (hasCalmStars && size == .small ? 0.5 : 1))
+                    (starStyle != .colored && size == .small ? 0.5 : 1))
                 .round(),
     ];
 
@@ -385,21 +421,7 @@ class _StarPainter {
   }
 
   /// Where the middle square of a star starts, in logical pixels.
-  (double left, double top) _placeOf(double x, double y) {
-    final _View(:target, :focalLength, :artPixel, :smallestMove, :glide) =
-        _view;
-    double round(double value) {
-      final onGrid = (value / artPixel).roundToDouble() * artPixel;
-      final glided = onGrid + (value - onGrid) * glide;
-      // A little more, or a star on the grid can round to the move before it.
-      return (glided / smallestMove + 1e-6).floorToDouble() * smallestMove;
-    }
-
-    return (
-      round(target.x + x * focalLength - artPixel / 2),
-      round(target.y - y * focalLength - artPixel / 2),
-    );
-  }
+  (double left, double top) _placeOf(double x, double y) => _view.placeOf(x, y);
 
   /// [x] and [y] are to the right and up, for each unit ahead.
   void _addStar(
@@ -444,9 +466,48 @@ class _StarPainter {
       }
     }
 
+    // Squares at the four corners of a square [reach] art pixels from the
+    // middle.
+    void corners(int reach, int color) {
+      for (final (across, down) in const [(-1, -1), (1, -1), (-1, 1), (1, 1)]) {
+        _addSquares(
+          left + across * reach * artPixel,
+          top + down * reach * artPixel,
+          1,
+          1,
+          color,
+        );
+      }
+    }
+
+    // A long cross with a dot past the end of each arm.
+    void sparkle(int arm) {
+      cross(arm, colors[1]);
+      for (final (across, down) in const [(-1, 0), (1, 0), (0, -1), (0, 1)]) {
+        _addSquares(
+          left + across * (arm + 2) * artPixel,
+          top + down * (arm + 2) * artPixel,
+          1,
+          1,
+          colors[0],
+        );
+      }
+      cross(1, colors[2]);
+      dot(colors[3]);
+    }
+
     switch (size) {
       case .small:
         dot(colors[((isDim ? 0 : 1) + star.phase % 2 + twinkle).clamp(0, 3)]);
+      case .medium when _view.starStyle == .sparkling && star.phase.isOdd:
+        if (twinkle >= 1) corners(2, colors[1]);
+        if (twinkle >= 0) corners(1, colors[2]);
+        dot(colors[3]);
+      case .large when _view.starStyle == .sparkling:
+        if (star.isWide) {
+          _addSquares(left - artPixel, top - artPixel, 3, 3, colors[1]);
+        }
+        sparkle((star.isWide ? 4 : 3) + twinkle);
       case .medium:
         if (twinkle >= 2) cross(2, colors[0]);
         if (twinkle >= 0) cross(1, colors[twinkle >= 1 ? 2 : 1]);
@@ -464,7 +525,11 @@ class _StarPainter {
   }
 
   List<int> _colorsOf(CatalogStar star, _StarSize size) =>
-      _view.hasCalmStars && size == .small ? _calmColors : _colors[star.color]!;
+      switch (_view.starStyle) {
+        .sparkling => _sparklingColors,
+        .calm when size == .small => _calmColors,
+        _ => _colors[star.color]!,
+      };
 
   /// 1 or 2 for a moment when the star is larger, -1 when it is smaller, and 0
   /// for most of the time.
@@ -490,6 +555,122 @@ class _StarPainter {
       rows * artPixel * canvasScale,
       color,
     );
+  }
+}
+
+/// Adds the squares of the hole's jets: a beam along the hole's axis on each
+/// side, widest near the hole, with a light core.
+class _JetPainter {
+  _JetPainter(this._view, this._length, this._squares);
+
+  /// From the beam's edge to its core.
+  static const _colors = [0xFF2E3A7C, 0xFF7C98E0, 0xFFDCE8FF];
+
+  /// For each of [_colors], the beam's half width in art pixels, and how far
+  /// from the hole it keeps it, as a share of its length. Past the last share,
+  /// the color stops.
+  static const _widths = [
+    [(1, 0.3), (0, 0.55)],
+    [(0, 0.35)],
+    [(0, 0.12)],
+  ];
+
+  /// Where the beam starts, in world units from the hole. The hole's disk and
+  /// shadow cover the beam near the hole.
+  static const _start = 1.2 * holeShadowRadius;
+
+  final _View _view;
+
+  /// In world units.
+  final double _length;
+  final _Squares _squares;
+
+  void paint() {
+    final _View(
+      :position,
+      :forward,
+      :right,
+      :up,
+      :focalLength,
+      :artPixel,
+      :width,
+      :height,
+      :canvasScale,
+    ) = _view;
+    // To the right and up, for each unit ahead.
+    Vector2? slopesOf(double height) {
+      final toPoint = Vector3(0, height, 0)..sub(position);
+      final depth = toPoint.dot(forward);
+      if (depth < 0.1) return null;
+      return Vector2(toPoint.dot(right) / depth, toPoint.dot(up) / depth);
+    }
+
+    final middle = slopesOf(0);
+    if (middle == null) return;
+    final (left, top) = _view.placeOf(middle.x, middle.y);
+    // In art pixels from the middle square, down the screen.
+    Vector2? cellsAt(double height) => switch (slopesOf(height)) {
+      final slopes? =>
+        Vector2(slopes.x - middle.x, middle.y - slopes.y) *
+            (focalLength / artPixel),
+      null => null,
+    };
+    // The screen, in art pixels from the middle square, with one to spare.
+    final columns = (-left / artPixel - 1, (width - left) / artPixel + 1);
+    final rows = (-top / artPixel - 1, (height - top) / artPixel + 1);
+
+    // A square on each row that the line from `from` to `to` crosses, or on
+    // each column if it crosses more of those, with halfWidth more on each
+    // side. Only those on the screen, because a close view shows a small part
+    // of a beam that is many screens long.
+    void addStrip(Vector2 from, Vector2 to, int halfWidth, int color) {
+      final along = to - from;
+      final isSteep = along.y.abs() >= along.x.abs();
+      final (start, extent) = isSteep ? (from.y, along.y) : (from.x, along.x);
+      final (first, last) = isSteep ? rows : columns;
+      final steps = extent.abs().ceil();
+      if (steps == 0) return;
+      final (enter, leave) = (
+        (first - start) / extent,
+        (last - start) / extent,
+      );
+      final firstStep = (math.min(enter, leave) * steps).floor().clamp(
+        0,
+        steps,
+      );
+      final lastStep = (math.max(enter, leave) * steps).ceil().clamp(0, steps);
+      for (var step = firstStep; step <= lastStep; step++) {
+        final point = from + along * (step / steps);
+        final (column, row) = (point.x.round(), point.y.round());
+        final (wide, high) = isSteep
+            ? (2 * halfWidth + 1, 1)
+            : (1, 2 * halfWidth + 1);
+        _squares.add(
+          (left + (column - (isSteep ? halfWidth : 0)) * artPixel) *
+              canvasScale,
+          (top + (row - (isSteep ? 0 : halfWidth)) * artPixel) * canvasScale,
+          wide * artPixel * canvasScale,
+          high * artPixel * canvasScale,
+          color,
+        );
+      }
+    }
+
+    for (final side in const [1, -1]) {
+      for (final (color, widths) in _widths.indexed) {
+        var fromShare = 0.0;
+        for (final (halfWidth, toShare) in widths) {
+          final from = cellsAt(
+            side * (_start + (_length - _start) * fromShare),
+          );
+          final to = cellsAt(side * (_start + (_length - _start) * toShare));
+          fromShare = toShare;
+          if (from != null && to != null) {
+            addStrip(from, to, halfWidth, _colors[color]);
+          }
+        }
+      }
+    }
   }
 }
 

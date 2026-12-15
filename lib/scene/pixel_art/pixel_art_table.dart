@@ -53,9 +53,17 @@ extension on PixelArtLook {
       : withColors(
           RampColors(
             sceneRampsAt(skyColorfulness, skyStyle),
-            firstRampError: 0.25,
-            // Those of the hole, its disk and the jets.
-            ditheredRamps: skyStyle.hasDitheredClouds ? null : 2,
+            // The hole's light without much hue goes to its ramp. A sky that
+            // the hole covers has no such light, and there the preference
+            // would give the sky's dark seams the hole's darkest tones.
+            firstRampError: skyStyle.coveringLight == null ? 0.25 : 1,
+            // Those of the hole and its disk and of the jets, unless the hole
+            // is drawn over the sky, with hard edges as a drawn object has.
+            ditheredRamps: skyStyle.coveringLight != null
+                ? 0
+                : skyStyle.hasDitheredClouds
+                ? null
+                : 2,
             // Without this, the hole's faintest light covers the darkest sky
             // with a checkerboard, or else with wide areas of the darkest red.
             hasHardDarkestSteps: skyStyle == .drawn,

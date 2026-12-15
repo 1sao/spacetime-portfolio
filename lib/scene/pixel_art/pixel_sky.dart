@@ -34,7 +34,7 @@ class PixelSky {
   final SkyCache _cache;
   bool _isStarted = false;
   Nebula? _nebula;
-  Image? _image;
+  ({Image image, int cells})? _image;
   (double brightness, PixelArtLook look)? _imageKey;
   (double brightness, PixelArtLook look)? _drawnKey;
 
@@ -64,10 +64,7 @@ class PixelSky {
       _imageKey = key;
       unawaited(_draw(nebula, key));
     }
-    return switch (_image) {
-      final image? => (image: image, cells: nebula.cells),
-      null => null,
-    };
+    return _image;
   }
 
   Future<void> _compute() async {
@@ -87,11 +84,11 @@ class PixelSky {
       style: look.skyStyle,
       change: look.beforeGrading,
     );
-    if (_imageKey != key) return image.dispose();
-    _image?.dispose();
+    if (_imageKey != key) return image.image.dispose();
+    _image?.image.dispose();
     _image = image;
     _drawnKey = key;
   }
 
-  void dispose() => _image?.dispose();
+  void dispose() => _image?.image.dispose();
 }
