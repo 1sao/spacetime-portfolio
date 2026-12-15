@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../scene/pixel_art/gas_style.dart';
 import '../scene/pixel_art/pixel_art.dart';
 import '../scene/pixel_art/reading_stillness.dart';
+import '../scene/pixel_art/sky_palette.dart';
 import '../scene/pixel_art/sky_style.dart';
 import '../scene/softness/section_softness.dart';
 import '../space/scene_softness.dart';
@@ -193,6 +194,13 @@ class PixelArtControls extends ConsumerWidget {
             SkyStyle.values,
             isEnabled: pixelArt.effects.contains(PixelArtEffect.stars),
             change: (skyStyle) => pixelArt.copyWith(skyStyle: skyStyle),
+          ),
+          dropdown(
+            'Sky palette',
+            pixelArt.skyPalette,
+            SkyPalette.values,
+            isEnabled: pixelArt.skyStyle == SkyStyle.puffs,
+            change: (palette) => pixelArt.copyWith(skyPalette: palette),
           ),
           dropdown(
             'Gas giants',

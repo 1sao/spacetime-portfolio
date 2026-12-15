@@ -17,8 +17,18 @@ uniform float uIsOverStars;
 // The light, in its brightest channel, from which the hole's light covers the
 // sky. Fainter light leaves the sky as it is. 0 adds all light to the sky.
 uniform float uCoveringLight;
+// Over the shadow, gas brighter than x, in its brightest channel, rises to
+// between y and 1. 0 and 0 leave it as it is.
+uniform vec2 uSolidGas;
 
 out vec4 fragColor;
+
+// color with more hue: farther from a gray of its brightest channel. A faint
+// color gets up to twice its hue, and a color at 1 keeps it.
+vec3 moreHue(vec3 color) {
+  float brightest = max(color.r, max(color.g, color.b));
+  return max(mix(vec3(brightest), color, 2.0 - brightest), 0.0);
+}
 
 void main() {
   HolePass pass = passHole(rayThrough(pixelAt(FlutterFragCoord().xy)));
@@ -67,16 +77,26 @@ void main() {
   // Each color is limited to 1 before the mix, because the glow at the edge
   // is many times brighter than the screen can show.
   vec3 caught = min(grade(light), 1.0);
+  // Lift faint gas over the shadow, because the disk's light grows with the
+  // length of the ray in it: seen from above, the disk in front looks clear.
+  float caughtBrightest = max(caught.r, max(caught.g, caught.b));
+  if (uSolidGas.y > 0.0 && caughtBrightest > uSolidGas.x) {
+    caught = moreHue(
+      caught * min(mix(uSolidGas.y, 1.0, caughtBrightest), 1.0) /
+        caughtBrightest
+    );
+  }
   vec3 notCaughtGraded = grade(light + notCaughtLight);
   // With a covering light, the hole is an object in front of the sky, as in a
-  // drawing. Without one, the gas's light and the sky's add up.
+  // drawing. Without one, the gas's light and the sky's add up. Give drawn gas
+  // more hue, because faint gas is nearly gray, and takes a gray sky's colors.
   float brightest =
     max(notCaughtGraded.r, max(notCaughtGraded.g, notCaughtGraded.b));
   float covers = uCoveringLight > 0.0 ? step(uCoveringLight, brightest) : 0.0;
   vec3 sky = cachedSky(direction);
   vec3 notCaught = min(
     uCoveringLight > 0.0
-      ? mix(sky, notCaughtGraded, covers)
+      ? mix(sky, moreHue(notCaughtGraded), covers)
       : notCaughtGraded + sky,
     1.0
   );

@@ -52,11 +52,15 @@ extension on PixelArtLook {
       ? this
       : withColors(
           RampColors(
-            sceneRampsAt(skyColorfulness, skyStyle),
+            sceneRampsAt(skyColorfulness, skyStyle, skyPalette),
             // The hole's light without much hue goes to its ramp. A sky that
             // the hole covers has no such light, and there the preference
             // would give the sky's dark seams the hole's darkest tones.
-            firstRampError: skyStyle.coveringLight == null ? 0.25 : 1,
+            firstRampError: skyStyle.coveringLight == null
+                ? 0.25
+                : skyStyle == .puffs
+                ? skyPalette.diskRampError
+                : 1,
             // Those of the hole and its disk and of the jets, unless the hole
             // is drawn over the sky, with hard edges as a drawn object has.
             ditheredRamps: skyStyle.coveringLight != null
@@ -76,6 +80,7 @@ extension on PixelArtLook {
     colors: colors,
     skyColorfulness: skyColorfulness,
     skyStyle: skyStyle,
+    skyPalette: skyPalette,
     dither: dither,
     ditherStrength: ditherStrength ?? this.ditherStrength,
     contrast: contrast,

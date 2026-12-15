@@ -9,6 +9,7 @@ import 'gas_style.dart';
 import 'palette.dart';
 import 'ramps.dart';
 import 'reading_stillness.dart';
+import 'sky_palette.dart';
 import 'sky_style.dart';
 
 /// Null draws the scene as it is. The `pixels` value of the URL's query, such
@@ -40,6 +41,7 @@ class PixelArtNotifier extends Notifier<PixelArt?> {
       gasStyle: GasStyle.values.asNameMap()[query['gas']],
       landingZoom: number('landingZoom'),
       skyStyle: SkyStyle.values.asNameMap()[query['sky']],
+      skyPalette: SkyPalette.values.asNameMap()[query['palette']],
       readingMotion: ReadingMotion.values.asNameMap()[query['reading']],
       effects: query['effects']
           ?.split(',')
@@ -77,6 +79,7 @@ class PixelArt {
     this.gasStyle = GasStyle.flow,
     this.landingZoom = 1,
     this.skyStyle = SkyStyle.nest,
+    this.skyPalette = SkyPalette.mauve,
     this.readingMotion = ReadingMotion.full,
   });
 
@@ -129,6 +132,9 @@ class PixelArt {
 
   final SkyStyle skyStyle;
 
+  /// Only with [SkyStyle.puffs].
+  final SkyPalette skyPalette;
+
   final ReadingMotion readingMotion;
 
   /// Whether a crossfade is a dissolve, with art pixels of one size. Where only
@@ -144,6 +150,7 @@ class PixelArt {
     colors: colors,
     skyColorfulness: skyColorfulness,
     skyStyle: skyStyle,
+    skyPalette: skyPalette,
     dither: dither,
     ditherStrength: ditherStrength,
     contrast: contrast,
@@ -168,6 +175,7 @@ class PixelArt {
     GasStyle? gasStyle,
     double? landingZoom,
     SkyStyle? skyStyle,
+    SkyPalette? skyPalette,
     ReadingMotion? readingMotion,
   }) => PixelArt(
     pixelSize: pixelSize ?? this.pixelSize,
@@ -189,6 +197,7 @@ class PixelArt {
     gasStyle: gasStyle ?? this.gasStyle,
     landingZoom: landingZoom ?? this.landingZoom,
     skyStyle: skyStyle ?? this.skyStyle,
+    skyPalette: skyPalette ?? this.skyPalette,
     readingMotion: readingMotion ?? this.readingMotion,
   );
 }
@@ -261,6 +270,7 @@ typedef PixelArtLook = ({
   PixelArtColors colors,
   double skyColorfulness,
   SkyStyle skyStyle,
+  SkyPalette skyPalette,
   Dither dither,
   double ditherStrength,
   double contrast,

@@ -1,6 +1,8 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import '../../space/rgb.dart';
+import 'sky_palette.dart';
 import 'sky_style.dart';
 
 /// The colors of one material, from its shadow to its brightest light. The hue
@@ -81,31 +83,9 @@ const _grayNight = [
   Color(0xFF595C80),
 ];
 
-/// The clouds of [SkyStyle.puffs], from the darkest sky to the lit side of
-/// the lightest puffs: a muted mauve in even steps of lightness.
-const _mauve = [
-  Color(0xFF120A1C),
-  Color(0xFF2A1A36),
-  Color(0xFF452A55),
-  Color(0xFF6A4174),
-  Color(0xFF956394),
-];
-
-/// [_mauve] without its hues: the same steps of lightness in a blue gray.
-const _grayMauve = [
-  Color(0xFF120A1C),
-  Color(0xFF1D232B),
-  Color(0xFF323841),
-  Color(0xFF4D545E),
-  Color(0xFF717883),
-];
-
-/// The hole's disk with [SkyStyle.puffs]. Its darker tones turn to a deep
-/// magenta, so that its edge goes well with the mauve sky. Its darkest tone is
-/// the darkest sky's: without this, a color a little darker than the sky takes
-/// the hole's darkest tone, and outlines the clouds.
+/// The hole's disk with [SkyStyle.puffs], after the darkest sky. Its darker
+/// tones turn to a deep magenta, so that its edge goes well with a dark sky.
 const _ember = [
-  Color(0xFF120A1C),
   Color(0xFF34082E),
   Color(0xFF6A1034),
   Color(0xFFA8261C),
@@ -116,24 +96,39 @@ const _ember = [
 
 /// The hole and its disk, the jets, and then the sky. With [SkyStyle.puffs],
 /// the star layer draws the jets, so they have no ramp here.
-List<Ramp> sceneRampsAt(double skyColorfulness, SkyStyle skyStyle) => [
-  ...skyStyle == .puffs ? const [_ember] : const [_fire, _blue],
-  ...nebulaRampsAt(skyColorfulness, skyStyle),
-];
+List<Ramp> sceneRampsAt(
+  double skyColorfulness,
+  SkyStyle skyStyle,
+  SkyPalette skyPalette,
+) {
+  final nebula = nebulaRampsAt(skyColorfulness, skyStyle, skyPalette);
+  return [
+    // The disk starts at the darkest sky. Without this, a color a little
+    // darker than the sky takes the disk's darkest tone, and outlines clouds.
+    if (skyStyle == .puffs)
+      [nebula.first.first, ..._ember]
+    else ...const [_fire, _blue],
+    ...nebula,
+  ];
+}
 
 /// From cold to warm. At a [skyColorfulness] of 0, they have no hues. At 1,
-/// they go from teal over violet to plum, or for [SkyStyle.drawn] and
-/// [SkyStyle.puffs] the one ramp goes from navy to plum or is mauve.
-List<Ramp> nebulaRampsAt(double skyColorfulness, SkyStyle skyStyle) => [
-  if (skyStyle case .drawn || .puffs)
+/// they go from teal over violet to plum, or for [SkyStyle.drawn] the one ramp
+/// goes from navy to plum, and for [SkyStyle.puffs] it is [skyPalette].
+List<Ramp> nebulaRampsAt(
+  double skyColorfulness,
+  SkyStyle skyStyle,
+  SkyPalette skyPalette,
+) => [
+  if (skyStyle == .drawn)
     [
-      for (final (tone, color)
-          in (skyStyle == .drawn ? _grayNight : _grayMauve).indexed)
-        Color.lerp(
-          color,
-          (skyStyle == .drawn ? _night : _mauve)[tone],
-          skyColorfulness,
-        )!,
+      for (final (tone, color) in _grayNight.indexed)
+        Color.lerp(color, _night[tone], skyColorfulness)!,
+    ]
+  else if (skyStyle == .puffs)
+    [
+      for (final color in skyPalette.colors)
+        Color.lerp(color.grayed, color, skyColorfulness)!,
     ]
   else
     for (final ramp in const [_teal, _violet, _plum])
@@ -153,5 +148,19 @@ extension BlendedRamp on Ramp {
       (tone - darker).clamp(0.0, 1.0),
     )!;
     return Rgb(color.r, color.g, color.b);
+  }
+}
+
+extension on Color {
+  /// A blue gray of about the same lightness.
+  Color get grayed {
+    final luminance = 0.2126 * r * r + 0.7152 * g * g + 0.0722 * b * b;
+    final gray = math.sqrt(luminance);
+    return Color.from(
+      alpha: 1,
+      red: gray * 0.92,
+      green: gray * 0.97,
+      blue: gray * 1.1,
+    );
   }
 }

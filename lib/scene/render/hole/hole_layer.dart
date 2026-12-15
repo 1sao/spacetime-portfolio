@@ -31,8 +31,19 @@ class HoleLayer {
       _stars = StarLayer(textures.sky, look.jetLength, pull: look.pull),
       _isOverStars = fragmentShader.getSingleUniformFloat('uIsOverStars'),
       _coveringLight = fragmentShader.getSingleUniformFloat('uCoveringLight'),
+      _faintestSolidGas = fragmentShader.getUniformFloat('uSolidGas', 0),
+      _solidGasLight = fragmentShader.getUniformFloat('uSolidGas', 1),
       _pixelArt = PixelArtUniforms(fragmentShader),
       _samplers = Samplers(fragmentShader);
+
+  /// The light of the hole's gas over its shadow, from 0 to 1 in its brightest
+  /// channel, from which the gas is drawn as solid when the hole covers the
+  /// sky. Fainter gas stays as it is.
+  static const _faintestSolidGasLight = 0.03;
+
+  /// The light that the faintest solid gas rises to, from 0 to 1. Brighter gas
+  /// rises less, up to 1.
+  static const _lowestSolidGasLight = 0.4;
 
   final FragmentShader fragmentShader;
   final List<Image> _images;
@@ -42,6 +53,8 @@ class HoleLayer {
   final StarLayer _stars;
   final UniformFloatSlot _isOverStars;
   final UniformFloatSlot _coveringLight;
+  final UniformFloatSlot _faintestSolidGas;
+  final UniformFloatSlot _solidGasLight;
   final PixelArtUniforms _pixelArt;
   final Samplers _samplers;
 
@@ -63,6 +76,9 @@ class HoleLayer {
     final sky = _sky.setAndBake(resolution);
     _isOverStars.set(_stars.areShownAt(resolution) ? 1 : 0);
     _coveringLight.set(coveringLight ?? 0);
+    // A hole drawn over the sky has gas as solid as the rest of a drawing.
+    _faintestSolidGas.set(coveringLight == null ? 0 : _faintestSolidGasLight);
+    _solidGasLight.set(coveringLight == null ? 0 : _lowestSolidGasLight);
     _samplers.set([
       ..._images,
       sky,
