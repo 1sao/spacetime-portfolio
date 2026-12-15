@@ -12,6 +12,7 @@ import '../../previews.dart';
 import '../../spacing.dart';
 import '../../type.dart';
 import 'demo_hint.dart';
+import 'demo_placement.dart';
 import 'device_fit.dart';
 import 'device_frame.dart';
 import 'device_lean.dart';
@@ -34,7 +35,7 @@ class AppDemoView extends HookConsumerWidget {
     );
     final isInteractive =
         demo.isInteractive && demo.device.isUsableAt(widthClass);
-    final pose = DevicePose.of(widthClass.sectionLayout, demo.device);
+    final pose = DevicePose.of(DemoPlacement.of(widthClass, demo.device));
     final lineStyle = context.type.entryDetails.copyWith(
       color: SiteColors.fadedPrint,
     );

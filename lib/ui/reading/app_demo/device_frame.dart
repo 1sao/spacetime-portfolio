@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../demos/android/android_screen.dart';
 import '../../../demos/device_kind.dart';
 import '../../../demos/loyalty/loyalty_screen.dart';
-import '../../../viewport/window_size.dart';
 import '../../previews.dart';
+import 'demo_placement.dart';
 
 /// How a drawn device faces the visitor.
 enum DevicePose {
@@ -29,11 +29,10 @@ enum DevicePose {
   /// logical pixels.
   static const _eyeDistance = 1100.0;
 
-  static DevicePose of(SectionLayout layout, DeviceKind device) =>
-      switch ((layout, device)) {
-        (.panel, .phone) => turned,
-        _ => front,
-      };
+  static DevicePose of(DemoPlacement placement) => switch (placement) {
+    .beside => turned,
+    .above => front,
+  };
 
   /// Turns a device by [turn] and [lean] in perspective, or anything that
   /// lies in the device's plane. [scale] is the size that the caller draws
