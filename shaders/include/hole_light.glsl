@@ -152,9 +152,6 @@ vec3 lightAlong(
   return light;
 }
 
-// The pieces of a straight ray that straightLight gathers the jets in.
-const int jetPieces = 2;
-
 // The hole's light along the straight ray from origin along direction,
 // from 0 to len, outside the lensing sphere. unit is world units per hole
 // unit.
@@ -177,16 +174,24 @@ vec3 straightLight(
     sphere,
     false
   );
-  // The jets, in pieces, because their width and fade change along them.
+  // The jets, in a piece on each side of the ray's point nearest the hole,
+  // because jetLight takes their width and fade at one point of a piece. A
+  // bent ray's straight parts end at the lensing sphere, so each is one
+  // piece. Without this, the jets change at the sphere's edge.
   span = sphereSpan(origin, direction, vec3(0.0), uJetLength);
   start = max(span.x, 0.0);
   end = min(span.y, len);
   if (end > start) {
-    vec3 a = (origin + direction * start) / unit;
-    vec3 step = direction * ((end - start) / unit / float(jetPieces));
-    for (int k = 0; k < jetPieces; k++) {
-      light += jetLight(a, a + step, sphere);
-      a += step;
+    float nearest = clamp(-dot(origin, direction), start, end);
+    // A loop, so Direct3D compiles one copy of jetLight.
+    for (int k = 0; k < 2; k++) {
+      float from = k == 0 ? start : nearest;
+      float to = k == 0 ? nearest : end;
+      light += jetLight(
+        (origin + direction * from) / unit,
+        (origin + direction * to) / unit,
+        sphere
+      );
     }
   }
   return light;

@@ -453,13 +453,22 @@ class PaletteColors extends PixelArtColors {
 /// Each color goes to the ramp with the nearest hue, and there to the tone with
 /// the nearest lightness.
 class RampColors extends PixelArtColors {
-  const RampColors(this.ramps, {this.firstRampError = 1, this.ditheredRamps});
+  const RampColors(
+    this.ramps, {
+    this.firstRampError = 1,
+    this.ditheredRamps,
+    this.hasHardDarkestSteps = false,
+  });
 
   final List<Ramp> ramps;
 
   /// How many of the first [ramps] dither. The others have hard edges between
   /// their tones. Null dithers all of them.
   final int? ditheredRamps;
+
+  /// Whether a color between the darkest two tones of a ramp takes one of
+  /// them, also in a ramp that dithers, and the lighter only near it.
+  final bool hasHardDarkestSteps;
 
   /// How much an error counts in the first ramp. Below 1, colors without much
   /// hue go there.
@@ -476,7 +485,13 @@ class RampColors extends PixelArtColors {
     ];
     return (color) {
       final lab = color.okLab;
-      ({PaletteColor darker, PaletteColor lighter, double share, int ramp})?
+      ({
+        PaletteColor darker,
+        PaletteColor lighter,
+        double share,
+        int ramp,
+        int step,
+      })?
       nearest;
       var smallestError = double.infinity;
       for (final (rampIndex, ramp) in ramps.indexed) {
@@ -507,10 +522,14 @@ class RampColors extends PixelArtColors {
             lighter: lighter,
             share: share,
             ramp: rampIndex,
+            step: index,
           );
         }
       }
-      final (:darker, :lighter, :share, :ramp) = nearest!;
+      final (:darker, :lighter, :share, :ramp, :step) = nearest!;
+      if (step == 0 && hasHardDarkestSteps) {
+        return (_) => (share > 0.8 ? lighter : darker).bytes;
+      }
       final strength = ramp < (ditheredRamps ?? ramps.length)
           ? ditherStrength
           : 0;
@@ -576,10 +595,10 @@ enum PixelArtStyle {
     PixelArt(
       pixelSize: 5,
       colors: LightnessLevels(14),
-      skyColorfulness: 0.4,
+      skyColorfulness: 0.7,
       gasStyle: GasStyle.swirls,
       landingZoom: 1.12,
-      skyStyle: SkyStyle.calm,
+      skyStyle: SkyStyle.drawn,
       readingMotion: ReadingMotion.stopped,
       dither: Dither.bayer2,
       ditherStrength: 0.4,

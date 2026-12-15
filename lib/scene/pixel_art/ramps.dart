@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import '../../space/rgb.dart';
+import 'sky_style.dart';
 
 /// The colors of one material, from its shadow to its brightest light. The hue
 /// turns as they get lighter: shadows are cold and lights are warm.
@@ -58,22 +59,51 @@ const _dusk = [
   Color(0xFF30345A),
 ];
 
-/// The hole, its disk and the jets, and then the sky. A color without much hue
-/// goes to the first ramp.
-List<Ramp> sceneRampsAt(double skyColorfulness) => [
-  _fire,
-  _blue,
-  ...nebulaRampsAt(skyColorfulness),
+/// The night of [SkyStyle.drawn], from its darkest sky over navy and violet to
+/// the plum of the brightest clouds. Its lightness grows in even steps, and
+/// stays below the hole's, so that the hole's light keeps its own colors.
+const _night = [
+  Color(0xFF06070F),
+  Color(0xFF12152E),
+  Color(0xFF221F48),
+  Color(0xFF3B2A5A),
+  Color(0xFF62365F),
+  Color(0xFF8A4A6A),
 ];
 
-/// From cold to warm. At 0, all are the same blue. At 1, they go from teal over
-/// violet to plum.
-List<Ramp> nebulaRampsAt(double skyColorfulness) => [
-  for (final ramp in const [_teal, _violet, _plum])
+/// [_night] without its hues: the same steps of lightness in a blue gray.
+const _grayNight = [
+  Color(0xFF06070F),
+  Color(0xFF12162B),
+  Color(0xFF1E2240),
+  Color(0xFF2D3054),
+  Color(0xFF404367),
+  Color(0xFF595C80),
+];
+
+/// The hole, its disk and the jets, and then the sky. A color without much hue
+/// goes to the first ramp.
+List<Ramp> sceneRampsAt(double skyColorfulness, SkyStyle skyStyle) => [
+  _fire,
+  _blue,
+  ...nebulaRampsAt(skyColorfulness, skyStyle),
+];
+
+/// From cold to warm. At a [skyColorfulness] of 0, they have no hues. At 1,
+/// they go from teal over violet to plum, or for [SkyStyle.drawn] the one ramp
+/// goes from navy to plum.
+List<Ramp> nebulaRampsAt(double skyColorfulness, SkyStyle skyStyle) => [
+  if (skyStyle == .drawn)
     [
-      for (final (tone, color) in _dusk.indexed)
-        Color.lerp(color, ramp[tone], skyColorfulness)!,
-    ],
+      for (final (tone, color) in _grayNight.indexed)
+        Color.lerp(color, _night[tone], skyColorfulness)!,
+    ]
+  else
+    for (final ramp in const [_teal, _violet, _plum])
+      [
+        for (final (tone, color) in _dusk.indexed)
+          Color.lerp(color, ramp[tone], skyColorfulness)!,
+      ],
 ];
 
 extension BlendedRamp on Ramp {

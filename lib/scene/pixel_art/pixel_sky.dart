@@ -82,7 +82,7 @@ class PixelSky {
   ) async {
     final (brightness, look) = key;
     final image = await nebula.toImage(
-      ramps: nebulaRampsAt(look.skyColorfulness),
+      ramps: nebulaRampsAt(look.skyColorfulness, look.skyStyle),
       brightness: brightness,
       style: look.skyStyle,
       change: look.beforeGrading,

@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:vector_math/vector_math_64.dart' show Vector3;
+
 import '../../space/rgb.dart';
 import 'ramps.dart';
 import 'sky_map.dart';
@@ -15,7 +17,8 @@ import 'star_nest.dart';
 /// Star Nest's clouds differ little in color: they are all a brown gray. Here
 /// the same differences go from teal over blue and violet to red.
 class Nebula {
-  Nebula._(this._shapes, this._details, this._hues) : cells = _shapes.cells;
+  Nebula._(this._stops, this._shapes, this._details, this._hues)
+    : cells = _shapes.cells;
 
   factory Nebula.of(StarNest nest) {
     final cells = nest.cells ~/ _nestCells;
@@ -68,7 +71,7 @@ class Nebula {
         }
       }
     }
-    return Nebula._(shapes, details, hues);
+    return Nebula._(stops, shapes, details, hues);
   }
 
   /// The cells of the nest across one of the nebula's.
@@ -76,6 +79,10 @@ class Nebula {
 
   /// The cells of the nebula across one of the maps of its large clouds.
   static const _coarseFactor = 4;
+
+  /// The light between the stars of each cell, in stops: one more is twice
+  /// as much light.
+  final SkyMap _stops;
 
   /// How light each cell's large clouds are. 0 is the middle of the sky.
   final SkyMap _shapes;
@@ -146,18 +153,34 @@ class Nebula {
       }
     }
 
-    final colors = _storedColors(ramps, brightness, style.seamWidth, change);
-    fill((index) {
-      final hue = (1 + 1.6 * _hues.values[index]).round().clamp(
-        0,
-        ramps.length - 1,
-      );
-      final light =
-          _shapes.values[index] +
-          (style.details * _details.values[index]).clamp(-0.6, 0.8);
-      final tone = (1.3 + 1.7 * light).clamp(0.0, _maxTone.toDouble());
-      return colors[hue * _toneSteps + (tone * _stepsPerTone).round()];
-    });
+    if (style == .drawn) {
+      final ramp = ramps.single;
+      final colors = [
+        for (var step = 0; step <= (ramp.length - 1) * _stepsPerTone; step++)
+          _stored(
+            change(
+              ramp.colorAt(
+                (step / _stepsPerTone * brightness).seamed(style.seamWidth),
+              ),
+            ),
+          ),
+      ];
+      final tones = _drawnTones;
+      fill((index) => colors[(tones.values[index] * _stepsPerTone).round()]);
+    } else {
+      final colors = _storedColors(ramps, brightness, style.seamWidth, change);
+      fill((index) {
+        final hue = (1 + 1.6 * _hues.values[index]).round().clamp(
+          0,
+          ramps.length - 1,
+        );
+        final light =
+            _shapes.values[index] +
+            (style.details * _details.values[index]).clamp(-0.6, 0.8);
+        final tone = (1.3 + 1.7 * light).clamp(0.0, _maxTone.toDouble());
+        return colors[hue * _toneSteps + (tone * _stepsPerTone).round()];
+      });
+    }
     final image = Completer<Image>();
     decodeImageFromPixels(
       pixels.buffer.asUint8List(),
@@ -167,6 +190,102 @@ class Nebula {
       image.complete,
     );
     return image.future;
+  }
+
+  /// The share of the sky that has each tone of [SkyStyle.drawn], from the
+  /// darkest.
+  static const _drawnShares = [0.6, 0.18, 0.11, 0.065, 0.035, 0.01];
+
+  /// Across the band that [SkyStyle.drawn] gathers its clouds in: a great
+  /// circle that crosses the Landing from its lower left to its upper right,
+  /// moved a little above the hole.
+  static final _bandNormal = Vector3(0.342, -0.933, -0.112);
+  static const _bandOffset = -0.2;
+  static const _bandWidth = 0.25;
+
+  /// How much lighter a cloud is in the middle of the band than far from it,
+  /// in stops.
+  static const _bandStrength = 1.2;
+
+  /// Where the light on the clouds of [SkyStyle.drawn] comes from: the upper
+  /// left of the Landing.
+  static final _toLight = Vector3(-0.707, 0.702, 0.084);
+
+  /// How much lighter a cloud's side toward the light is.
+  static const _sideLightStrength = 30.0;
+
+  late final SkyMap _drawnTones = _drawnTonesOf(_stops);
+
+  /// The tone of each cell of [SkyStyle.drawn], from 0 for the darkest.
+  static SkyMap _drawnTonesOf(SkyMap stops) {
+    // Take out the glow around each star: it is less than 5 cells wide.
+    final clouds = stops.smallestAround(2).largestAround(2);
+    final fine = clouds.blurred(1);
+    final coarse = clouds.shrunk(_coarseFactor).blurred(1).blurred(1);
+    final middle = coarse.quantile(0.5);
+    // The band and the light from one side, on the coarse lattice, because
+    // they change slowly.
+    final composition = SkyMap(coarse.cells);
+    for (var face = 0; face < 6; face++) {
+      for (var y = 0; y < coarse.cells; y++) {
+        for (var x = 0; x < coarse.cells; x++) {
+          final index = coarse.indexOf(face, x, y);
+          final direction = coarse.directionOf(face, x, y);
+          final fromBand =
+              (direction.dot(_bandNormal) - _bandOffset) / _bandWidth;
+          final towardLight =
+              coarse.valueToward((direction + _toLight * 0.02)..normalize()) -
+              coarse.values[index];
+          composition.values[index] =
+              _bandStrength * (math.exp(-fromBand * fromBand) - 0.5) +
+              _sideLightStrength * towardLight;
+        }
+      }
+    }
+    final light = SkyMap(stops.cells);
+    for (var face = 0; face < 6; face++) {
+      for (var y = 0; y < light.cells; y++) {
+        for (var x = 0; x < light.cells; x++) {
+          final index = light.indexOf(face, x, y);
+          final (coarseX, coarseY) = (
+            (x + 0.5) / _coarseFactor,
+            (y + 0.5) / _coarseFactor,
+          );
+          final cloud = coarse.sampleAt(face, coarseX, coarseY);
+          final brightness = 2 * (cloud - middle);
+          final shape = brightness < 0.3
+              ? brightness
+              : 0.3 + 0.1 * (brightness - 0.3);
+          final detail = (fine.values[index] - cloud).clamp(-0.6, 0.8);
+          light.values[index] =
+              shape +
+              SkyStyle.drawn.details * detail +
+              composition.sampleAt(face, coarseX, coarseY);
+        }
+      }
+    }
+    var darker = 0.0;
+    final thresholds = light.quantilesAt([
+      for (final share in _drawnShares.take(_drawnShares.length - 1))
+        darker += share,
+    ]);
+    // Each threshold is the middle between two tones, so that a tone blends
+    // into the next where the light passes it.
+    final tones = light.map((value) {
+      var above = 0;
+      while (above < thresholds.length - 1 && value > thresholds[above]) {
+        above++;
+      }
+      final below = math.max(above - 1, 0);
+      final (from, to) = (thresholds[below], thresholds[below + 1]);
+      return (below + 0.5 + (value - from) / (to - from)).clamp(
+        0.0,
+        thresholds.length.toDouble(),
+      );
+    });
+    // Without this, a cell much lighter or darker than all around it would be
+    // a lone speck.
+    return tones.blurred(1);
   }
 
   static const _maxTone = 3;

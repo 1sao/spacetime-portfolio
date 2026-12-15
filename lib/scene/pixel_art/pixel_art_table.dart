@@ -52,10 +52,13 @@ extension on PixelArtLook {
       ? this
       : withColors(
           RampColors(
-            sceneRampsAt(skyColorfulness),
+            sceneRampsAt(skyColorfulness, skyStyle),
             firstRampError: 0.25,
             // Those of the hole, its disk and the jets.
             ditheredRamps: skyStyle.hasDitheredClouds ? null : 2,
+            // Without this, the hole's faintest light covers the darkest sky
+            // with a checkerboard, or else with wide areas of the darkest red.
+            hasHardDarkestSteps: skyStyle == .drawn,
           ),
           ditherStrength: ditherStrength * 0.5,
         );

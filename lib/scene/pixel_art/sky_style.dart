@@ -26,6 +26,17 @@ enum SkyStyle {
     seamWidth: 0.15,
     hasDitheredClouds: false,
     hasCalmStars: true,
+  ),
+
+  /// As a pixel artist draws a night sky. Most of it has the darkest tone, and
+  /// the clouds gather in a band across the Landing. One ramp goes from navy to
+  /// plum by how light a cloud is, and the light comes from one side. The tones
+  /// have hard edges, and the stars are those of [calm].
+  drawn(
+    details: 1.3,
+    seamWidth: 0.2,
+    hasDitheredClouds: false,
+    hasCalmStars: true,
   );
 
   const SkyStyle({
