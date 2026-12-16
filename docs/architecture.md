@@ -157,7 +157,9 @@ LICENSES/      the license texts of works by other authors, one file each,
                whose first line is the name of the work
 bench/, tool/  the performance tour and its driver, and the recorder of
                the WebGL programs
-web/           the host page, and the script that compiles those programs
+web/           the host page, the script that compiles those programs,
+               the scripts that start Umami and catch early errors, their
+               config, and the stub that names the WebAssembly source map
 ```
 
 `space/` and `content/` are plain Dart: they import no Riverpod. Of
