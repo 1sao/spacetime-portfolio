@@ -18,13 +18,14 @@ import 'star_nest.dart';
 /// Star Nest's clouds differ little in color: they are all a brown gray. Here
 /// the same differences go from teal over blue and violet to red.
 class Nebula {
-  Nebula._(this._stops, this._shapes, this._details, this._hues)
+  Nebula._(this._stops, this._shapes, this._details, this._hues, this.starLight)
     : cells = _shapes.cells;
 
   factory Nebula.of(StarNest nest) {
     final cells = nest.cells ~/ _nestCells;
     final light = SkyMap(cells);
     final warmth = SkyMap(cells);
+    final starLight = SkyMap(cells);
     for (var face = 0; face < 6; face++) {
       for (var y = 0; y < cells; y++) {
         for (var x = 0; x < cells; x++) {
@@ -32,6 +33,7 @@ class Nebula {
           final cloud = _cloudAt(nest, face, x * _nestCells, y * _nestCells);
           light.values[index] = cloud.light;
           warmth.values[index] = cloud.warmth;
+          starLight.values[index] = cloud.starLight;
         }
       }
     }
@@ -72,7 +74,7 @@ class Nebula {
         }
       }
     }
-    return Nebula._(stops, shapes, details, hues);
+    return Nebula._(stops, shapes, details, hues, starLight);
   }
 
   /// The cells of the nest across one of the nebula's.
@@ -96,9 +98,13 @@ class Nebula {
 
   final int cells;
 
-  /// The light between the stars of a cell, and how much more of it is red than
-  /// blue.
-  static ({double light, double warmth}) _cloudAt(
+  /// The light of each cell's stars over the light between them, as an
+  /// average over the cell.
+  final SkyMap starLight;
+
+  /// The light between the stars of a cell, how much more of it is red than
+  /// blue, and the light of its stars over that.
+  static ({double light, double warmth, double starLight}) _cloudAt(
     StarNest nest,
     int face,
     int left,
@@ -127,8 +133,12 @@ class Nebula {
       }
     }
     return count == 0 || sum == 0
-        ? (light: math.max(average, 1e-3), warmth: 0)
-        : (light: sum / count, warmth: warmth / sum);
+        ? (light: math.max(average, 1e-3), warmth: 0, starLight: 0)
+        : (
+            light: sum / count,
+            warmth: warmth / sum,
+            starLight: average - sum / count,
+          );
   }
 
   /// As `shaders/sky_cache.frag` stores a sky, with its cells across a face.

@@ -5,7 +5,7 @@
 // The cells across a face of the cube, for small, medium and large stars. 0
 // draws no stars.
 uniform vec3 uStarCells;
-// The chance that a cell has a star, for each size.
+// The average chance that a cell has a star, for each size.
 uniform vec3 uStarChances;
 // The least distance from a cell's edge to its star, for each size, in the
 // face's units: a face is 2 across.
@@ -15,9 +15,16 @@ uniform float uTwinkleStep;
 // The shapes of medium and large stars (StarShapes), in tiles of
 // 2 * shapeReach + 1 art pixels: red is the tone plus 1, over 4.
 uniform sampler2D uStarShapes;
+// How many stars each part of the sky has (StarDensity): a tile for each
+// face, in a row, with the share of the average over uMaxDensityShare in red.
+uniform sampler2D uStarDensity;
+// StarDensity.maxShare, or 0 to give each part of the sky as many stars.
+uniform float uMaxDensityShare;
 
 const float shapeReach = 9.0;
 const float shapeTiles = 16.0;
+// The texels across a tile of uStarDensity.
+const float densityCells = 32.0;
 
 const float quarterTurn = 1.5707963;
 
@@ -184,6 +191,19 @@ float toneAt(vec2 offset, float size, float kind, float phase) {
   return floor(stored * 4.0 + 0.5) - 1.0;
 }
 
+// The chance that cell, of cells across face, has a star: averageChance
+// times the share of stars that uStarDensity gives its part of the sky.
+float chanceOf(CubeFace face, vec2 cell, float cells, float averageChance) {
+  if (uMaxDensityShare <= 0.0) return averageChance;
+  vec2 place = clamp(
+    (cell + 0.5) / cells,
+    0.5 / densityCells,
+    1.0 - 0.5 / densityCells
+  );
+  vec2 texel = vec2((face.index + place.x) / 6.0, place.y);
+  return averageChance * texture(uStarDensity, texel).r * uMaxDensityShare;
+}
+
 // The tone of the stars at random places on the sky that this pixel shows, or
 // -1 for none. ray is the direction that its ray comes from, after the hole
 // bends it, and scale is the hole's stretch there.
@@ -200,7 +220,7 @@ float skyStarTone(vec3 ray, SkyScale scale) {
     float cells = uStarCells[size];
     vec2 cell = floor((place * 0.5 + 0.5) * cells);
     vec3 hash = starHash(vec3(cell, face.index * 3.0 + float(size)) + 17.0);
-    if (hash.x < uStarChances[size]) {
+    if (hash.x < chanceOf(face, cell, cells, uStarChances[size])) {
       float cellWidth = 2.0 / cells;
       float margin = uStarMargins[size];
       vec2 starPlace = -1.0 + cell * cellWidth + margin +

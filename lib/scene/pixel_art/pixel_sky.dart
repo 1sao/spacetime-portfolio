@@ -7,6 +7,7 @@ import '../render/sky/sky_cache.dart';
 import 'nebula.dart';
 import 'pixel_art.dart';
 import 'ramps.dart';
+import 'star_density.dart';
 import 'star_nest.dart';
 
 /// Whether the scene has the sky of [PixelArtEffect.stars].
@@ -18,7 +19,8 @@ final hasDrawnSkyProvider = Provider<bool>(
   ),
 );
 
-/// The site's sky as a drawing: an image of its clouds.
+/// The site's sky as a drawing: an image of its clouds, and how many stars
+/// each part of it has.
 ///
 /// The result is the same on every visit and every screen, so a finished look
 /// can load it as a file.
@@ -40,6 +42,9 @@ class PixelSky {
   bool get isBusy => _isStarted && (_image == null || _drawnKey != _imageKey);
 
   bool get isComputed => _nebula != null;
+
+  /// The image of [StarDensity]. Null until it is computed.
+  Image? starDensity;
 
   /// Computes the sky, which takes a few tenths of a second.
   void start() {
@@ -65,7 +70,8 @@ class PixelSky {
 
   Future<void> _compute() async {
     final nest = await StarNest.bake(_cache, _nestCells);
-    _nebula = Nebula.of(nest);
+    final nebula = _nebula = Nebula.of(nest);
+    starDensity = await StarDensity.imageOf(nebula.starLight);
   }
 
   Future<void> _draw(
@@ -89,5 +95,8 @@ class PixelSky {
     _drawnKey = key;
   }
 
-  void dispose() => _image?.image.dispose();
+  void dispose() {
+    _image?.image.dispose();
+    starDensity?.dispose();
+  }
 }

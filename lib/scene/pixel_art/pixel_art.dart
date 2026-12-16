@@ -254,6 +254,10 @@ enum PixelArtEffect {
   /// With [stars], each star is brighter or dimmer for a moment at times.
   twinkling,
 
+  /// With [stars], the stars gather where the sharp scene's sky has more of
+  /// them, and leave other parts of the sky nearly empty.
+  starDensity,
+
   /// A planet's glow has a few steps.
   glow,
 
