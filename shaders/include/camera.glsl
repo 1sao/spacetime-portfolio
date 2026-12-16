@@ -1,10 +1,8 @@
 // The camera.
 
 // The scene is drawn small and grown to the screen as pixel art: its size as
-// a fraction of the window's, and the border around it, in its own pixels.
-// The border is out of the window.
+// a fraction of the window's.
 uniform float uScale;
-uniform float uBorder;
 
 // Where the camera's target lands, in logical pixels from the top left.
 uniform vec2 uTargetPixel;
@@ -24,7 +22,7 @@ uniform vec3 uUp;
 
 // The pixel of the screen, in logical pixels, that is drawn at fragCoord.
 vec2 pixelAt(vec2 fragCoord) {
-  return (fragCoord - uBorder) / uScale;
+  return fragCoord / uScale;
 }
 
 // The direction of the ray from the camera through pixel, of length 1.

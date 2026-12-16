@@ -6,7 +6,6 @@ import '../../space/system/system.dart';
 import '../render/hole/lensing_radius.dart';
 import '../render/looks.dart';
 import '../render/scene_resolution.dart';
-import '../render/shader/blank_image.dart';
 import '../render/shader/camera_uniforms.dart';
 import '../render/shader/checked_uniforms.dart';
 import '../render/shader/samplers.dart';
@@ -33,9 +32,6 @@ class StarLayer {
       _chances = fragmentShader.getUniformVec3('uStarChances'),
       _margins = fragmentShader.getUniformVec3('uStarMargins'),
       _twinkleStep = fragmentShader.getSingleUniformFloat('uTwinkleStep'),
-      _maxDensityShare = fragmentShader.getSingleUniformFloat(
-        'uMaxDensityShare',
-      ),
       _panorama = PanoramaUniforms(fragmentShader),
       _samplers = Samplers(fragmentShader) {
     fragmentShader
@@ -56,8 +52,6 @@ class StarLayer {
   /// cells. Fewer cells leave less of a grid in the stars' places.
   static const _chance = 0.7;
 
-  static final _noDensity = blankImage();
-
   static final _shapes = StarShapes.image();
 
   final FragmentShader fragmentShader;
@@ -69,7 +63,6 @@ class StarLayer {
   final UniformVec3Slot _chances;
   final UniformVec3Slot _margins;
   final UniformFloatSlot _twinkleStep;
-  final UniformFloatSlot _maxDensityShare;
   final PanoramaUniforms _panorama;
   final Samplers _samplers;
 
@@ -159,8 +152,7 @@ class StarLayer {
     _chances.set(chances[0], chances[1], chances[2]);
     _margins.set(margins[0], margins[1], margins[2]);
     _twinkleStep.set(twinkleStep.toDouble());
-    _maxDensityShare.set(0);
-    _samplers.set([_path, _shapes, _noDensity]);
+    _samplers.set([_path, _shapes]);
   }
 
   void dispose() => fragmentShader.dispose();

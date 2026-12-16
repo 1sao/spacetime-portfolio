@@ -64,7 +64,6 @@ class GasFlowTextures {
           .set(width.toDouble(), rows.toDouble());
       shader.getSingleUniformFloat('uFlow').set(flow.shaderValue);
       shader.getSingleUniformFloat('uKind').set(kind.shaderValue);
-      shader.getSingleUniformFloat('uShapeSize').set(_shapeSize);
       return shader.bakeAndDispose(width, rows);
     }
 
@@ -76,9 +75,6 @@ class GasFlowTextures {
   }
 
   GasFlowTextures.blank() : this(pattern: blankImage(), velocity: blankImage());
-
-  /// How large the shapes are, compared with those of the flow's own scale.
-  static const _shapeSize = 2.0;
 
   /// The gas at rest: how far it shifts the bands along the planet's axis,
   /// and how much lighter or darker it makes them.

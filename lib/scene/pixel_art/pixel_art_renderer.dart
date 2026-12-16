@@ -45,7 +45,6 @@ class PixelArtRenderer {
       skyFocalLength: skyFocalLength,
       skyPixelRatio: 1 / pixelSize,
       scale: 1 / pixelSize,
-      border: 0,
       pixelArt: tables == null
           ? null
           : (

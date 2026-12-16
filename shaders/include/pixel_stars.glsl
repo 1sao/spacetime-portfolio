@@ -2,29 +2,21 @@
 // each cell of a grid on each face of a cube around the camera. Needs
 // camera.glsl and panorama.glsl.
 
-// The cells across a face of the cube, for small, medium and large stars. 0
-// draws no stars.
+// The cells across a face of the cube, for small, medium and large stars.
 uniform vec3 uStarCells;
 // The average chance that a cell has a star, for each size.
 uniform vec3 uStarChances;
 // The least distance from a cell's edge to its star, for each size, in the
 // face's units: a face is 2 across.
 uniform vec3 uStarMargins;
-// The step of the twinkles, or -1 if the stars do not twinkle.
+// The step of the twinkles.
 uniform float uTwinkleStep;
 // The shapes of medium and large stars (StarShapes), in tiles of
 // 2 * shapeReach + 1 art pixels: red is the tone plus 1, over 4.
 uniform sampler2D uStarShapes;
-// How many stars each part of the sky has (StarDensity): a tile for each
-// face, in a row, with the share of the average over uMaxDensityShare in red.
-uniform sampler2D uStarDensity;
-// StarDensity.maxShare, or 0 to give each part of the sky as many stars.
-uniform float uMaxDensityShare;
 
 const float shapeReach = 9.0;
 const float shapeTiles = 16.0;
-// The texels across a tile of uStarDensity.
-const float densityCells = 32.0;
 
 const float quarterTurn = 1.5707963;
 
@@ -149,7 +141,6 @@ vec2 offsetFrom(vec3 star, vec3 ray, SkyScale scale) {
 // 1 or 2 for a moment when the star is larger, -1 when it is smaller, and 0
 // for most of the time. size is 0 for small stars, 1 for medium, 2 for large.
 float twinkleOf(float size, float phase) {
-  if (uTwinkleStep < 0.0) return 0.0;
   float step = mod(uTwinkleStep + phase, size == 0.0 ? 40.0 : 23.0);
   if (step < 0.5 || abs(step - 2.0) < 0.5) return 1.0;
   if (abs(step - 1.0) < 0.5) return size == 0.0 ? 1.0 : 2.0;
@@ -183,24 +174,10 @@ float toneAt(vec2 offset, float size, float kind, float phase) {
   return floor(stored * 4.0 + 0.5) - 1.0;
 }
 
-// The chance that cell, of cells across face, has a star: averageChance
-// times the share of stars that uStarDensity gives its part of the sky.
-float chanceOf(CubeFace face, vec2 cell, float cells, float averageChance) {
-  if (uMaxDensityShare <= 0.0) return averageChance;
-  vec2 place = clamp(
-    (cell + 0.5) / cells,
-    0.5 / densityCells,
-    1.0 - 0.5 / densityCells
-  );
-  vec2 texel = vec2((face.index + place.x) / 6.0, place.y);
-  return averageChance * texture(uStarDensity, texel).r * uMaxDensityShare;
-}
-
 // The tone of the stars at random places on the sky that this pixel shows, or
 // -1 for none. ray is the direction that its ray comes from, after the hole
 // bends it, and scale is the hole's stretch there.
 float skyStarTone(vec3 ray, SkyScale scale) {
-  if (uStarCells.x <= 0.0) return -1.0;
   // Where the hole makes the sky much smaller, its stars would crowd: leave
   // them out, or make them dimmer.
   if (scale.magnification < 0.2) return -1.0;
@@ -212,7 +189,7 @@ float skyStarTone(vec3 ray, SkyScale scale) {
     float cells = uStarCells[size];
     vec2 cell = floor((place * 0.5 + 0.5) * cells);
     vec3 hash = starHash(vec3(cell, face.index * 3.0 + float(size)) + 17.0);
-    if (hash.x < chanceOf(face, cell, cells, uStarChances[size])) {
+    if (hash.x < uStarChances[size]) {
       float cellWidth = 2.0 / cells;
       float margin = uStarMargins[size];
       vec2 starPlace = -1.0 + cell * cellWidth + margin +
@@ -233,9 +210,8 @@ float skyStarTone(vec3 ray, SkyScale scale) {
   return tone;
 }
 
-// The color of a star's square of tone, or black for a tone below 0.
+// The color of a star's square of tone, from 0 to 3.
 vec3 starColorOf(float tone) {
-  if (tone < 0.0) return vec3(0.0);
   return tone < 0.5 ? starColor0
     : tone < 1.5 ? starColor1
     : tone < 2.5 ? starColor2

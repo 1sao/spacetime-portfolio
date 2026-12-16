@@ -7,7 +7,7 @@ uniform sampler2D uArtTable;
 // How much of the look shows: 0 is the scene's own colors, 1 is all of it.
 uniform float uArtStrength;
 // The steps of a glow's light.
-uniform float uGlowSteps;
+const float glowSteps = 5.0;
 
 // color, from 0 to 1, with the look.
 vec3 pixelArtColor(vec3 color) {
@@ -24,7 +24,7 @@ vec3 pixelArtColor(vec3 color) {
 // light than coverage, so the brighter of the two brings the color to 0 to 1.
 vec4 pixelArtLayerColor(vec4 color) {
   float scale = max(max(color.r, color.g), max(color.b, max(color.a, 1e-4)));
-  float glow = floor((scale - color.a) * uGlowSteps + 0.5) / uGlowSteps;
+  float glow = floor((scale - color.a) * glowSteps + 0.5) / glowSteps;
   return vec4(
     pixelArtColor(color.rgb / scale) * (color.a + glow),
     color.a
