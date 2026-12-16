@@ -11,7 +11,6 @@ import '../render/rects_outside.dart';
 import '../render/scene_renderer.dart';
 import '../render/scene_resolution.dart';
 import '../render/shader/checked_uniforms.dart';
-import 'animation_steps.dart';
 import 'held_body_views.dart';
 import 'pixel_art.dart';
 import 'pixel_art_table.dart';
@@ -46,7 +45,6 @@ class PixelArtRenderer {
   final FragmentShader _scale2x;
   final PixelArtUniforms _uniforms;
 
-  final _steps = AnimationSteps();
   final _heldBodyViews = HeldBodyViews();
 
   Image? _image;
@@ -65,12 +63,6 @@ class PixelArtRenderer {
     required bool isHeldForReading,
   }) {
     final PixelArt(:samples) = pixelArt;
-    if (pixelArt.effects.contains(PixelArtEffect.stepping)) {
-      frame = _steps.of(
-        frame,
-        stepsPerSecond: pixelArt.animationStepsPerSecond,
-      );
-    }
     // Whole device pixels, or the art pixels differ in size.
     final basePixelSize =
         (pixelArt.pixelSize * pixelRatio).round().clamp(1, 1000) / pixelRatio;

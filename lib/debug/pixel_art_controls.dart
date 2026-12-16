@@ -215,16 +215,6 @@ class PixelArtControls extends ConsumerWidget {
             change: (value) => pixelArt.copyWith(landingZoom: value),
           ),
           slider(
-            'Steps/s',
-            pixelArt.animationStepsPerSecond,
-            min: 2,
-            max: 30,
-            divisions: 14,
-            isEnabled: pixelArt.effects.contains(PixelArtEffect.stepping),
-            change: (value) =>
-                pixelArt.copyWith(animationStepsPerSecond: value),
-          ),
-          slider(
             'Twinkles/s',
             pixelArt.twinklesPerSecond,
             min: 0,

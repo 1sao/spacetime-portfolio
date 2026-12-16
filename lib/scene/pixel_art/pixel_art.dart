@@ -29,7 +29,6 @@ class PixelArtNotifier extends Notifier<PixelArt?> {
       place: PixelArtPlace.values.asNameMap()[query['place']],
       pixelSize: number('pixelSize'),
       framesPerSecond: number('fps'),
-      animationStepsPerSecond: number('steps'),
       twinklesPerSecond: number('twinkles'),
       readingTwinklesPerSecond: number('readingTwinkles'),
       sharpness: number('sharpness'),
@@ -73,7 +72,6 @@ class PixelArt {
     this.saturation = 1,
     this.gamma = 1,
     this.framesPerSecond = 60,
-    this.animationStepsPerSecond = 8,
     this.twinklesPerSecond = 6,
     this.readingTwinklesPerSecond = 6,
     this.effects = const {},
@@ -116,10 +114,6 @@ class PixelArt {
   /// The most often that the scene is drawn again. The page always scrolls at
   /// the full rate. Only for [PixelArtMethod.image].
   final double framesPerSecond;
-
-  /// How often the planets and the disk turn on to their next step, with
-  /// [PixelArtEffect.stepping].
-  final double animationStepsPerSecond;
 
   /// How often the stars change, with [PixelArtEffect.twinkling].
   final double twinklesPerSecond;
@@ -179,7 +173,6 @@ class PixelArt {
     double? contrast,
     double? gamma,
     double? framesPerSecond,
-    double? animationStepsPerSecond,
     double? twinklesPerSecond,
     double? readingTwinklesPerSecond,
     Set<PixelArtEffect>? effects,
@@ -203,8 +196,6 @@ class PixelArt {
     saturation: saturation,
     gamma: gamma ?? this.gamma,
     framesPerSecond: framesPerSecond ?? this.framesPerSecond,
-    animationStepsPerSecond:
-        animationStepsPerSecond ?? this.animationStepsPerSecond,
     twinklesPerSecond: twinklesPerSecond ?? this.twinklesPerSecond,
     readingTwinklesPerSecond:
         readingTwinklesPerSecond ?? this.readingTwinklesPerSecond,
@@ -272,9 +263,6 @@ enum PixelArtEffect {
   /// With [snapping], a planet keeps its pixels until it looks different by
   /// about an art pixel.
   holding,
-
-  /// The planets and the disk turn in steps, like a drawn animation.
-  stepping,
 
   /// In its section, a planet is nearer, so it has more art pixels.
   closeUp,
@@ -650,7 +638,6 @@ enum PixelArtStyle {
         PixelArtEffect.snapping,
         PixelArtEffect.gliding,
         PixelArtEffect.holding,
-        PixelArtEffect.stepping,
         PixelArtEffect.closeUp,
         PixelArtEffect.dissolve,
         PixelArtEffect.labels,
