@@ -25,6 +25,20 @@ void main() {
     },
   );
 
+  testWidgets(
+    "the privacy page opens at its path, and goes back to the site's page",
+    (tester) async {
+      await pumpApp(tester, firstUrl: '/privacy');
+      expect(tester.currentUrl.toString(), '/privacy');
+      expect(find.text('Privacy'), findsOneWidget);
+
+      tester.container().read(routerProvider).pop();
+      await tester.pumpAndSettle();
+      expect(tester.currentUrl.toString(), '/');
+      expect(find.byType(SitePage), findsOneWidget);
+    },
+  );
+
   testWidgets("the site's page stays built under the license page", (
     tester,
   ) async {

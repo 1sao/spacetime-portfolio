@@ -7,6 +7,7 @@ import 'scene/remove_loading_notice.dart'
     if (dart.library.js_interop) 'scene/remove_loading_notice_web.dart';
 import 'ui/site_license_page.dart';
 import 'ui/site_page.dart';
+import 'ui/site_privacy_page.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
@@ -27,6 +28,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: SiteLicensePage.path,
             builder: (_, _) => const SiteLicensePage(),
+          ),
+          GoRoute(
+            path: SitePrivacyPage.path,
+            builder: (_, _) => const SitePrivacyPage(),
           ),
         ],
       ),

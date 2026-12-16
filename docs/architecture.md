@@ -122,7 +122,7 @@ lib/
       sky/     the baked sky and its uniforms
       bodies/  the bodies' layers, their uniforms, light and textures
   ui/          the site's page (the Landing and the reading screen), the
-               license page, the colors and the type
+               license and privacy pages, the colors and the type
     sections/  one widget for each section, with its text
     body_titles/
                the titles of the bodies on the Landing, and their leaders
@@ -325,7 +325,8 @@ range of the scroll, and the ranges meet end to end.
 - The site is one page at `/`. A section is a URL fragment: `/#work`.
 - The URL follows the section in view without adding history entries. A
   link to `/#work` opens the page at Work.
-- `/licenses` is Flutter's license page.
+- `/licenses` is Flutter's license page, and `/privacy` says what the
+  site collects. The Credits section links to both.
 - Any other path goes to `/`. go_router handles the routes, so pages can
   be added later.
 - URLs are paths, not Flutter web's default `/#/...`; the URL strategy

@@ -6,6 +6,7 @@ import '../colors.dart';
 import '../reading/section_frame.dart';
 import '../reading/text_link.dart';
 import '../site_license_page.dart';
+import '../site_privacy_page.dart';
 import '../spacing.dart';
 import '../type.dart';
 
@@ -33,7 +34,14 @@ class CreditsSection extends StatelessWidget {
               ),
             ],
           ),
-        TextLink('All licenses', uri: SiteLicensePage.uri),
+        Wrap(
+          spacing: SiteSpacing.entryGap / 2,
+          runSpacing: SiteSpacing.xs,
+          children: [
+            TextLink('All licenses', uri: SiteLicensePage.uri),
+            TextLink('Privacy', uri: SitePrivacyPage.uri),
+          ],
+        ),
       ],
     );
   }
