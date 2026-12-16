@@ -51,7 +51,7 @@ class SceneView extends HookConsumerWidget {
     final pixelArt = ref.watch(pixelArtProvider);
     final pixelArtRenderer = pixelArt == null
         ? null
-        : ref.watch(pixelArtRendererProvider).value;
+        : ref.watch(pixelArtRendererProvider);
     return switch (ref.watch(sceneRendererProvider)) {
       AsyncData(value: final renderer) => RepaintBoundary(
         child: CustomPaint(
@@ -115,9 +115,10 @@ class _ScenePainter extends CustomPainter {
       'The scene is $size, its frame '
       '${frame.screen.width}x${frame.screen.height}.',
     );
-    if ((pixelArt, pixelArtRenderer)
-        case (final pixelArt?, final pixelArtRenderer?)
-        when pixelArt.place == PixelArtPlace.everywhere || !softness.isSharp) {
+    if ((pixelArt, pixelArtRenderer) case (
+      final pixelArt?,
+      final pixelArtRenderer?,
+    )) {
       pixelArtRenderer.paint(
         canvas,
         size,

@@ -118,10 +118,7 @@ void main() {
     uCoveringLight > 0.0 ? covers : step(0.3, notCaughtGraded.r)
   );
   fragColor = vec4(
-    pixelArtColor(
-      mix(notCaught, caught, shadowCoverage),
-      floor(FlutterFragCoord().xy)
-    ),
+    pixelArtColor(mix(notCaught, caught, shadowCoverage)),
     mix(1.0, hidesStars, uIsOverStars)
   );
 }

@@ -2,11 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../scene/pixel_art/pixel_art.dart';
-import '../scene/pixel_art/reading_stillness.dart';
 import '../scene/pixel_art/sky_palette.dart';
-import '../scene/pixel_art/sky_style.dart';
-import '../scene/softness/section_softness.dart';
-import '../space/scene_softness.dart';
 
 class PixelArtControls extends ConsumerWidget {
   const PixelArtControls({super.key});
@@ -108,38 +104,10 @@ class PixelArtControls extends ConsumerWidget {
           children: [
             _StyleButton('off', onPressed: () => show(null)),
             for (final style in PixelArtStyle.values)
-              _StyleButton(
-                style.name,
-                // The plain shapes are in the scene itself, so this style
-                // cannot take turns with the sharp scene.
-                onPressed: () => show(
-                  style.look.copyWith(
-                    place: style == PixelArtStyle.sprite
-                        ? PixelArtPlace.everywhere
-                        : pixelArt?.place,
-                  ),
-                ),
-              ),
+              _StyleButton(style.name, onPressed: () => show(style.look)),
           ],
         ),
         if (pixelArt != null) ...[
-          dropdown(
-            'Method',
-            pixelArt.method,
-            PixelArtMethod.values,
-            change: (method) => pixelArt.copyWith(method: method),
-          ),
-          dropdown(
-            'Place',
-            pixelArt.place,
-            PixelArtPlace.values,
-            change: (place) {
-              ref.read(sectionSoftnessProvider).value = place == .sections
-                  ? SceneSoftness.soft
-                  : SceneSoftness.sharp;
-              return pixelArt.copyWith(place: place);
-            },
-          ),
           slider(
             'Pixel size',
             pixelArt.pixelSize,
@@ -147,43 +115,6 @@ class PixelArtControls extends ConsumerWidget {
             max: 8,
             divisions: 7,
             change: (value) => pixelArt.copyWith(pixelSize: value),
-          ),
-          dropdown(
-            'Upscaling',
-            pixelArt.upscaling,
-            Upscaling.values,
-            change: (upscaling) => pixelArt.copyWith(upscaling: upscaling),
-          ),
-          slider(
-            'Sharpness',
-            pixelArt.sharpness,
-            min: 0,
-            max: 2,
-            isEnabled: pixelArt.method == .image,
-            change: (value) => pixelArt.copyWith(sharpness: value),
-          ),
-          slider(
-            'Scene fps',
-            pixelArt.framesPerSecond,
-            min: 6,
-            max: 60,
-            divisions: 9,
-            isEnabled: pixelArt.method == .image,
-            change: (value) => pixelArt.copyWith(framesPerSecond: value),
-          ),
-          dropdown(
-            'Dither',
-            pixelArt.dither,
-            Dither.values,
-            change: (dither) => pixelArt.copyWith(dither: dither),
-          ),
-          slider(
-            'Strength',
-            pixelArt.ditherStrength,
-            min: 0,
-            max: 1,
-            isEnabled: pixelArt.dither != .none,
-            change: (value) => pixelArt.copyWith(ditherStrength: value),
           ),
           slider(
             'Contrast',
@@ -216,17 +147,10 @@ class PixelArtControls extends ConsumerWidget {
             change: (value) => pixelArt.copyWith(skyColorfulness: value),
           ),
           dropdown(
-            'Sky',
-            pixelArt.skyStyle,
-            SkyStyle.values,
-            isEnabled: pixelArt.effects.contains(PixelArtEffect.stars),
-            change: (skyStyle) => pixelArt.copyWith(skyStyle: skyStyle),
-          ),
-          dropdown(
             'Sky palette',
             pixelArt.skyPalette,
             SkyPalette.values,
-            isEnabled: pixelArt.skyStyle == SkyStyle.puffs,
+            isEnabled: pixelArt.effects.contains(PixelArtEffect.stars),
             change: (palette) => pixelArt.copyWith(skyPalette: palette),
           ),
           slider(
@@ -242,33 +166,6 @@ class PixelArtControls extends ConsumerWidget {
             pixelArt,
             .holding,
             isEnabled: pixelArt.effects.contains(PixelArtEffect.snapping),
-          ),
-          slider(
-            'Twinkles/s',
-            pixelArt.twinklesPerSecond,
-            min: 0,
-            max: 12,
-            divisions: 24,
-            isEnabled: pixelArt.effects.contains(PixelArtEffect.twinkling),
-            change: (value) => pixelArt.copyWith(twinklesPerSecond: value),
-          ),
-          dropdown(
-            'Reading',
-            pixelArt.readingMotion,
-            ReadingMotion.values,
-            change: (motion) => pixelArt.copyWith(readingMotion: motion),
-          ),
-          slider(
-            'Reading tw/s',
-            pixelArt.readingTwinklesPerSecond,
-            min: 0,
-            max: 6,
-            divisions: 12,
-            isEnabled:
-                pixelArt.readingMotion == .held &&
-                pixelArt.effects.contains(PixelArtEffect.twinkling),
-            change: (value) =>
-                pixelArt.copyWith(readingTwinklesPerSecond: value),
           ),
         ],
       ],

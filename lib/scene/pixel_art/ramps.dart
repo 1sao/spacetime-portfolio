@@ -5,7 +5,6 @@ import 'package:flutter/painting.dart' show HSVColor;
 
 import '../../space/rgb.dart';
 import 'sky_palette.dart';
-import 'sky_style.dart';
 
 /// The colors of one material, from its shadow to its brightest light. The hue
 /// turns as they get lighter: shadows are cold and lights are warm.
@@ -22,78 +21,40 @@ const _fire = [
   Color(0xFFFFF6DC),
 ];
 
-/// The night of [SkyStyle.drawn], from its darkest sky over navy and violet to
-/// the plum of the brightest clouds. Its lightness grows in even steps, and
-/// stays below the hole's, so that the hole's light keeps its own colors.
-const _night = [
-  Color(0xFF06070F),
-  Color(0xFF12152E),
-  Color(0xFF221F48),
-  Color(0xFF3B2A5A),
-  Color(0xFF62365F),
-  Color(0xFF8A4A6A),
-];
-
-/// [_night] without its hues: the same steps of lightness in a blue gray.
-const _grayNight = [
-  Color(0xFF06070F),
-  Color(0xFF12162B),
-  Color(0xFF1E2240),
-  Color(0xFF2D3054),
-  Color(0xFF404367),
-  Color(0xFF595C80),
-];
-
 /// The hole and its disk, and then the sky.
-List<Ramp> sceneRampsAt(
-  double skyColorfulness,
-  SkyStyle skyStyle,
-  SkyPalette skyPalette,
-) {
-  final nebula = nebulaRampsAt(skyColorfulness, skyStyle, skyPalette);
+List<Ramp> sceneRampsAt(double skyColorfulness, SkyPalette skyPalette) {
+  final nebula = nebulaRampsAt(skyColorfulness, skyPalette);
   return [
     // Start the disk at the darkest sky. Without this, a color a little darker
     // than the sky takes the disk's darkest tone, and outlines clouds.
-    if (skyStyle == .puffs) [nebula.first.first, ..._fire.skip(1)] else _fire,
+    [nebula.first.first, ..._fire.skip(1)],
     ...nebula,
   ];
 }
 
-/// From cold to warm. At a [skyColorfulness] of 0, they have no hues. At 1,
-/// for [SkyStyle.drawn] the one ramp goes from navy to plum, and for
-/// [SkyStyle.puffs] the two ramps are [skyPalette] turned to blue and
-/// [skyPalette].
-List<Ramp> nebulaRampsAt(
-  double skyColorfulness,
-  SkyStyle skyStyle,
-  SkyPalette skyPalette,
-) => [
-  if (skyStyle == .drawn)
+/// The cold ramp and the warm one: [skyPalette] turned to blue, and
+/// [skyPalette]. At a [skyColorfulness] of 0, they have no hues.
+List<Ramp> nebulaRampsAt(double skyColorfulness, SkyPalette skyPalette) => [
+  for (final coldTurn in const [_coldPuffTurn, 0.0])
     [
-      for (final (tone, color) in _grayNight.indexed)
-        Color.lerp(color, _night[tone], skyColorfulness)!,
-    ]
-  else
-    for (final coldTurn in const [_coldPuffTurn, 0.0])
-      [
-        for (final color in skyPalette.puffRamp(coldTurn: coldTurn))
-          Color.lerp(color.grayed, color, skyColorfulness)!,
-      ],
+      for (final color in skyPalette.puffRamp(coldTurn: coldTurn))
+        Color.lerp(color.grayed, color, skyColorfulness)!,
+    ],
 ];
 
-/// The hue that shadows and cold puffs of [SkyStyle.puffs] turn to: a blue
+/// The hue that shadows and cold puffs of the sky turn to: a blue
 /// violet. In degrees, as [HSVColor.hue] gives it.
 const _coldHue = 250.0;
 
-/// The hue that the lights of [SkyStyle.puffs] turn to: an orange. In
+/// The hue that the lights of the sky's puffs turn to: an orange. In
 /// degrees, as [HSVColor.hue] gives it.
 const _warmHue = 40.0;
 
-/// How far each tone of [SkyStyle.puffs] turns from its palette's hue, in
+/// How far each tone of the sky's puffs turns from its palette's hue, in
 /// degrees for each tone from the middle tone.
 const _hueTurnPerTone = 12.0;
 
-/// How far the colors of the cold puffs of [SkyStyle.puffs] turn to
+/// How far the colors of the sky's cold puffs turn to
 /// [_coldHue], in degrees.
 const _coldPuffTurn = 30.0;
 

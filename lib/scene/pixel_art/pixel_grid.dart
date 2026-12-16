@@ -14,8 +14,6 @@ class GridPlace {
     required this.shift,
     required this.move,
     required this.holeMove,
-    required this.column,
-    required this.row,
   });
 
   /// What moves the layer's center to the middle of an art pixel, in logical
@@ -30,10 +28,6 @@ class GridPlace {
   /// logical pixels. It differs from [move] if the layer is drawn from an
   /// earlier frame, where the hole was at another distance from the body.
   final Offset holeMove;
-
-  /// The art pixel of the center.
-  final int column;
-  final int row;
 }
 
 // TODO: Measure the frame time of a save layer for each object, against one
@@ -45,7 +39,6 @@ class LayerEnlargement {
   const LayerEnlargement({
     required this.pixelRatio,
     required this.factor,
-    required this.filterQuality,
     this.glide = 1,
   });
 
@@ -55,18 +48,12 @@ class LayerEnlargement {
   /// The device pixels across one art pixel.
   final double factor;
 
-  final FilterQuality filterQuality;
-
   /// How far a layer moves from the screen's grid of art pixels to its own
   /// place: 0 is not at all, 1 is all the way.
   final double glide;
 
-  LayerEnlargement withGlide(double glide) => LayerEnlargement(
-    pixelRatio: pixelRatio,
-    factor: factor,
-    filterQuality: filterQuality,
-    glide: glide,
-  );
+  LayerEnlargement withGlide(double glide) =>
+      LayerEnlargement(pixelRatio: pixelRatio, factor: factor, glide: glide);
 
   /// Draws [parts], in art pixels, and moves them by [offset], in logical
   /// pixels.
@@ -88,7 +75,7 @@ class LayerEnlargement {
             (Matrix4.diagonal3Values(factor, factor, 1)
                   ..setTranslationRaw(round(offset.dx), round(offset.dy), 0))
                 .storage,
-            filterQuality: filterQuality,
+            filterQuality: FilterQuality.none,
           ),
       )
       // One device pixel of the layer is one art pixel.
@@ -162,8 +149,6 @@ extension PixelGrid on SceneResolution {
       shift: shift,
       move: move,
       holeMove: holeMove == null ? move : holeMove - shift,
-      column: column,
-      row: row,
     );
   }
 

@@ -46,37 +46,20 @@ class PixelArtTablesNotifier extends Notifier<PixelArtTables?> {
 }
 
 extension on PixelArtLook {
-  /// The sky changes so slowly that a dither as wide as a planet's would cover
-  /// most of it.
   PixelArtLook get forScene => !hasOwnPalettes
       ? this
       : withColors(
           RampColors(
-            sceneRampsAt(skyColorfulness, skyStyle, skyPalette),
-            // The hole's light without much hue goes to its ramp. A sky that
-            // the hole covers has no such light, and there the preference
-            // would give the sky's dark seams the hole's darkest tones.
-            firstRampError: skyStyle.coveringLight == null
-                ? 0.25
-                : skyPalette.diskRampError,
-            // That of the hole and its disk, unless the hole is drawn over
-            // the sky, with hard edges as a drawn object has.
-            ditheredRamps: skyStyle.coveringLight == null ? 1 : 0,
-            // Without this, the hole's faintest light covers the darkest sky
-            // with a checkerboard, or else with wide areas of the darkest red.
-            hasHardDarkestSteps: skyStyle == .drawn,
+            sceneRampsAt(skyColorfulness, skyPalette),
+            firstRampError: skyPalette.diskRampError,
           ),
-          ditherStrength: ditherStrength * 0.5,
         );
 
-  PixelArtLook withColors(PixelArtColors colors, {double? ditherStrength}) => (
+  PixelArtLook withColors(PixelArtColors colors) => (
     hasOwnPalettes: hasOwnPalettes,
     colors: colors,
     skyColorfulness: skyColorfulness,
-    skyStyle: skyStyle,
     skyPalette: skyPalette,
-    dither: dither,
-    ditherStrength: ditherStrength ?? this.ditherStrength,
     contrast: contrast,
     saturation: saturation,
     gamma: gamma,
@@ -91,11 +74,7 @@ class PixelArtTables {
         if (look.hasOwnPalettes)
           for (final MapEntry(key: body, value: drawn) in drawnBodies.entries)
             body: await PixelArtTable.compute(
-              look.withColors(
-                // Give the planets hard edges between tones. With dither,
-                // checkerboards cover the shapes of a planet's surface.
-                RampColors(drawn.ramps, ditheredRamps: 0),
-              ),
+              look.withColors(RampColors(drawn.ramps)),
             ),
       }, await Dissolve.compute());
 
@@ -118,23 +97,18 @@ class PixelArtTables {
 /// The art color of every color, so that a shader finds it with one read.
 ///
 /// A color has [_steps] steps for each channel, with more of them in the dark.
-/// Red and blue go across the image, blue in blocks of red. Green goes down,
-/// in one block for each pixel of the dither's tile.
+/// Red and blue go across the image, blue in blocks of red. Green goes down.
 class PixelArtTable {
-  const PixelArtTable._(this.image, this.ditherSize);
+  const PixelArtTable._(this.image);
 
   static const _steps = 32;
 
   final Image image;
 
-  /// The art pixels across one tile of the dither.
-  final int ditherSize;
-
   static Future<PixelArtTable> compute(PixelArtLook look) async {
     final artColorOf = look.matcher;
-    final thresholds = look.dither.thresholds;
     const width = _steps * _steps;
-    final height = _steps * thresholds.length;
+    const height = _steps;
     final pixels = Uint32List(width * height);
     final channel = [
       for (var step = 0; step < _steps; step++)
@@ -143,13 +117,9 @@ class PixelArtTable {
     for (var green = 0; green < _steps; green++) {
       for (var blue = 0; blue < _steps; blue++) {
         for (var red = 0; red < _steps; red++) {
-          final artColor = artColorOf(
+          pixels[green * width + blue * _steps + red] = artColorOf(
             Rgb(channel[red], channel[green], channel[blue]),
           );
-          final index = green * width + blue * _steps + red;
-          for (final (tilePixel, threshold) in thresholds.indexed) {
-            pixels[index + tilePixel * _steps * width] = artColor(threshold);
-          }
         }
       }
     }
@@ -167,7 +137,7 @@ class PixelArtTable {
     codec.dispose();
     descriptor.dispose();
     buffer.dispose();
-    return PixelArtTable._(image, look.dither.size);
+    return PixelArtTable._(image);
   }
 
   void dispose() => image.dispose();

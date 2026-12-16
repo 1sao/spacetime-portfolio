@@ -51,6 +51,11 @@ class HoleLayer {
       _panoramaUniforms = PanoramaUniforms(fragmentShader),
       _samplers = Samplers(fragmentShader);
 
+  /// The hole's light, from 0 to 1 in its brightest channel, from which it
+  /// covers the sky of pixel art with its own colors. Fainter light leaves the
+  /// sky as it is.
+  static const _minCoveringLight = 0.22;
+
   /// The light of the hole's gas over its shadow, from 0 to 1 in its brightest
   /// channel, from which the gas is drawn as solid when the hole covers the
   /// sky. Fainter gas stays as it is.
@@ -82,21 +87,16 @@ class HoleLayer {
     required GridPlace? place,
   }) {
     _camera.set(frame, resolution, place: place);
-    final coveringLight =
-        resolution.pixelArt?.tables.look.skyStyle.coveringLight;
+    final isCoveringSky = resolution.pixelArt != null;
     _hole.set(spinTime: frame.clocks.holeSpinTime);
     final sky = _sky.setAndBake(resolution);
     _isOverStars.set(_stars.areShownAt(resolution) ? 1 : 0);
-    _coveringLight.set(coveringLight ?? 0);
+    _coveringLight.set(isCoveringSky ? _minCoveringLight : 0);
     // A hole drawn over the sky has gas as solid as the rest of a drawing.
-    _faintestSolidGas.set(coveringLight == null ? 0 : _faintestSolidGasLight);
-    _solidGasExponent.set(coveringLight == null ? 0 : _solidGasLightExponent);
+    _faintestSolidGas.set(isCoveringSky ? _faintestSolidGasLight : 0);
+    _solidGasExponent.set(isCoveringSky ? _solidGasLightExponent : 0);
     _panoramaUniforms.set(frame.camera, _panorama.turnOf(frame.camera));
-    _samplers.set([
-      ..._images,
-      sky,
-      _pixelArt.set(resolution.pixelArt, place: place),
-    ]);
+    _samplers.set([..._images, sky, _pixelArt.set(resolution.pixelArt)]);
   }
 
   /// Draws what shows through this layer, in [parts] of the screen.

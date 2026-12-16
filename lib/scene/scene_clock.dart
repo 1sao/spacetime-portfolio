@@ -3,7 +3,6 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../space/clocks.dart';
-import '../space/combined_value.dart';
 import '../viewport/lifecycle_resumed.dart';
 import '../viewport/motion.dart';
 import 'pixel_art/reading_stillness.dart';
@@ -18,16 +17,8 @@ final sceneClockProvider = Provider.autoDispose<SceneClock>((ref) {
   );
   // TODO: Stop the clock while another page, such as the license page,
   //  covers the site's page. The scene is not drawn then, but it still ticks.
-  final isRunning = combine2(
-    ref.valueListenable(isLifecycleResumedProvider),
-    stillness.isClockStopped,
-    (isResumed, isStopped) => isResumed && !isStopped,
-  );
-  clock.addTickReason(isRunning);
-  ref.onDispose(() {
-    clock.dispose();
-    isRunning.dispose();
-  });
+  clock.addTickReason(ref.valueListenable(isLifecycleResumedProvider));
+  ref.onDispose(clock.dispose);
   return clock;
 });
 

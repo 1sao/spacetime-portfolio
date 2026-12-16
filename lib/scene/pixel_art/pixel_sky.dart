@@ -24,11 +24,6 @@ class PixelSky {
   Nebula? _nebula;
   ({Image image, int cells})? _image;
   (double brightness, PixelArtLook look)? _imageKey;
-  (double brightness, PixelArtLook look)? _drawnKey;
-
-  /// Whether the sky is computed, or an image of it is drawn. A frame drawn
-  /// before it ends has no sky or an old one.
-  bool get isBusy => _isStarted && (_image == null || _drawnKey != _imageKey);
 
   bool get isComputed => _nebula != null;
 
@@ -68,19 +63,13 @@ class PixelSky {
   ) async {
     final (brightness, look) = key;
     final image = await nebula.toImage(
-      ramps: nebulaRampsAt(
-        look.skyColorfulness,
-        look.skyStyle,
-        look.skyPalette,
-      ),
+      ramps: nebulaRampsAt(look.skyColorfulness, look.skyPalette),
       brightness: brightness,
-      style: look.skyStyle,
       change: look.beforeGrading,
     );
     if (_imageKey != key) return image.image.dispose();
     _image?.image.dispose();
     _image = image;
-    _drawnKey = key;
   }
 
   void dispose() {

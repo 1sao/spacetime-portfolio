@@ -138,7 +138,7 @@ class BodyLayer {
     _body.set(pose, frame.camera);
     _samplers.set([
       ..._images,
-      _pixelArt.set(resolution.pixelArt, place: place, body: _look),
+      _pixelArt.set(resolution.pixelArt, body: _look),
     ]);
   }
 

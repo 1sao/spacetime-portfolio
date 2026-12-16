@@ -1,11 +1,8 @@
 import 'dart:ui';
 
-import 'sky_style.dart';
-
-/// The colors of the clouds of [SkyStyle.puffs], from the darkest sky to the
-/// lit side of the lightest puffs. Each has five tones in about even steps of
-/// lightness, and its hue turns as it gets lighter, as a pixel artist's ramp
-/// does.
+/// The colors of the sky's puffs, from the darkest sky to the lit side of the
+/// lightest puffs. Each has five tones in about even steps of lightness, and
+/// its hue turns as it gets lighter, as a pixel artist's ramp does.
 enum SkyPalette {
   /// Muted purples.
   mauve([
