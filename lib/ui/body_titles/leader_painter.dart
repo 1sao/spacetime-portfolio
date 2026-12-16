@@ -18,7 +18,7 @@ class LeaderPainter extends CustomPainter {
   final ValueListenable<List<Leader>?> leaders;
   final List<TitleReveal> reveals;
 
-  /// Of the titles' underlines.
+  /// The width of the titles' underlines, in logical pixels.
   static const strokeWidth = 1.5;
 
   @override

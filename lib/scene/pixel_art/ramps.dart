@@ -27,8 +27,8 @@ final List<Ramp> sceneRamps = [
   ...nebulaRamps,
 ];
 
-/// The cold ramp and the warm one: [_skyColors] turned to blue, and
-/// [_skyColors].
+/// The cold ramp and the warm one: the puff ramp turned by [_coldPuffTurn]
+/// degrees to [_coldHue], and the puff ramp.
 final List<Ramp> nebulaRamps = [
   for (final coldTurn in const [_coldPuffTurn, 0.0])
     _puffRamp(coldTurn: coldTurn),

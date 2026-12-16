@@ -44,15 +44,19 @@ fragments do not yet move the scene.
   browser's cache then gives them to the app. The scene starts with the hole
   alone, and adds the bodies when their shaders are compiled. The arrival
   waits for them.
-- **The sky is baked:** it is the most costly part to work out, and it
-  depends only on the direction. So it is taken once at a fixed set of
-  directions, as many as the screen's pixels need, and the shader reads it
-  from that image.
+- **Pixel art:** each layer is drawn small, with one pixel for each art
+  pixel, in its art colors, and grows to the screen with each art pixel as
+  a square of one color (`scene/pixel_art/`). A table of art colors for
+  each object, computed at load, lets a shader find a color's art color
+  with one read.
+- **The sky is made at load:** its nebula depends only on the direction.
+  So the CPU works it out once at a fixed set of directions, and the hole's
+  layer reads it from that image. The stars have a layer of their own,
+  under the hole's layer.
 - **The scene is not drawn under the reading screen:** each opaque
   surface of the page (`OpaqueSurface`) gives its rectangle, without the
   rounded corners. The scene reads them each time it paints, after layout,
-  and draws only the parts of the screen outside them. A soft scene also
-  draws a small border into them, which its blur reads. While the scene
+  and draws only the parts of the screen outside them. While the scene
   stands still, the page can move over it with no new frame, so the scene
   is then drawn in full.
 - **Framing:** in addition to its position and target, a camera has the
@@ -65,10 +69,9 @@ fragments do not yet move the scene.
   The page gives the Landing a floor a little above the top of the
   intro. The Landing's line moves up until
   the hole and the bodies are above the floor, but no higher than the top
-  of the screen. The sky's set of directions is made for the shortest
-  focal length of the framings, so that every star gets a pixel in every
-  framing, and the sky is not baked again when the camera moves between
-  framings.
+  of the screen. The stars are placed for the shortest focal length of
+  the framings, so that the sky keeps its stars when the camera moves
+  between framings.
 - **Overlays are Flutter widgets,** such as the body titles and their
   leaders, placed by the CPU projection. It does not bend rays: the design
   keeps the bodies that have titles out of the region where the hole's
@@ -110,6 +113,8 @@ lib/
     framing/   the providers that build the scroll script from the
                screen's size and the page's measurements, one file
                each, with the framings they use
+    pixel_art/ the art colors, the drawing of each layer small and its
+               growth to the screen, the stars and the nebula
     render/    the renderers, the look of the hole and the light on the
                bodies, and the parts of the screen that the page hides
       loading/ the scene's detail, its textures, the compiling of its
@@ -118,7 +123,7 @@ lib/
       shader/  the typed uniform layouts, the samplers and the image
                helpers that the shaders share
       hole/    the hole's layer, its uniforms and its textures
-      sky/     the baked sky and its uniforms
+      sky/     the sky's image
       bodies/  the bodies' layers, their uniforms, light and textures
   ui/          the site's page (the Landing and the reading screen), the
                license page, the colors and the type
@@ -369,7 +374,7 @@ The site uses these works by other authors. Each one's license text is in
   <https://www.shadertoy.com/view/XsjGRd>, CC0.
 - **Hash without Sine** by Dave Hoskins: the noise in the planets'
   textures. <https://www.shadertoy.com/view/4djSRW>, MIT.
-- **Black Hole** by nethe550: the hole, its disk and its jets.
+- **Black Hole** by nethe550: the hole and its disk.
   <https://www.shadertoy.com/view/tXsGR2>, MIT.
 - **webgl-noise** by Ian McEwan (Ashima Arts): the noise in the disk's
   pattern. <https://github.com/ashima/webgl-noise>, MIT.

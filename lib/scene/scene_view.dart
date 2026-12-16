@@ -37,7 +37,7 @@ class SceneView extends HookConsumerWidget {
     );
     final currentFrame = ref.watch(frameSnapshotListenableProvider);
     final isResumed = ref.watch(isLifecycleResumedProvider);
-    // Browser zoom changes it, so the sky's lattice follows the zoom.
+    // Browser zoom changes it, so the art pixels follow the zoom.
     final pixelRatio = MediaQuery.devicePixelRatioOf(context);
     final skyFocalLength = ref.watch(
       focalLengthsProvider.select((focalLengths) => focalLengths.sky),

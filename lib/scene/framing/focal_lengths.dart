@@ -36,13 +36,12 @@ class FocalLengths {
   final double landing;
   final double sections;
 
-  /// The shortest, so that every sky cell gets a pixel in every framing,
-  /// and the sky is not baked again between framings.
+  /// The shortest, so that the sky keeps its stars between framings.
   double get sky => math.min(landing, sections);
 }
 
 const _lineLengthPerFocalLength = 0.8;
 
-/// How much larger the Landing shows the system than it fits the section
-/// framings, so that the hole and the bodies have more art pixels.
+/// How much the Landing zooms in past the framing that fits its line of
+/// bodies, so that the hole and the bodies have more art pixels.
 const _landingZoom = 1.12;
