@@ -1,6 +1,6 @@
 // Stars of a few squares each, at random places on the sky: at most one in
 // each cell of a grid on each face of a cube around the camera. Needs
-// camera.glsl.
+// camera.glsl and panorama.glsl.
 
 // The cells across a face of the cube, for small, medium and large stars. 0
 // draws no stars.
@@ -93,26 +93,18 @@ vec3 directionAt(CubeFace face, vec2 place) {
   return normalize(face.middle + slope.x * face.across + slope.y * face.up);
 }
 
-// Where direction lands on this layer, in art pixels from its top left.
-vec2 artPixelOf(vec3 direction) {
-  vec2 slope =
-    vec2(dot(direction, uRight), -dot(direction, uUp)) /
-    dot(direction, uForward);
-  return (uTargetPixel + slope * uFocalLength) * uScale + uBorder;
-}
-
 // Where the ray in direction ray comes from in the sky, from the star in
-// direction star, in art pixels of an unbent view.
+// direction star, in art pixels of the panorama with no hole.
+//
+// Measure on the panorama, not in the camera's view, because the panorama
+// stretches the sky sideways away from its horizon. Measured in the camera's
+// view, that stretch would stretch the stars too. Past a pole, where the
+// panorama shows the sky upside down, the offset is upside down too, and
+// SkyScale turns it back.
 vec2 skyOffsetFrom(vec3 star, vec3 ray) {
-  if (dot(star, uForward) > 0.05 && dot(ray, uForward) > 0.05) {
-    return artPixelOf(ray) - artPixelOf(star);
-  }
-  // Near the hole, a ray can come from behind the camera. Measure the offset
-  // around the star there.
-  vec3 right = normalize(uRight - dot(uRight, star) * star);
-  vec3 up = normalize(uUp - dot(uUp, star) * star);
-  return vec2(dot(ray, right), -dot(ray, up)) / dot(ray, star) *
-    uFocalLength * uScale;
+  vec2 turn = panoramaAnglesOf(star) - panoramaAnglesOf(ray);
+  turn.x = mod(turn.x + holePi, 2.0 * holePi) - holePi;
+  return screenOffsetOf(turn * uFocalLength) * uScale;
 }
 
 // How the screen's art pixels map to the sky's, around the pixel whose ray
