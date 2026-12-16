@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers.dart';
 import '../../../space/system/body_look.dart';
-import '../../pixel_art/plain_shapes.dart';
 import '../loading/scene_detail.dart';
 import '../loading/scene_textures.dart';
 import '../looks.dart';
@@ -28,15 +27,14 @@ final bodyLayersFactoryProvider = FutureProvider.autoDispose
       BodyLayer layerOf(BodyLook look) {
         final (program, planetTextures) = switch (look) {
           KeplerLook() => (keplerProgram, textures.kepler),
-          RingedLook() => (ringedProgram, textures.largeGas),
+          RingedLook() => (ringedProgram, textures.gas),
           FlatLook() => (flatProgram!, null),
         };
         return BodyLayer(
           program,
           look,
-          drawnLook: look.plain,
           holeLook: looks.hole,
-          lighting: looks.lighting.plain,
+          lighting: looks.lighting,
           planetTextures: planetTextures,
           holeTextures: textures.hole,
           drawnShading: .plain,

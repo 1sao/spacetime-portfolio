@@ -27,11 +27,9 @@ final sceneTexturesProvider = FutureProvider<SceneTextures>((ref) async {
   // The provider can be gone by the time the programs have loaded.
   if (!ref.mounted) throw StateError('The scene was disposed while it loaded.');
   final textures = SceneTextures(
-    gas: GasTextures.bake(gasProgram, isPlain: true),
-    bakeLargeGas: () =>
-        GasTextures.bake(gasProgram, isPlain: true, shapeSize: 2),
-    kepler: KeplerTextures.bake(keplerProgram, isPlain: true),
-    hole: HoleTextures.bake(holeProgram, hole, isPlain: true),
+    gas: GasTextures.bake(gasProgram),
+    kepler: KeplerTextures.bake(keplerProgram),
+    hole: HoleTextures.bake(holeProgram, hole),
     sky: sky,
   );
   ref.onDispose(textures.dispose);
@@ -42,20 +40,12 @@ final sceneTexturesProvider = FutureProvider<SceneTextures>((ref) async {
 class SceneTextures {
   SceneTextures({
     required this.gas,
-    required this._bakeLargeGas,
     required this.kepler,
     required this.hole,
     required this.sky,
   });
 
   final GasTextures gas;
-
-  final GasTextures Function() _bakeLargeGas;
-  GasTextures? _largeGas;
-
-  /// With shapes twice as large, for the plain shapes of pixel art. Baked at
-  /// the first use, because few scenes need it.
-  GasTextures get largeGas => _largeGas ??= _bakeLargeGas();
 
   final KeplerTextures kepler;
   final HoleTextures hole;
@@ -64,7 +54,6 @@ class SceneTextures {
   /// Not of the sky.
   void dispose() {
     gas.dispose();
-    _largeGas?.dispose();
     kepler.dispose();
     hole.dispose();
   }

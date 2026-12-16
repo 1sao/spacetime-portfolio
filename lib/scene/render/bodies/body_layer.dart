@@ -31,7 +31,6 @@ class BodyLayer {
   BodyLayer(
     FragmentProgram program,
     BodyLook look, {
-    required BodyLook drawnLook,
     required HoleLook holeLook,
     required Lighting lighting,
     required PlanetTextures? planetTextures,
@@ -43,7 +42,6 @@ class BodyLayer {
          drawnShading,
          drawnDisk,
          look,
-         drawnLook,
          holeLook,
          lighting,
          planetTextures,
@@ -55,7 +53,6 @@ class BodyLayer {
     DrawnShading drawnShading,
     DrawnDisk drawnDisk,
     this._look,
-    BodyLook drawnLook,
     HoleLook holeLook,
     Lighting lighting,
     PlanetTextures? planetTextures,
@@ -63,7 +60,7 @@ class BodyLayer {
   ) : _images = [...?planetTextures?.images, ...holeTextures.images],
       _camera = CameraUniforms(fragmentShader),
       _hole = HoleUniforms(fragmentShader, holeLook, drawnDisk: drawnDisk),
-      _body = BodyUniforms(fragmentShader, drawnLook, lighting),
+      _body = BodyUniforms(fragmentShader, _look, lighting),
       _pixelArt = PixelArtUniforms(fragmentShader),
       _samplers = Samplers(fragmentShader) {
     planetTextures?.setSizes(fragmentShader);
@@ -72,7 +69,6 @@ class BodyLayer {
 
   final FragmentShader fragmentShader;
 
-  /// The look of the system's own body, which has the colors of the pixel art.
   final BodyLook _look;
 
   final List<Image> _images;

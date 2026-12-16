@@ -15,9 +15,9 @@ class KeplerTextures implements PlanetTextures {
 
   /// Draws the textures with [program], `shaders/kepler_textures.frag`.
   ///
-  /// Plain ones have few texels, and leave out the shapes smaller than a few
-  /// texels.
-  factory KeplerTextures.bake(FragmentProgram program, {bool isPlain = false}) {
+  /// They have few texels, and leave out the shapes smaller than a few
+  /// texels, as art pixels show them.
+  factory KeplerTextures.bake(FragmentProgram program) {
     Image bake(
       int texels,
       int kind, {
@@ -37,9 +37,6 @@ class KeplerTextures implements PlanetTextures {
       return shader.bakeAndDispose(size, size);
     }
 
-    if (!isPlain) {
-      return KeplerTextures._(bake(1024, 0), bake(64, 1), bake(512, 2));
-    }
     // Give the layers of noise equal strength. Without this, the layers that
     // are left are too faint to show among a planet's few colors.
     return KeplerTextures._(

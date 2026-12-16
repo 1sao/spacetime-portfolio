@@ -16,21 +16,12 @@ class GasTextures implements PlanetTextures {
 
   /// Draws the textures with [program], `shaders/gas_textures.frag`.
   ///
-  /// Plain ones have so few texels that only the larger shapes are left.
-  /// [shapeSize] is how large the shapes are, compared with the usual ones.
-  factory GasTextures.bake(
-    FragmentProgram program, {
-    bool isPlain = false,
-    double shapeSize = 1,
-  }) {
-    GasFlowTextures bake(GasFlow flow) => GasFlowTextures._bake(
-      program,
-      flow,
-      isPlain: isPlain,
-      shapeSize: shapeSize,
-    );
-    return GasTextures(streaks: bake(.streaks), vortices: bake(.vortices));
-  }
+  /// They have so few texels that only the larger shapes are left, as art
+  /// pixels show them.
+  factory GasTextures.bake(FragmentProgram program) => GasTextures(
+    streaks: GasFlowTextures._bake(program, .streaks),
+    vortices: GasFlowTextures._bake(program, .vortices),
+  );
 
   /// Textures of one black texel each, for a scene without ringed planets.
   /// The shader needs an image for each sampler.
@@ -63,12 +54,7 @@ class GasTextures implements PlanetTextures {
 class GasFlowTextures {
   const GasFlowTextures({required this.pattern, required this.velocity});
 
-  factory GasFlowTextures._bake(
-    FragmentProgram program,
-    GasFlow flow, {
-    required bool isPlain,
-    required double shapeSize,
-  }) {
+  factory GasFlowTextures._bake(FragmentProgram program, GasFlow flow) {
     Image bake(_TextureKind kind, {required int columns, required int rows}) {
       // With the border of one texel on the left and right.
       final width = columns + 2;
@@ -78,20 +64,21 @@ class GasFlowTextures {
           .set(width.toDouble(), rows.toDouble());
       shader.getSingleUniformFloat('uFlow').set(flow.shaderValue);
       shader.getSingleUniformFloat('uKind').set(kind.shaderValue);
-      shader.getSingleUniformFloat('uShapeSize').set(shapeSize);
+      shader.getSingleUniformFloat('uShapeSize').set(_shapeSize);
       return shader.bakeAndDispose(width, rows);
     }
 
     final pattern = bake(_TextureKind.pattern, columns: 1024, rows: 512);
     return GasFlowTextures(
-      pattern: isPlain
-          ? pattern.shrinkAndDispose(128, 64, hasRowBorder: false)
-          : pattern,
+      pattern: pattern.shrinkAndDispose(128, 64, hasRowBorder: false),
       velocity: bake(_TextureKind.velocity, columns: 256, rows: 128),
     );
   }
 
   GasFlowTextures.blank() : this(pattern: blankImage(), velocity: blankImage());
+
+  /// How large the shapes are, compared with those of the flow's own scale.
+  static const _shapeSize = 2.0;
 
   /// The gas at rest: how far it shifts the bands along the planet's axis,
   /// and how much lighter or darker it makes them.

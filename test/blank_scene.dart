@@ -13,8 +13,7 @@ SceneTextures blankSceneTextures({
   HoleTextures? hole,
   Color skyColor = const Color(0xFF000000),
 }) => SceneTextures(
-  bakeLargeGas: () => gas ?? GasTextures.blank(),
-  gas: GasTextures.blank(),
+  gas: gas ?? GasTextures.blank(),
   kepler: KeplerTextures.blank(),
   hole: hole ?? BlankHoleTextures(),
   sky: OneColorSky(skyColor),

@@ -5,7 +5,6 @@ import 'package:vector_math/vector_math_64.dart' show Vector3;
 
 import '../../space/frame_snapshot.dart';
 import '../pixel_art/pixel_grid.dart';
-import '../pixel_art/plain_shapes.dart';
 import '../pixel_art/star_layer.dart';
 import 'bodies/body_layer.dart';
 import 'bodies/body_layers_factory.dart';
@@ -21,7 +20,7 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
     .family<SceneRenderer, SceneDetail>(
       (ref, detail) async {
         final look = ref.watch(
-          looksProvider.select((looks) => looks.hole.plain),
+          looksProvider.select((looks) => looks.hole.dimmed),
         );
         final (program, starProgram, textures, createBodyLayers) = await (
           FragmentProgram.fromAsset(holeLayerAsset),
@@ -152,4 +151,20 @@ class LayeredSceneRenderer implements SceneRenderer {
         );
     }
   }
+}
+
+extension on HoleLook {
+  /// A little dimmer, so that the brightest gas keeps its tones.
+  ///
+  // TODO: The bodies' layers draw the hole's light in front of them without
+  // this. Use one look for both, once the change in the bodies is checked.
+  HoleLook get dimmed => HoleLook(
+    pull: pull,
+    diskInnerColor: diskInnerColor,
+    diskOuterColor: diskOuterColor,
+    diskBrightness: diskBrightness * 0.9,
+    glowColor: glowColor,
+    tint: tint,
+    contrast: contrast,
+  );
 }

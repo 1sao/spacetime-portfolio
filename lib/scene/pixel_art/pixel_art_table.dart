@@ -7,8 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../space/rgb.dart';
 import '../../space/system/body_look.dart';
+import 'body_ramps.dart';
 import 'dissolve.dart';
-import 'drawn_bodies.dart';
 import 'pixel_art.dart';
 import 'ramps.dart';
 
@@ -38,8 +38,8 @@ class PixelArtTables {
 
   static Future<PixelArtTables> compute() async =>
       PixelArtTables._(await PixelArtTable.compute(sceneRamps), {
-        for (final MapEntry(key: body, value: drawn) in drawnBodies.entries)
-          body: await PixelArtTable.compute(drawn.ramps),
+        for (final MapEntry(key: look, value: ramps) in bodyRamps.entries)
+          look: await PixelArtTable.compute(ramps),
       }, await Dissolve.compute());
 
   final PixelArtTable scene;
