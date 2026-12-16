@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import '../pixel_art/pixel_art_uniforms.dart';
+import '../pixel_art/pixel_art.dart';
 import '../pixel_art/pixel_grid.dart';
 
 /// How finely the scene is drawn.
@@ -9,16 +9,9 @@ class SceneResolution {
     required this.pixelRatio,
     required this.skyFocalLength,
     required this.scale,
-    this.pixelArt,
+    required this.pixelArt,
     this.enlargement,
   });
-
-  const SceneResolution.sharp({
-    required this.pixelRatio,
-    required this.skyFocalLength,
-  }) : scale = 1,
-       pixelArt = null,
-       enlargement = null;
 
   /// The screen's device pixels for each logical pixel.
   final double pixelRatio;
@@ -26,8 +19,8 @@ class SceneResolution {
   /// The sky's lattice is made for it (see `FocalLengths.sky`).
   final double skyFocalLength;
 
-  /// The look that the scene's own shaders give it. Null for none.
-  final AppliedPixelArt? pixelArt;
+  /// What the layers keep from frame to frame for the pixel art.
+  final AppliedPixelArt pixelArt;
 
   /// How each layer grows to the screen on its own. Null if the scene is one
   /// picture.

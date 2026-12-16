@@ -69,8 +69,11 @@ class PixelArtTable {
 
   final Image image;
 
-  static Future<PixelArtTable> compute(List<Ramp> ramps) async {
-    final artColorOf = artColorsOf(ramps);
+  static Future<PixelArtTable> compute(List<Ramp> ramps) =>
+      of(artColorsOf(ramps));
+
+  /// The table that gives each color [artColorOf] it, as RGBA bytes.
+  static Future<PixelArtTable> of(int Function(Rgb color) artColorOf) async {
     const width = _steps * _steps;
     const height = _steps;
     final pixels = Uint32List(width * height);

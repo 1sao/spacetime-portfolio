@@ -65,8 +65,6 @@ class StarLayer {
   var _twinkles = 0.0;
   double? _twinkledSeconds;
 
-  bool areShownAt(SceneResolution resolution) => resolution.pixelArt != null;
-
   /// Draws the stars in [parts] of the screen. [panoramaTurn] is
   /// [SkyPanorama.turnOf] the camera.
   void paint(
@@ -107,7 +105,7 @@ class StarLayer {
     final lastSeconds = _twinkledSeconds ?? seconds;
     _twinkles +=
         math.max(seconds - lastSeconds, 0) *
-        resolution.pixelArt!.twinklesPerSecond;
+        resolution.pixelArt.twinklesPerSecond;
     _twinkledSeconds = math.max(seconds, lastSeconds);
     return _twinkles.floor();
   }

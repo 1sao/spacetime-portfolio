@@ -37,6 +37,7 @@ void main() {
           );
           final textures = blankSceneTextures(
             hole: HoleTextures.bake(holeProgram, const HoleLook()),
+            art: await ownColorTables(),
           );
           ref.onDispose(textures.dispose);
           return textures;
@@ -184,7 +185,7 @@ Future<ByteData> _render(_Paint paint, FrameSnapshot frame) async {
   paint(
     Canvas(recorder),
     frame,
-    const SceneResolution.sharp(skyFocalLength: 400, pixelRatio: 1),
+    fullSizeResolution(skyFocalLength: 400),
     parts: [Rect.fromLTWH(0, 0, _screen.width, _screen.height)],
   );
   final picture = recorder.endRecording();

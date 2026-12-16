@@ -14,15 +14,15 @@
 #include "include/cached_sky.glsl"
 #include "include/pixel_art.glsl"
 
-// 1 if stars are drawn under this layer, else 0. The sky under the stars lies
-// on their panorama.
-uniform float uIsOverStars;
-// The light, in its brightest channel, from which the hole's light covers the
-// sky. Fainter light leaves the sky as it is. 0 adds all light to the sky.
-uniform float uCoveringLight;
-// Over the shadow, the light of gas brighter than x, in its brightest channel,
-// rises to its power y. A y of 0 leaves it as it is.
-uniform vec2 uSolidGas;
+// The hole's light, from 0 to 1 in its brightest channel, from which it covers
+// the sky with its own colors. Fainter light leaves the sky as it is.
+const float minCoveringLight = 0.22;
+// The light of the gas over the shadow, from 0 to 1 in its brightest channel,
+// from which the gas is drawn as solid, as in the rest of a drawing.
+const float faintestSolidGas = 0.03;
+// The power that the light of solid gas rises to. Faint gas rises most, and
+// the gas keeps the order of its tones.
+const float solidGasExponent = 0.6;
 
 out vec4 fragColor;
 
@@ -90,35 +90,25 @@ void main() {
   // Lift faint gas over the shadow, because the disk's light grows with the
   // length of the ray in it: seen from above, the disk in front looks clear.
   float caughtBrightest = max(caught.r, max(caught.g, caught.b));
-  if (uSolidGas.y > 0.0 && caughtBrightest > uSolidGas.x) {
+  if (caughtBrightest > faintestSolidGas) {
     caught = moreHue(
-      caught * pow(caughtBrightest, uSolidGas.y) / caughtBrightest
+      caught * pow(caughtBrightest, solidGasExponent) / caughtBrightest
     );
   }
   vec3 notCaughtGraded = grade(light + notCaughtLight);
-  // With a covering light, the hole is an object in front of the sky, as in a
-  // drawing. Without one, the gas's light and the sky's add up. Give drawn gas
+  // The hole is an object in front of the sky, as in a drawing. Give drawn gas
   // more hue, because faint gas is nearly gray, and takes a gray sky's colors.
   float brightest =
     max(notCaughtGraded.r, max(notCaughtGraded.g, notCaughtGraded.b));
-  float covers = uCoveringLight > 0.0 ? step(uCoveringLight, brightest) : 0.0;
-  vec3 sky = cachedSky(
-    uIsOverStars > 0.5 ? skyAfterHole(skyBeforeHole(pixel), pass) : direction
-  );
-  vec3 notCaught = min(
-    uCoveringLight > 0.0
-      ? mix(sky, moreHue(notCaughtGraded), covers)
-      : notCaughtGraded + sky,
-    1.0
-  );
+  float covers = step(minCoveringLight, brightest);
+  // The sky under the stars lies on their panorama.
+  vec3 sky = cachedSky(skyAfterHole(skyBeforeHole(pixel), pass));
+  vec3 notCaught = min(mix(sky, moreHue(notCaughtGraded), covers), 1.0);
   // Only the shadow and bright gas hide the stars. Elsewhere, this layer adds
   // its light to them.
-  float hidesStars = max(
-    shadowCoverage,
-    uCoveringLight > 0.0 ? covers : step(0.3, notCaughtGraded.r)
-  );
+  float hidesStars = max(shadowCoverage, covers);
   fragColor = vec4(
     pixelArtColor(mix(notCaught, caught, shadowCoverage)),
-    mix(1.0, hidesStars, uIsOverStars)
+    hidesStars
   );
 }

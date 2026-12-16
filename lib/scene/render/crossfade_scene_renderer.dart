@@ -33,17 +33,21 @@ class CrossfadeSceneRenderer implements SceneRenderer {
       return;
     }
     final (frame: fadingFrame, :opacity) = outgoingFrame;
-    final dissolve = resolution.pixelArt == null ? null : this.dissolve;
-    SceneResolution resolutionAt(double opacity) =>
-        dissolve == null ? resolution : resolution.inDissolve(opacity);
-    current.paint(canvas, frame, resolutionAt(1 - opacity), parts: parts);
-    // In a layer, so that the frame fades as one image, not layer by layer.
-    canvas.saveLayer(
-      null,
-      Paint()..color = Color.fromRGBO(0, 0, 0, dissolve == null ? opacity : 1),
+    current.paint(
+      canvas,
+      frame,
+      resolution.inDissolve(1 - opacity),
+      parts: parts,
     );
-    outgoing.paint(canvas, fadingFrame, resolutionAt(opacity), parts: parts);
-    dissolve?.apply(
+    // In a layer, so that the frame fades as one image, not layer by layer.
+    canvas.saveLayer(null, Paint());
+    outgoing.paint(
+      canvas,
+      fadingFrame,
+      resolution.inDissolve(opacity),
+      parts: parts,
+    );
+    dissolve.apply(
       canvas,
       opacity,
       artPixel: resolution.enlargement == null ? 1 : 1 / resolution.scale,

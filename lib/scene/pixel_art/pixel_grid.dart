@@ -87,7 +87,7 @@ class LayerEnlargement {
 extension PixelGrid on SceneResolution {
   /// The view to draw the body at [index] of [frame] from.
   BodyView viewOfBody(int index, FrameSnapshot frame) {
-    final heldViews = frame.isSnappingBodies ? pixelArt?.heldBodyViews : null;
+    final heldViews = frame.isSnappingBodies ? pixelArt.heldBodyViews : null;
     return heldViews?.viewOf(index, frame, scale: scale) ??
         (frame: frame, pose: frame.bodies[index]);
   }

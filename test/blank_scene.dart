@@ -1,10 +1,14 @@
 import 'dart:ui';
 
+import 'package:spacetime_portfolio/scene/pixel_art/dissolve.dart';
+import 'package:spacetime_portfolio/scene/pixel_art/held_body_views.dart';
+import 'package:spacetime_portfolio/scene/pixel_art/palette.dart';
 import 'package:spacetime_portfolio/scene/pixel_art/pixel_art_table.dart';
 import 'package:spacetime_portfolio/scene/render/bodies/gas_textures.dart';
 import 'package:spacetime_portfolio/scene/render/bodies/kepler_textures.dart';
 import 'package:spacetime_portfolio/scene/render/hole/hole_textures.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_textures.dart';
+import 'package:spacetime_portfolio/scene/render/scene_resolution.dart';
 import 'package:spacetime_portfolio/scene/render/shader/blank_image.dart';
 import 'package:spacetime_portfolio/scene/render/sky/sky_image.dart';
 
@@ -12,13 +16,31 @@ SceneTextures blankSceneTextures({
   GasTextures? gas,
   HoleTextures? hole,
   Color skyColor = const Color(0xFF000000),
+  PixelArtTables? art,
 }) => SceneTextures(
   gas: gas ?? GasTextures.blank(),
   kepler: KeplerTextures.blank(),
   hole: hole ?? BlankHoleTextures(),
   sky: SkyImage(skyColor.onePixelImage, cells: 1),
-  art: PixelArtTables.blank(),
+  art: art ?? PixelArtTables.blank(),
 );
+
+/// Art colors that keep each color as it is, up to the table's steps, so that
+/// a test sees the scene's own colors.
+Future<PixelArtTables> ownColorTables() async => PixelArtTables(
+  await PixelArtTable.of((color) => color.toBytes()),
+  const {},
+  Dissolve.blank(),
+);
+
+/// The scene at full size, one pixel for each logical pixel.
+SceneResolution fullSizeResolution({required double skyFocalLength}) =>
+    SceneResolution(
+      pixelRatio: 1,
+      skyFocalLength: skyFocalLength,
+      scale: 1,
+      pixelArt: (heldBodyViews: HeldBodyViews(), twinklesPerSecond: 0),
+    );
 
 class BlankHoleTextures implements HoleTextures {
   @override

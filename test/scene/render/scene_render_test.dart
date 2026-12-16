@@ -13,7 +13,6 @@ import 'package:spacetime_portfolio/scene/render/loading/scene_detail.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_textures.dart';
 import 'package:spacetime_portfolio/scene/render/looks.dart';
 import 'package:spacetime_portfolio/scene/render/scene_renderer.dart';
-import 'package:spacetime_portfolio/scene/render/scene_resolution.dart';
 import 'package:spacetime_portfolio/space/camera/camera.dart';
 import 'package:spacetime_portfolio/space/camera/direction_and_distance.dart';
 import 'package:spacetime_portfolio/space/clocks.dart';
@@ -388,11 +387,12 @@ Future<SceneRenderer> _renderer(
         for (final (i, look) in bodies.indexed) ids[i]: _bodyWith(look),
       }),
       // No test looks at the sky's stars, so baking them would be wasted.
-      sceneTexturesProvider.overrideWith((ref) {
+      sceneTexturesProvider.overrideWith((ref) async {
         final textures = blankSceneTextures(
           gas: gasTextures,
           hole: holeTextures,
           skyColor: skyColor,
+          art: await ownColorTables(),
         );
         ref.onDispose(textures.dispose);
         return textures;
@@ -445,10 +445,7 @@ Future<ByteData> _render(SceneRenderer renderer, FrameSnapshot frame) async {
   renderer.paint(
     Canvas(recorder),
     frame,
-    SceneResolution.sharp(
-      skyFocalLength: frame.camera.focalLength,
-      pixelRatio: 1,
-    ),
+    fullSizeResolution(skyFocalLength: frame.camera.focalLength),
     parts: [Rect.fromLTWH(0, 0, screen.width, screen.height)],
   );
   final picture = recorder.endRecording();

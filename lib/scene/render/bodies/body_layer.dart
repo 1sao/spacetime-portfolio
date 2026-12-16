@@ -7,7 +7,6 @@ import '../../../space/frame_snapshot.dart';
 import '../../../space/system/body_look.dart';
 import '../../pixel_art/held_body_views.dart';
 import '../../pixel_art/pixel_art_table.dart';
-import '../../pixel_art/pixel_art_uniforms.dart';
 import '../../pixel_art/pixel_grid.dart';
 import '../hole/hole_textures.dart';
 import '../hole/hole_uniforms.dart';
@@ -57,7 +56,7 @@ class BodyLayer {
       _camera = CameraUniforms(fragmentShader),
       _hole = HoleUniforms(fragmentShader, holeLook),
       _body = BodyUniforms(fragmentShader, look, lighting),
-      _pixelArt = PixelArtUniforms(fragmentShader, artTable),
+      _artTable = artTable.image,
       _samplers = Samplers(fragmentShader) {
     planetTextures?.setSizes(fragmentShader);
   }
@@ -68,7 +67,7 @@ class BodyLayer {
   final CameraUniforms _camera;
   final HoleUniforms _hole;
   final BodyUniforms _body;
-  final PixelArtUniforms _pixelArt;
+  final Image _artTable;
   final Samplers _samplers;
 
   /// The boxes that the body in [view] is drawn in, in the drawn scene's
@@ -125,7 +124,7 @@ class BodyLayer {
     _camera.set(frame, resolution, place: place);
     _hole.set(spinTime: holeSpinTime);
     _body.set(pose, frame.camera);
-    _samplers.set([..._images, _pixelArt.set(resolution.pixelArt)]);
+    _samplers.set([..._images, _artTable]);
   }
 
   void dispose() => fragmentShader.dispose();
