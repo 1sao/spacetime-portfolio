@@ -57,7 +57,7 @@ Future<void> main(List<String> arguments) async {
     await page.evaluateOnNewDocument(_webGlRecorder);
     await page.goto('http://${server.address.host}:${server.port}/');
     await page.waitForFunction(_hasBodyPrograms, timeout: _timeout);
-    // The soft scene's programs, and those of the page's sections.
+    // The programs of the page's sections.
     // TODO: Scroll until the URL's fragment is the last section, once the URL
     // follows the section in view.
     await page.mouse.move(const Point(640, 400));

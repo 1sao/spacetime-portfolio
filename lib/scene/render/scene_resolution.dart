@@ -16,7 +16,7 @@ class SceneResolution {
   /// The screen's device pixels for each logical pixel.
   final double pixelRatio;
 
-  /// The sky's lattice is made for it (see `FocalLengths.sky`).
+  /// The stars are placed for it (see `FocalLengths.sky`).
   final double skyFocalLength;
 
   /// What the layers keep from frame to frame for the pixel art.
