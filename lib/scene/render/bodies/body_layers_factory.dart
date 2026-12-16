@@ -37,8 +37,6 @@ final bodyLayersFactoryProvider = FutureProvider.autoDispose
           lighting: looks.lighting,
           planetTextures: planetTextures,
           holeTextures: textures.hole,
-          drawnShading: .plain,
-          drawnDisk: .plain,
         );
       }
 

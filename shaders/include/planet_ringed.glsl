@@ -43,9 +43,11 @@ struct Ringed {
 
 const float ringedRadius = 10.0;
 
-// With flat colors (uDrawnShading.y), x: the weight from which a band shows,
-// from 0 to 1. y: the steps of the gas's shade on each side of 0.
-uniform vec2 uDrawnGas;
+// The weight from which a band shows, from 0 to 1. Less weight shows the band
+// below it, so that each band has one flat color.
+const float minBandWeight = 0.05;
+// The steps of the gas's shade on each side of 0.
+const float gasShadeSteps = 4.0;
 
 // How far the rings reach either side of their middle radius: the sum of
 // their three widths (see Ringed.ringLayout).
@@ -175,13 +177,10 @@ vec3 gasColor(Ringed look, vec3 normal) {
   float thin = pow(positiveCos(f.y * latitude), 20.0);
   float dark =
     pow(positiveCos(f.z * latitude) * positiveCos(f.w * latitude + 1.0), 15.0);
-  float shade = gas.shade;
-  if (uDrawnShading.y > 0.0) {
-    wide = step(uDrawnGas.x, wide);
-    thin = step(uDrawnGas.x, thin);
-    dark = step(uDrawnGas.x, dark);
-    shade = floor(shade * uDrawnGas.y + 0.5) / max(uDrawnGas.y, 1.0);
-  }
+  wide = step(minBandWeight, wide);
+  thin = step(minBandWeight, thin);
+  dark = step(minBandWeight, dark);
+  float shade = floor(gas.shade * gasShadeSteps + 0.5) / gasShadeSteps;
   vec3 c = mix(look.base, look.wideBand, wide);
   c = mix(c, look.thinBand, thin);
   c = mix(c, look.darkBand, dark);

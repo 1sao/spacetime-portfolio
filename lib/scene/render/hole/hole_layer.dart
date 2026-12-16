@@ -1,7 +1,6 @@
 import 'dart:ui';
 
 import '../../../space/frame_snapshot.dart';
-import '../../pixel_art/drawn_disk.dart';
 import '../../pixel_art/pixel_art_uniforms.dart';
 import '../../pixel_art/pixel_grid.dart';
 import '../../pixel_art/sky_panorama.dart';
@@ -24,18 +23,16 @@ class HoleLayer {
     HoleLook look, {
     required FragmentProgram starProgram,
     required SceneTextures textures,
-    required DrawnDisk drawnDisk,
-  }) : this._(program.fragmentShader(), look, starProgram, textures, drawnDisk);
+  }) : this._(program.fragmentShader(), look, starProgram, textures);
 
   HoleLayer._(
     this.fragmentShader,
     HoleLook look,
     FragmentProgram starProgram,
     SceneTextures textures,
-    DrawnDisk drawnDisk,
   ) : _images = textures.hole.images,
       _camera = CameraUniforms(fragmentShader),
-      _hole = HoleUniforms(fragmentShader, look, drawnDisk: drawnDisk),
+      _hole = HoleUniforms(fragmentShader, look),
       _sky = SkyUniforms(fragmentShader, textures.sky),
       _stars = StarLayer(
         starProgram,

@@ -37,7 +37,6 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
             look,
             starProgram: starProgram,
             textures: textures,
-            drawnDisk: .plain,
           );
           final bodyLayers = createBodyLayers();
           ref.onDispose(() {

@@ -50,9 +50,16 @@ uniform sampler2D uDetail;
 // one texel on each side (kepler_textures.frag).
 uniform vec3 uTextureSizes;
 
-// With flat colors (uDrawnShading.y), x: how thick each cloud is. y: the least
-// cover of the sharp scene's clouds where a cloud shows.
-uniform vec2 uDrawnClouds;
+// How thick each cloud is, from 0 to about 0.5.
+const float cloudThickness = 0.12;
+// The least cover of the clouds' smooth pattern where a cloud shows, from 0 to
+// about 0.5. Less cover shows no cloud.
+const float minCloudCover = 0.1;
+// How much the edges of the land tilt the surface toward or away from the
+// light.
+const float landRelief = 1.0;
+// How far toward the light the land's edges are read, in planet radii.
+const float landReliefDistance = 0.04;
 
 // The point of a texture of size texels for uv, inside its border.
 vec2 insideBorder(vec2 uv, float size) {
@@ -111,9 +118,14 @@ vec2 spiral(vec2 uv, float blurriness) {
   return uv + offset * blend * 1.1 * blurriness;
 }
 
-// How high the land is at polar: 0 for the sea, 1 for land.
-float landShape(Kepler look, vec2 polar) {
-  return smoothstep(-0.02, 0.02, surface(polar * 0.25).g - look.seaLevel);
+// The height of the land at polar, above the sea level.
+float landHeightAt(Kepler look, vec2 polar) {
+  return surface(polar * 0.25).g - look.seaLevel;
+}
+
+// How high the land of height is: 0 for the sea, 1 for land.
+float landShape(float height) {
+  return smoothstep(-0.02, 0.02, height);
 }
 
 // The premultiplied color and the coverage along the ray from origin along
@@ -178,28 +190,21 @@ vec4 keplerRay(Kepler look, vec3 origin, vec3 direction, BodyLight light) {
     cloudTex *= cloudTex;
     float cloudTexFlip = surface(1.0 - cloudPolar * 0.5).r;
     cloudTexFlip *= cloudTexFlip;
-    float cloudCover = pow(cloudTexFlip * cloudTex, 0.7);
-    bool isFlat = uDrawnShading.y > 0.0;
-    if (isFlat) {
-      cloudCover = cloudCover > uDrawnClouds.y ? uDrawnClouds.x : 0.0;
-    }
+    float cloudCover =
+      pow(cloudTexFlip * cloudTex, 0.7) > minCloudCover ? cloudThickness : 0.0;
 
     // Thicker toward the edge.
     float airDensity = 1.45 + dot(normal, direction);
     vec3 cloudDensity = max(vec3(0.0), cloudCover * look.clouds);
     c = look.air * airDensity + cloudDensity;
 
-    vec3 detailMap = min(detail(polar * 2.0).xyz, 0.25) * 4.0;
-    float landHeight = surface(polar * 0.25).g - look.seaLevel;
-    float land = pow(max(0.0, landHeight), 0.4) * 0.75;
-    if (isFlat) {
-      // Give the land one tone, and the dark patches a second one.
-      land = landHeight > 0.0 ? 0.5 : 0.0;
-      detailMap = detailMap.x < 0.7 ? vec3(0.6) : vec3(1.0);
-    }
+    // Give the land one tone, and the dark patches a second one.
+    float landHeight = landHeightAt(look, polar);
+    float land = landHeight > 0.0 ? 0.5 : 0.0;
+    vec3 detailMap =
+      min(detail(polar * 2.0).x, 0.25) * 4.0 < 0.7 ? vec3(0.6) : vec3(1.0);
     float dryShare = max(0.0, land * blurriness * look.dryness);
     land *= detailMap.x;
-    if (!isFlat) land = max(0.0, land - tex * 0.65);
     float iceFactor = normal.y * normal.y;
     vec3 mixedLand = (max(vec3(0.0), look.greenLand * land) +
       max(vec3(0.0), look.dryLand * dryShare)) * 0.5;
@@ -217,25 +222,22 @@ vec4 keplerRay(Kepler look, vec3 origin, vec3 direction, BodyLight light) {
     bumpedNormal = normalize(
       normal + vec3(reflectionNoise * 0.05, tex * 0.1, texFlip * 0.1)
     );
-    if (uDrawnShading.x > 0.0) {
-      // Tilt the surface where the land rises or falls toward the light, so
-      // that each continent has a lit edge and a shaded edge.
-      vec3 toLight = normalize(light.mainLight - entry);
-      vec3 along = toLight - normal * dot(toLight, normal);
-      if (dot(along, along) > 1e-6) {
-        along = normalize(along);
-        // Turn the step along the surface into polar units: x has 4 units a
-        // turn, and y is normal.y.
-        float aroundAxis = max(length(normal.xz), 0.2);
-        float eastward =
-          (normal.x * along.z - normal.z * along.x) / aroundAxis;
-        vec2 towardLight =
-          vec2(eastward * 2.0 / keplerPi / aroundAxis, along.y) *
-          uDrawnShading.z;
-        float rise =
-          landShape(look, polar + towardLight) - landShape(look, polar);
-        bumpedNormal = normalize(bumpedNormal - uDrawnShading.x * rise * along);
-      }
+    // Tilt the surface where the land rises or falls toward the light, so
+    // that each continent has a lit edge and a shaded edge.
+    vec3 toLight = normalize(light.mainLight - entry);
+    vec3 along = toLight - normal * dot(toLight, normal);
+    if (dot(along, along) > 1e-6) {
+      along = normalize(along);
+      // Turn the step along the surface into polar units: x has 4 units a
+      // turn, and y is normal.y.
+      float aroundAxis = max(length(normal.xz), 0.2);
+      float eastward = (normal.x * along.z - normal.z * along.x) / aroundAxis;
+      vec2 towardLight =
+        vec2(eastward * 2.0 / keplerPi / aroundAxis, along.y) *
+        landReliefDistance;
+      float rise = landShape(landHeightAt(look, polar + towardLight)) -
+        landShape(landHeight);
+      bumpedNormal = normalize(bumpedNormal - landRelief * rise * along);
     }
     vec3 reflected = normalize(reflect(direction, bumpedNormal));
     reflectionNoise = reflectionNoise * 0.25 + 0.75;
