@@ -155,8 +155,8 @@ shaders/       the layers, and the shaders that bake their textures
 fonts/         the two bundled fonts
 LICENSES/      the license texts of works by other authors, one file each,
                whose first line is the name of the work
-bench/, tool/  the performance tour and its driver, and the recorder of
-               the WebGL programs
+bench/, tool/  the performance tour and its driver, the recorder of the
+               WebGL programs, and the site's build for Vercel
 web/           the host page, the script that compiles those programs,
                the scripts that start Umami and catch early errors, their
                config, and the stub that names the WebAssembly source map

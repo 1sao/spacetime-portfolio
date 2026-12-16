@@ -34,6 +34,7 @@ dev_dependencies:
   puppeteer: ^3.28.0
   shelf: ^1.4.3
   shelf_static: ^1.2.0
+  sentry_dart_plugin: ^3.7.0
 
 flutter:
   uses-material-design: true
@@ -66,3 +67,14 @@ flutter:
     - family: Roboto
       fonts:
         - asset: fonts/AtkinsonHyperlegibleNext.ttf
+
+# What tool/build_site.dart uploads to Sentry: the web build's source maps
+# and the Dart sources. A web build has no debug symbols. Linking commits to
+# a release needs Sentry's GitHub integration, which the project lacks.
+sentry:
+  upload_debug_symbols: false
+  upload_source_maps: true
+  upload_sources: true
+  org: ihor-yo
+  project: spacetime-portfolio
+  commits: false
