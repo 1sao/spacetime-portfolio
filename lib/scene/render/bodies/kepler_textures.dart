@@ -15,25 +15,38 @@ class KeplerTextures implements PlanetTextures {
 
   /// Draws the textures with [program], `shaders/kepler_textures.frag`.
   ///
-  /// Plain ones have so few texels that only the larger shapes are left.
+  /// Plain ones have few texels, and leave out the shapes smaller than a few
+  /// texels.
   factory KeplerTextures.bake(FragmentProgram program, {bool isPlain = false}) {
-    Image bake(int texels, int kind) {
+    Image bake(
+      int texels,
+      int kind, {
+      double layerStrength = 0.5,
+      double smallestCellTexels = 0,
+    }) {
       final size = texels + 2;
       final shader = program.fragmentShader();
       shader
           .getUniformVec2('uResolution')
           .set(size.toDouble(), size.toDouble());
       shader.getSingleUniformFloat('uKind').set(kind.toDouble());
+      shader.getSingleUniformFloat('uLayerStrength').set(layerStrength);
+      shader
+          .getSingleUniformFloat('uSmallestCellTexels')
+          .set(smallestCellTexels);
       return shader.bakeAndDispose(size, size);
     }
 
-    return isPlain
-        ? KeplerTextures._(
-            bake(1024, 0).shrinkAndDispose(64, 64),
-            bake(64, 1).shrinkAndDispose(8, 8),
-            bake(512, 2).shrinkAndDispose(16, 16),
-          )
-        : KeplerTextures._(bake(1024, 0), bake(64, 1), bake(512, 2));
+    if (!isPlain) {
+      return KeplerTextures._(bake(1024, 0), bake(64, 1), bake(512, 2));
+    }
+    // Give the layers of noise equal strength. Without this, the layers that
+    // are left are too faint to show among a planet's few colors.
+    return KeplerTextures._(
+      bake(256, 0, layerStrength: 1, smallestCellTexels: 3),
+      bake(64, 1).shrinkAndDispose(8, 8),
+      bake(64, 2, layerStrength: 1, smallestCellTexels: 3),
+    );
   }
 
   /// Textures of one black texel each, for a scene without Kepler planets.
