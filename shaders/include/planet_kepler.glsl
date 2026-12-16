@@ -50,6 +50,10 @@ uniform sampler2D uDetail;
 // one texel on each side (kepler_textures.frag).
 uniform vec3 uTextureSizes;
 
+// With flat colors (uDrawnShading.y), x: how thick each cloud is. y: the least
+// cover of the sharp scene's clouds where a cloud shows.
+uniform vec2 uDrawnClouds;
+
 // The point of a texture of size texels for uv, inside its border.
 vec2 insideBorder(vec2 uv, float size) {
   return (fract(uv) * (size - 2.0) + 1.0) / size;
@@ -105,6 +109,11 @@ vec2 spiral(vec2 uv, float blurriness) {
   vec2 offset = vec2(delta.y, -delta.x);
   float blend = pow(clamp((0.5 - distance) * 2.0, 0.0, 1.0), 1.5);
   return uv + offset * blend * 1.1 * blurriness;
+}
+
+// How high the land is at polar: 0 for the sea, 1 for land.
+float landShape(Kepler look, vec2 polar) {
+  return smoothstep(-0.02, 0.02, surface(polar * 0.25).g - look.seaLevel);
 }
 
 // The premultiplied color and the coverage along the ray from origin along
@@ -169,21 +178,28 @@ vec4 keplerRay(Kepler look, vec3 origin, vec3 direction, BodyLight light) {
     cloudTex *= cloudTex;
     float cloudTexFlip = surface(1.0 - cloudPolar * 0.5).r;
     cloudTexFlip *= cloudTexFlip;
+    float cloudCover = pow(cloudTexFlip * cloudTex, 0.7);
+    bool isFlat = uDrawnShading.y > 0.0;
+    if (isFlat) {
+      cloudCover = cloudCover > uDrawnClouds.y ? uDrawnClouds.x : 0.0;
+    }
 
     // Thicker toward the edge.
     float airDensity = 1.45 + dot(normal, direction);
-    vec3 cloudDensity = max(
-      vec3(0.0),
-      pow(cloudTexFlip * cloudTex, 0.7) * look.clouds
-    );
+    vec3 cloudDensity = max(vec3(0.0), cloudCover * look.clouds);
     c = look.air * airDensity + cloudDensity;
 
     vec3 detailMap = min(detail(polar * 2.0).xyz, 0.25) * 4.0;
-    float land = pow(max(0.0, surface(polar * 0.25).g - look.seaLevel), 0.4) *
-      0.75;
+    float landHeight = surface(polar * 0.25).g - look.seaLevel;
+    float land = pow(max(0.0, landHeight), 0.4) * 0.75;
+    if (isFlat) {
+      // Give the land one tone, and the dark patches a second one.
+      land = landHeight > 0.0 ? 0.5 : 0.0;
+      detailMap = detailMap.x < 0.7 ? vec3(0.6) : vec3(1.0);
+    }
     float dryShare = max(0.0, land * blurriness * look.dryness);
     land *= detailMap.x;
-    land = max(0.0, land - tex * 0.65);
+    if (!isFlat) land = max(0.0, land - tex * 0.65);
     float iceFactor = normal.y * normal.y;
     vec3 mixedLand = (max(vec3(0.0), look.greenLand * land) +
       max(vec3(0.0), look.dryLand * dryShare)) * 0.5;
@@ -201,6 +217,26 @@ vec4 keplerRay(Kepler look, vec3 origin, vec3 direction, BodyLight light) {
     bumpedNormal = normalize(
       normal + vec3(reflectionNoise * 0.05, tex * 0.1, texFlip * 0.1)
     );
+    if (uDrawnShading.x > 0.0) {
+      // Tilt the surface where the land rises or falls toward the light, so
+      // that each continent has a lit edge and a shaded edge.
+      vec3 toLight = normalize(light.mainLight - entry);
+      vec3 along = toLight - normal * dot(toLight, normal);
+      if (dot(along, along) > 1e-6) {
+        along = normalize(along);
+        // Turn the step along the surface into polar units: x has 4 units a
+        // turn, and y is normal.y.
+        float aroundAxis = max(length(normal.xz), 0.2);
+        float eastward =
+          (normal.x * along.z - normal.z * along.x) / aroundAxis;
+        vec2 towardLight =
+          vec2(eastward * 2.0 / keplerPi / aroundAxis, along.y) *
+          uDrawnShading.w;
+        float rise =
+          landShape(look, polar + towardLight) - landShape(look, polar);
+        bumpedNormal = normalize(bumpedNormal - uDrawnShading.x * rise * along);
+      }
+    }
     vec3 reflected = normalize(reflect(direction, bumpedNormal));
     reflectionNoise = reflectionNoise * 0.25 + 0.75;
 
@@ -225,6 +261,7 @@ vec4 keplerRay(Kepler look, vec3 origin, vec3 direction, BodyLight light) {
   float lit = (mainDiffuse(light, entry, bumpedNormal) +
     fillDiffuse(light, bumpedNormal) * light.fillLightStrength *
       keplerFillLightScale) * suns;
+  lit = steppedLight(lit, light.mainLightStrength * suns);
   float litByHole = saturate(dot(toHole, bumpedNormal)) * suns;
   // The small constant is the light of the stars.
   vec3 starlight = 0.001 + uAmbient;

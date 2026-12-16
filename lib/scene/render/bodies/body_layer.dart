@@ -5,6 +5,7 @@ import 'package:vector_math/vector_math_64.dart' show Vector3;
 import '../../../space/camera/screen_extent.dart';
 import '../../../space/frame_snapshot.dart';
 import '../../../space/system/body_look.dart';
+import '../../pixel_art/drawn_shading.dart';
 import '../../pixel_art/held_body_views.dart';
 import '../../pixel_art/pixel_art_uniforms.dart';
 import '../../pixel_art/pixel_grid.dart';
@@ -34,8 +35,10 @@ class BodyLayer {
     required Lighting lighting,
     required PlanetTextures? planetTextures,
     required HoleTextures holeTextures,
+    required DrawnShading drawnShading,
   }) : this._(
          program.fragmentShader(),
+         drawnShading,
          look,
          drawnLook,
          holeLook,
@@ -46,6 +49,7 @@ class BodyLayer {
 
   BodyLayer._(
     this.fragmentShader,
+    DrawnShading drawnShading,
     this._look,
     BodyLook drawnLook,
     HoleLook holeLook,
@@ -59,6 +63,7 @@ class BodyLayer {
       _pixelArt = PixelArtUniforms(fragmentShader),
       _samplers = Samplers(fragmentShader) {
     planetTextures?.setSizes(fragmentShader);
+    drawnShading.setOn(fragmentShader, _look);
   }
 
   final FragmentShader fragmentShader;

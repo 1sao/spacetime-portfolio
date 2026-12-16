@@ -43,6 +43,7 @@ final bodyLayersFactoryProvider = FutureProvider.autoDispose
           lighting: hasPlainShapes ? looks.lighting.plain : looks.lighting,
           planetTextures: planetTextures,
           holeTextures: textures.hole,
+          drawnShading: hasPlainShapes ? .plain : .none,
         );
       }
 

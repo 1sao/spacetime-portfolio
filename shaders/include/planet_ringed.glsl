@@ -43,6 +43,10 @@ struct Ringed {
 
 const float ringedRadius = 10.0;
 
+// With flat colors (uDrawnShading.y), x: the weight from which a band shows,
+// from 0 to 1. y: the steps of the gas's shade on each side of 0.
+uniform vec2 uDrawnGas;
+
 // How far the rings reach either side of their middle radius: the sum of
 // their three widths (see Ringed.ringLayout).
 float ringHalfWidth(vec4 ringLayout) {
@@ -161,6 +165,30 @@ vec4 rings(
   return c;
 }
 
+// The color of the gas at normal, a point of length 1 from the planet's
+// center, before light.
+vec3 gasColor(Ringed look, vec3 normal) {
+  GasPattern gas = flowingGasPatternAt(look.gas, normal);
+  float latitude = ringedPi * (normal.y + gas.shift * look.gas.maxBandShift);
+  vec4 f = look.bandFrequencies;
+  float wide = pow(positiveCos(f.x * latitude), 5.0);
+  float thin = pow(positiveCos(f.y * latitude), 20.0);
+  float dark =
+    pow(positiveCos(f.z * latitude) * positiveCos(f.w * latitude + 1.0), 15.0);
+  float shade = gas.shade;
+  if (uDrawnShading.y > 0.0) {
+    wide = step(uDrawnGas.x, wide);
+    thin = step(uDrawnGas.x, thin);
+    dark = step(uDrawnGas.x, dark);
+    shade = floor(shade * uDrawnGas.y + 0.5) / max(uDrawnGas.y, 1.0);
+  }
+  vec3 c = mix(look.base, look.wideBand, wide);
+  c = mix(c, look.thinBand, thin);
+  c = mix(c, look.darkBand, dark);
+  c *= 1.0 + shade * look.gas.contrast;
+  return tanh3(c);
+}
+
 // The planet's color where the ray hits it, from planetSpan.x to
 // planetSpan.y along the ray.
 vec3 ringedPlanet(
@@ -176,8 +204,6 @@ vec3 ringedPlanet(
   vec3 reflected = reflect(direction, normal);
   vec3 reflection = lightGlow(reflected, toHole);
   float fresnel = pow(1.0 - abs(dot(direction, normal)), 15.0);
-  float diffuse = pow(mainDiffuse(light, point, normal), 0.75) +
-    pow(fillDiffuse(light, normal), 0.75) * light.fillLightStrength;
   // How much of the planet the ray goes through, from 0 at the edge to 1
   // through the center. Light shines through where it is thin.
   float thickness = (planetSpan.y - planetSpan.x) / (2.0 * ringedRadius);
@@ -185,19 +211,10 @@ vec3 ringedPlanet(
   vec3 throughEdge = exp(-6.0 * look.absorption * thickness) * thinness;
   float edgeness = pow(1.0 - abs(dot(direction, normal)), 5.0);
 
-  GasPattern gas = flowingGasPatternAt(look.gas, normal);
-  float latitude = ringedPi * (normal.y + gas.shift * look.gas.maxBandShift);
-  vec3 c = look.base;
-  vec4 f = look.bandFrequencies;
-  c = mix(c, look.wideBand, pow(positiveCos(f.x * latitude), 5.0));
-  c = mix(c, look.thinBand, pow(positiveCos(f.y * latitude), 20.0));
-  c = mix(
-    c,
-    look.darkBand,
-    pow(positiveCos(f.z * latitude) * positiveCos(f.w * latitude + 1.0), 15.0)
-  );
-  c *= 1.0 + gas.shade * look.gas.contrast;
-  c = tanh3(c);
+  vec3 c = gasColor(look, normal);
+  float diffuse = pow(mainDiffuse(light, point, normal), 0.75) +
+    pow(fillDiffuse(light, normal), 0.75) * light.fillLightStrength;
+  diffuse = steppedLight(diffuse, pow(light.mainLightStrength, 0.75));
   c *= pow(uLight, vec3(0.66));
   c += look.rim * edgeness;
 
