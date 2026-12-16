@@ -57,6 +57,28 @@ class PixelArtControls extends ConsumerWidget {
       ),
     ]);
 
+    Widget toggle(
+      String label,
+      PixelArt pixelArt,
+      PixelArtEffect effect, {
+      bool isEnabled = true,
+    }) => row(label, [
+      Checkbox(
+        value: pixelArt.effects.contains(effect),
+        visualDensity: .compact,
+        materialTapTargetSize: .shrinkWrap,
+        onChanged: isEnabled
+            ? (isOn) => show(
+                pixelArt.copyWith(
+                  effects: isOn!
+                      ? {...pixelArt.effects, effect}
+                      : pixelArt.effects.difference({effect}),
+                ),
+              )
+            : null,
+      ),
+    ]);
+
     Widget dropdown<T extends Enum>(
       String label,
       T value,
@@ -213,6 +235,13 @@ class PixelArtControls extends ConsumerWidget {
             min: 1,
             max: 1.3,
             change: (value) => pixelArt.copyWith(landingZoom: value),
+          ),
+          toggle('Snapping', pixelArt, .snapping),
+          toggle(
+            'Holding',
+            pixelArt,
+            .holding,
+            isEnabled: pixelArt.effects.contains(PixelArtEffect.snapping),
           ),
           slider(
             'Twinkles/s',

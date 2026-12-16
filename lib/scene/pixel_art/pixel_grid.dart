@@ -102,7 +102,7 @@ extension PixelGrid on SceneResolution {
   /// The view to draw the body at [index] of [frame] from.
   BodyView viewOfBody(int index, FrameSnapshot frame) {
     final heldViews =
-        hasEffect(PixelArtEffect.snapping) && hasEffect(PixelArtEffect.holding)
+        frame.isSnappingBodies && hasEffect(PixelArtEffect.holding)
         ? pixelArt?.heldBodyViews
         : null;
     return heldViews?.viewOf(index, frame, scale: scale) ??
@@ -124,7 +124,7 @@ extension PixelGrid on SceneResolution {
     required FrameSnapshot drawnFrame,
     required Vector3 drawnCenter,
   }) {
-    if (!hasEffect(PixelArtEffect.snapping)) return null;
+    if (!frame.isSnappingBodies) return null;
     final pixel = frame.pixelOf(center);
     final drawnPixel = drawnFrame.pixelOf(drawnCenter);
     if (pixel == null || drawnPixel == null) return null;

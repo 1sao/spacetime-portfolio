@@ -14,6 +14,7 @@ class FrameSnapshot {
     required List<BodyPose> bodies,
     this.outgoingFrame,
     this.softness = SceneSoftness.sharp,
+    this.isSnappingBodies = false,
   }) : bodies = List.unmodifiable(bodies);
 
   FrameSnapshot.of(
@@ -24,6 +25,7 @@ class FrameSnapshot {
     required Camera camera,
     ({FrameSnapshot frame, double opacity})? outgoingFrame,
     SceneSoftness softness = SceneSoftness.sharp,
+    bool isSnappingBodies = false,
   }) : this(
          elapsedSeconds: elapsedSeconds,
          clocks: clocks,
@@ -31,6 +33,7 @@ class FrameSnapshot {
          camera: camera,
          outgoingFrame: outgoingFrame,
          softness: softness,
+         isSnappingBodies: isSnappingBodies,
          bodies: [
            for (final body in bodies)
              body.poseAt(
@@ -54,6 +57,10 @@ class FrameSnapshot {
   final ({FrameSnapshot frame, double opacity})? outgoingFrame;
 
   final SceneSoftness softness;
+
+  /// Whether pixel art moves the hole and the bodies by whole art pixels, so
+  /// that they keep the same pixels as the camera moves.
+  final bool isSnappingBodies;
 
   /// In page order.
   final List<BodyPose> bodies;

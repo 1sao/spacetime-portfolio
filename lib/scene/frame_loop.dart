@@ -10,6 +10,7 @@ import '../space/system/body.dart';
 import 'framing/scene_screen.dart';
 import 'framing/scroll_script_provider.dart';
 import 'page_scroll.dart';
+import 'pixel_art/pixel_art.dart';
 import 'scene_clock.dart';
 import 'shots/shot_decorators_provider.dart';
 import 'softness/section_softness.dart';
@@ -27,6 +28,12 @@ final frameSnapshotListenableProvider =
       final defaultSoftness = ref.watch(defaultSceneSoftnessProvider);
       final sectionSoftness = ref.watch(sectionSoftnessProvider);
       final canSoften = ref.watch(canSoftenSceneProvider);
+      final hasSnapping = ref.watch(
+        pixelArtProvider.select(
+          (pixelArt) =>
+              pixelArt?.effects.contains(PixelArtEffect.snapping) ?? false,
+        ),
+      );
       final bodiesInPageOrder = ref
           .watch(bodiesBySectionProvider)
           .values
@@ -53,12 +60,15 @@ final frameSnapshotListenableProvider =
           script.landingDepartureFractionAt(shot.clocks.scrollTime),
         );
         final softness = shot.softness.atLeastAsSoftAs(departureSoftness);
+        final isLandingShown =
+            scroll.pageOffset.value <= script.landingEndScrollOffset;
         return shot
             .copyWith(softness: canSoften ? softness : SceneSoftness.sharp)
             .frameOf(
               bodiesInPageOrder,
               elapsedSeconds: elapsedSeconds,
               screen: screen,
+              isSnappingBodies: hasSnapping && isLandingShown,
             );
       }
 
@@ -90,6 +100,7 @@ extension on Shot {
     List<Body> bodies, {
     required double elapsedSeconds,
     required Screen screen,
+    required bool isSnappingBodies,
   }) => FrameSnapshot.of(
     bodies,
     elapsedSeconds: elapsedSeconds,
@@ -97,12 +108,14 @@ extension on Shot {
     screen: screen,
     camera: camera,
     softness: softness,
+    isSnappingBodies: isSnappingBodies,
     outgoingFrame: switch (outgoingShot) {
       (:final shot, :final opacity) => (
         frame: shot.frameOf(
           bodies,
           elapsedSeconds: elapsedSeconds,
           screen: screen,
+          isSnappingBodies: isSnappingBodies,
         ),
         opacity: opacity,
       ),

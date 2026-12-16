@@ -252,8 +252,9 @@ enum PixelArtEffect {
   /// A planet's glow has a few steps.
   glow,
 
-  /// The hole and each body keep the same pixels as the camera moves them, and
-  /// move by whole art pixels.
+  /// On the Landing, the hole and each body keep the same pixels as the camera
+  /// moves them, and move by whole art pixels. Everywhere, the stars keep
+  /// their pixels as the camera turns.
   snapping,
 
   /// With [snapping], they move smoothly between the art pixels, each on its
