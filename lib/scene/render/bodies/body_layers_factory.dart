@@ -27,7 +27,10 @@ final bodyLayersFactoryProvider = FutureProvider.autoDispose
       BodyLayer layerOf(BodyLook look) {
         final (program, planetTextures) = switch (look) {
           KeplerLook() => (keplerProgram, textures.kepler),
-          RingedLook() => (ringedProgram, textures.gas),
+          RingedLook(:final turbulence) => (
+            ringedProgram,
+            textures.gas.of(turbulence.flow),
+          ),
           FlatLook() => (flatProgram!, null),
         };
         return BodyLayer(

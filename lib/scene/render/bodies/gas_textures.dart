@@ -9,9 +9,8 @@ import 'planet_textures.dart';
 
 const gasTexturesAsset = 'shaders/gas_textures.frag';
 
-/// The textures that `shaders/include/gas_flow.glsl` reads. Those of both flows
-/// must have the same sizes.
-class GasTextures implements PlanetTextures {
+/// The textures of both gas flows, which `shaders/gas_textures.frag` bakes.
+class GasTextures {
   const GasTextures({required this.streaks, required this.vortices});
 
   /// Draws the textures with [program], `shaders/gas_textures.frag`.
@@ -31,18 +30,10 @@ class GasTextures implements PlanetTextures {
   final GasFlowTextures streaks;
   final GasFlowTextures vortices;
 
-  @override
-  List<Image> get images => [
-    streaks.pattern,
-    streaks.velocity,
-    vortices.pattern,
-    vortices.velocity,
-  ];
-
-  @override
-  void setSizes(FragmentShader shader) => shader
-      .getUniformVec2('uGasTextureWidths')
-      .set(streaks.pattern.width.toDouble(), streaks.velocity.width.toDouble());
+  GasFlowTextures of(GasFlow flow) => switch (flow) {
+    .streaks => streaks,
+    .vortices => vortices,
+  };
 
   void dispose() {
     streaks.dispose();
@@ -50,8 +41,8 @@ class GasTextures implements PlanetTextures {
   }
 }
 
-/// The textures of one gas flow.
-class GasFlowTextures {
+/// The textures of one gas flow, which `shaders/include/gas_flow.glsl` reads.
+class GasFlowTextures implements PlanetTextures {
   const GasFlowTextures({required this.pattern, required this.velocity});
 
   factory GasFlowTextures._bake(FragmentProgram program, GasFlow flow) {
@@ -81,6 +72,14 @@ class GasFlowTextures {
   final Image pattern;
 
   final Image velocity;
+
+  @override
+  List<Image> get images => [pattern, velocity];
+
+  @override
+  void setSizes(FragmentShader shader) => shader
+      .getUniformVec2('uGasTextureWidths')
+      .set(pattern.width.toDouble(), velocity.width.toDouble());
 
   void dispose() {
     pattern.dispose();
