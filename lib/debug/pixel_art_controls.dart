@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../scene/pixel_art/drawn_disk.dart';
 import '../scene/pixel_art/pixel_art.dart';
 import '../scene/pixel_art/reading_stillness.dart';
 import '../scene/pixel_art/sky_palette.dart';
@@ -55,34 +54,6 @@ class PixelArtControls extends ConsumerWidget {
           ),
           textAlign: .end,
         ),
-      ),
-    ]);
-
-    final disk = ref.watch(diskTuningProvider);
-    final showDisk = ref.read(diskTuningProvider.notifier).show;
-    final hasPlainShapes =
-        pixelArt?.effects.contains(PixelArtEffect.shapes) ?? false;
-    Widget diskSlider(
-      String label,
-      double value, {
-      required double min,
-      required double max,
-      int? divisions,
-      required DiskTuning Function(double value) change,
-    }) => row(label, [
-      Expanded(
-        child: Slider(
-          value: value.clamp(min, max),
-          min: min,
-          max: max,
-          divisions: divisions,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          onChanged: hasPlainShapes ? (value) => showDisk(change(value)) : null,
-        ),
-      ),
-      SizedBox(
-        width: 32,
-        child: Text(value.toStringAsFixed(2), textAlign: .end),
       ),
     ]);
 
@@ -280,76 +251,6 @@ class PixelArtControls extends ConsumerWidget {
             change: (value) =>
                 pixelArt.copyWith(readingTwinklesPerSecond: value),
           ),
-          const Text('Disk (temporary)'),
-          diskSlider(
-            'Contrast',
-            disk.disk.patternContrast,
-            min: 0,
-            max: 4,
-            change: (value) =>
-                disk.with_(disk: disk.disk.copyWith(patternContrast: value)),
-          ),
-          diskSlider(
-            'Knee',
-            disk.disk.lightKnee,
-            min: 0,
-            max: 1,
-            change: (value) =>
-                disk.with_(disk: disk.disk.copyWith(lightKnee: value)),
-          ),
-          diskSlider(
-            'Untwist',
-            disk.disk.untwist,
-            min: 0,
-            max: 1,
-            change: (value) =>
-                disk.with_(disk: disk.disk.copyWith(untwist: value)),
-          ),
-          diskSlider(
-            'Brightness',
-            disk.brightness,
-            min: 0.1,
-            max: 1,
-            change: (value) => disk.with_(brightness: value),
-          ),
-          diskSlider(
-            'Glow',
-            disk.glow,
-            min: 0,
-            max: 1,
-            change: (value) => disk.with_(glow: value),
-          ),
-          diskSlider(
-            'Glow flow',
-            disk.disk.glowFlow,
-            min: 0,
-            max: 1,
-            change: (value) =>
-                disk.with_(disk: disk.disk.copyWith(glowFlow: value)),
-          ),
-          diskSlider(
-            'Solid gas',
-            disk.solidGasExponent,
-            min: 0.2,
-            max: 1,
-            change: (value) => disk.with_(solidGasExponent: value),
-          ),
-          diskSlider(
-            'Texels',
-            disk.patternTexels.toDouble(),
-            min: 16,
-            max: 256,
-            divisions: 15,
-            change: (value) => disk.with_(patternTexels: value.round()),
-          ),
-          diskSlider(
-            'Cells',
-            disk.patternCells,
-            min: 2,
-            max: 10,
-            divisions: 16,
-            change: (value) => disk.with_(patternCells: value),
-          ),
         ],
       ],
     );
@@ -372,23 +273,5 @@ class _StyleButton extends StatelessWidget {
         style: const TextStyle(decoration: TextDecoration.underline),
       ),
     ),
-  );
-}
-
-extension on DiskTuning {
-  DiskTuning with_({
-    DrawnDisk? disk,
-    double? brightness,
-    double? solidGasExponent,
-    int? patternTexels,
-    double? patternCells,
-    double? glow,
-  }) => (
-    disk: disk ?? this.disk,
-    brightness: brightness ?? this.brightness,
-    solidGasExponent: solidGasExponent ?? this.solidGasExponent,
-    patternTexels: patternTexels ?? this.patternTexels,
-    patternCells: patternCells ?? this.patternCells,
-    glow: glow ?? this.glow,
   );
 }

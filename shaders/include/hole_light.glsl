@@ -22,10 +22,9 @@ uniform vec3 uContrast;
 uniform sampler2D uDiskPattern;
 // The disk of pixel art, 0 in each part for the sharp scene. x: the extra
 // power the pattern is raised to. y: the light above which the disk's light
-// grows only by its logarithm, in its brightest channel, or 0 for none. z: the
-// share of the pattern's twist that is taken away, from 0 to 1. w: how much
-// of the glow takes the pattern, from 0 to 1.
-uniform vec4 uDrawnDisk;
+// grows only by its logarithm, in its brightest channel, or 0 for none. z: how
+// much of the glow takes the pattern, from 0 to 1.
+uniform vec3 uDrawnDisk;
 
 // The light that the march adds for each hole unit of path at r from the
 // hole. The march adds light for each step of holeStep at the ray's speed,
@@ -40,8 +39,7 @@ float lightPerLength(float r, float sphere) {
 // The disk's pattern at point, in hole units, as the disk turns: about 0.5
 // on average, up to about 1.2.
 float diskPatternAt(vec3 point) {
-  float angle =
-    uDiskAngle - dot(point.xz, point.xz) * 0.6 * (1.0 - uDrawnDisk.z);
+  float angle = uDiskAngle - dot(point.xz, point.xz) * 0.6;
   float cosAngle = cos(angle);
   float sinAngle = sin(angle);
   vec2 patternPoint = vec2(
@@ -67,7 +65,7 @@ vec3 diskLightAt(vec3 point) {
   );
 }
 
-// glow with the pattern of the disk's gas behind the hole, by uDrawnDisk.w, so
+// glow with the pattern of the disk's gas behind the hole, by uDrawnDisk.z, so
 // that the glow shows the gas turn. across, direction and share are those of a
 // HolePass (hole_pass.glsl), and edgeShare is the share at the shadow's edge.
 // The shadow's edge reads the gas at the torus's center, and the glow farther
@@ -79,10 +77,11 @@ vec3 flowingGlow(
   float share,
   float edgeShare
 ) {
+  if (uDrawnDisk.z <= 0.0) return glow;
   float radius = torusCenter * (1.0 + 4.0 * (share / edgeShare - 1.0));
   vec3 gas = normalize(across + direction) * radius;
   float pattern = diskPatternAt(vec3(gas.x, 0.0, gas.z)) * 2.0;
-  return glow * mix(1.0, pattern, uDrawnDisk.w);
+  return glow * mix(1.0, pattern, uDrawnDisk.z);
 }
 
 // The points along a piece that lightAlong reads the disk at.

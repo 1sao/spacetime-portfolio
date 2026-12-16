@@ -18,8 +18,6 @@ uniform float uDiskOuter;
 // How strongly the hole pulls: the change of the ray's direction at 1 hole
 // unit from the hole, for each step.
 uniform float uPull;
-// The cells of the disk's noise across the disk's pattern.
-uniform float uPatternCells;
 
 out vec4 fragColor;
 
@@ -38,7 +36,7 @@ void main() {
   vec2 frag = FlutterFragCoord().xy;
   if (uKind < 0.5) {
     // The pattern reaches about 1.2, so the texture holds half of it.
-    fragColor = vec4(diskPattern(frag / uResolution, uPatternCells) * 0.5, 0.0, 0.0, 1.0);
+    fragColor = vec4(diskPattern(frag / uResolution) * 0.5, 0.0, 0.0, 1.0);
     return;
   }
 

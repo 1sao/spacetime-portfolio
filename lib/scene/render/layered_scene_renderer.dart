@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vector_math/vector_math_64.dart' show Vector3;
 
 import '../../space/frame_snapshot.dart';
-import '../pixel_art/drawn_disk.dart';
 import '../pixel_art/pixel_grid.dart';
 import '../pixel_art/plain_shapes.dart';
 import '../pixel_art/star_layer.dart';
@@ -23,10 +22,7 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
       (ref, detail) async {
         final siteLook = ref.watch(looksProvider.select((looks) => looks.hole));
         final hasPlainShapes = ref.watch(hasPlainShapesProvider);
-        final tuning = ref.watch(diskTuningProvider);
-        final look = hasPlainShapes
-            ? siteLook.plainAt(tuning.brightness, glow: tuning.glow)
-            : siteLook;
+        final look = hasPlainShapes ? siteLook.plain : siteLook;
         final (program, starProgram, textures, createBodyLayers) = await (
           FragmentProgram.fromAsset(holeLayerAsset),
           FragmentProgram.fromAsset(starLayerAsset),
@@ -42,8 +38,7 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
             look,
             starProgram: starProgram,
             textures: textures,
-            drawnDisk: hasPlainShapes ? tuning.disk : DrawnDisk.none,
-            solidGasLightExponent: tuning.solidGasExponent,
+            drawnDisk: hasPlainShapes ? .plain : .none,
           );
           final bodyLayers = createBodyLayers();
           ref.onDispose(() {

@@ -25,15 +25,7 @@ class HoleLayer {
     required FragmentProgram starProgram,
     required SceneTextures textures,
     required DrawnDisk drawnDisk,
-    required double solidGasLightExponent,
-  }) : this._(
-         program.fragmentShader(),
-         look,
-         starProgram,
-         textures,
-         drawnDisk,
-         solidGasLightExponent,
-       );
+  }) : this._(program.fragmentShader(), look, starProgram, textures, drawnDisk);
 
   HoleLayer._(
     this.fragmentShader,
@@ -41,7 +33,6 @@ class HoleLayer {
     FragmentProgram starProgram,
     SceneTextures textures,
     DrawnDisk drawnDisk,
-    this._solidGasLightExponent,
   ) : _images = textures.hole.images,
       _camera = CameraUniforms(fragmentShader),
       _hole = HoleUniforms(fragmentShader, look, drawnDisk: drawnDisk),
@@ -68,7 +59,7 @@ class HoleLayer {
   /// The power that the light of solid gas rises to, from 0 to 1 in its
   /// brightest channel. Faint gas rises most, and the gas keeps the order of
   /// its tones.
-  final double _solidGasLightExponent;
+  static const _solidGasLightExponent = 0.6;
 
   final FragmentShader fragmentShader;
   final List<Image> _images;

@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers.dart';
 import '../../../space/system/body_look.dart';
-import '../../pixel_art/drawn_disk.dart';
 import '../../pixel_art/plain_shapes.dart';
 import '../loading/scene_detail.dart';
 import '../loading/scene_textures.dart';
@@ -16,9 +15,6 @@ final bodyLayersFactoryProvider = FutureProvider.autoDispose
       if (detail == SceneDetail.hole) return () => const <BodyLayer>[];
       final looks = ref.watch(looksProvider);
       final hasPlainShapes = ref.watch(hasPlainShapesProvider);
-      final drawnDisk = hasPlainShapes
-          ? ref.watch(diskTuningProvider.select((tuning) => tuning.disk))
-          : DrawnDisk.none;
       final bodies = ref.watch(bodiesBySectionProvider).values;
       final hasFlatLook = bodies.any((body) => body.look is FlatLook);
       final (keplerProgram, ringedProgram, flatProgram, textures) = await (
@@ -48,7 +44,7 @@ final bodyLayersFactoryProvider = FutureProvider.autoDispose
           planetTextures: planetTextures,
           holeTextures: textures.hole,
           drawnShading: hasPlainShapes ? .plain : .none,
-          drawnDisk: drawnDisk,
+          drawnDisk: hasPlainShapes ? .plain : .none,
         );
       }
 
