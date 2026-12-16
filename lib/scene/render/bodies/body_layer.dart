@@ -6,6 +6,7 @@ import '../../../space/camera/screen_extent.dart';
 import '../../../space/frame_snapshot.dart';
 import '../../../space/system/body_look.dart';
 import '../../pixel_art/held_body_views.dart';
+import '../../pixel_art/pixel_art_table.dart';
 import '../../pixel_art/pixel_art_uniforms.dart';
 import '../../pixel_art/pixel_grid.dart';
 import '../hole/hole_textures.dart';
@@ -33,6 +34,7 @@ class BodyLayer {
     required Lighting lighting,
     required PlanetTextures? planetTextures,
     required HoleTextures holeTextures,
+    required PixelArtTable artTable,
   }) : this._(
          program.fragmentShader(),
          look,
@@ -40,27 +42,27 @@ class BodyLayer {
          lighting,
          planetTextures,
          holeTextures,
+         artTable,
        );
 
   BodyLayer._(
     this.fragmentShader,
-    this._look,
+    BodyLook look,
     HoleLook holeLook,
     Lighting lighting,
     PlanetTextures? planetTextures,
     HoleTextures holeTextures,
+    PixelArtTable artTable,
   ) : _images = [...?planetTextures?.images, ...holeTextures.images],
       _camera = CameraUniforms(fragmentShader),
       _hole = HoleUniforms(fragmentShader, holeLook),
-      _body = BodyUniforms(fragmentShader, _look, lighting),
-      _pixelArt = PixelArtUniforms(fragmentShader),
+      _body = BodyUniforms(fragmentShader, look, lighting),
+      _pixelArt = PixelArtUniforms(fragmentShader, artTable),
       _samplers = Samplers(fragmentShader) {
     planetTextures?.setSizes(fragmentShader);
   }
 
   final FragmentShader fragmentShader;
-
-  final BodyLook _look;
 
   final List<Image> _images;
   final CameraUniforms _camera;
@@ -123,10 +125,7 @@ class BodyLayer {
     _camera.set(frame, resolution, place: place);
     _hole.set(spinTime: holeSpinTime);
     _body.set(pose, frame.camera);
-    _samplers.set([
-      ..._images,
-      _pixelArt.set(resolution.pixelArt, body: _look),
-    ]);
+    _samplers.set([..._images, _pixelArt.set(resolution.pixelArt)]);
   }
 
   void dispose() => fragmentShader.dispose();

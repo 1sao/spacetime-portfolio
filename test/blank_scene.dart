@@ -1,12 +1,12 @@
 import 'dart:ui';
 
-import 'package:spacetime_portfolio/scene/pixel_art/pixel_sky.dart';
+import 'package:spacetime_portfolio/scene/pixel_art/pixel_art_table.dart';
 import 'package:spacetime_portfolio/scene/render/bodies/gas_textures.dart';
 import 'package:spacetime_portfolio/scene/render/bodies/kepler_textures.dart';
 import 'package:spacetime_portfolio/scene/render/hole/hole_textures.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_textures.dart';
 import 'package:spacetime_portfolio/scene/render/shader/blank_image.dart';
-import 'package:spacetime_portfolio/scene/render/sky/sky_cache.dart';
+import 'package:spacetime_portfolio/scene/render/sky/sky_image.dart';
 
 SceneTextures blankSceneTextures({
   GasTextures? gas,
@@ -16,7 +16,8 @@ SceneTextures blankSceneTextures({
   gas: gas ?? GasTextures.blank(),
   kepler: KeplerTextures.blank(),
   hole: hole ?? BlankHoleTextures(),
-  sky: OneColorSky(skyColor),
+  sky: SkyImage(skyColor.onePixelImage, cells: 1),
+  art: PixelArtTables.blank(),
 );
 
 class BlankHoleTextures implements HoleTextures {
@@ -34,37 +35,6 @@ class BlankHoleTextures implements HoleTextures {
     diskPattern.dispose();
     path.dispose();
   }
-}
-
-class OneColorSky implements SkyCache {
-  OneColorSky(Color color) : _image = color.onePixelImage;
-
-  final Image _image;
-
-  @override
-  Image imageFor(double cells) => _image;
-
-  @override
-  final PixelSky pixelSky = _NoPixelSky();
-
-  @override
-  void dispose() => _image.dispose();
-}
-
-/// A sky whose clouds and stars are never ready, so the scene draws
-/// [OneColorSky] alone.
-class _NoPixelSky implements PixelSky {
-  @override
-  bool get isComputed => false;
-
-  @override
-  ({Image image, int cells})? get nebula => null;
-
-  @override
-  void start() {}
-
-  @override
-  void dispose() {}
 }
 
 extension on Color {

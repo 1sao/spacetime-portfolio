@@ -10,7 +10,6 @@ import '../render/shader/camera_uniforms.dart';
 import '../render/shader/checked_uniforms.dart';
 import '../render/shader/samplers.dart';
 import '../render/shader/uniform_values.dart';
-import '../render/sky/sky_cache.dart';
 import 'pixel_grid.dart';
 import 'sky_panorama.dart';
 
@@ -19,14 +18,10 @@ const starLayerAsset = 'shaders/star_layer.frag';
 /// The stars, behind the hole's layer:
 /// `shaders/star_layer.frag` draws them at random places on a [SkyPanorama].
 class StarLayer {
-  StarLayer(
-    FragmentProgram program,
-    HoleLook look, {
-    required Image path,
-    required SkyCache sky,
-  }) : this._(program.fragmentShader(), look, path, sky);
+  StarLayer(FragmentProgram program, HoleLook look, {required Image path})
+    : this._(program.fragmentShader(), look, path);
 
-  StarLayer._(this.fragmentShader, HoleLook look, this._path, this._sky)
+  StarLayer._(this.fragmentShader, HoleLook look, this._path)
     : _camera = CameraUniforms(fragmentShader),
       _cells = fragmentShader.getUniformVec3('uStarCells'),
       _chances = fragmentShader.getUniformVec3('uStarChances'),
@@ -57,7 +52,6 @@ class StarLayer {
   final FragmentShader fragmentShader;
 
   final Image _path;
-  final SkyCache _sky;
   final CameraUniforms _camera;
   final UniformVec3Slot _cells;
   final UniformVec3Slot _chances;
@@ -71,8 +65,7 @@ class StarLayer {
   var _twinkles = 0.0;
   double? _twinkledSeconds;
 
-  bool areShownAt(SceneResolution resolution) =>
-      resolution.pixelArt != null && _sky.pixelSky.isComputed;
+  bool areShownAt(SceneResolution resolution) => resolution.pixelArt != null;
 
   /// Draws the stars in [parts] of the screen. [panoramaTurn] is
   /// [SkyPanorama.turnOf] the camera.

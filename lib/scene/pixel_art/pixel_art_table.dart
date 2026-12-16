@@ -3,44 +3,45 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import '../../space/rgb.dart';
 import '../../space/system/body_look.dart';
+import '../render/shader/blank_image.dart';
+import '../render/shader/pixels_image.dart';
 import 'body_ramps.dart';
 import 'dissolve.dart';
 import 'pixel_art.dart';
 import 'ramps.dart';
 
-/// The art colors of the scene and of each body. Null until they are ready.
-final pixelArtTablesProvider =
-    NotifierProvider<PixelArtTablesNotifier, PixelArtTables?>(
-      PixelArtTablesNotifier.new,
-    );
-
-class PixelArtTablesNotifier extends Notifier<PixelArtTables?> {
-  @override
-  PixelArtTables? build() {
-    unawaited(_compute());
-    return null;
-  }
-
-  Future<void> _compute() async {
-    final tables = await PixelArtTables.compute();
-    if (!ref.mounted) return tables.dispose();
-    ref.onDispose(tables.dispose);
-    state = tables;
-  }
-}
-
+/// The art colors of the scene and of each body, and the dissolve between two
+/// frames.
 class PixelArtTables {
-  const PixelArtTables._(this.scene, this._bodies, this.dissolve);
+  const PixelArtTables(this.scene, this._bodies, this.dissolve);
 
-  static Future<PixelArtTables> compute() async =>
-      PixelArtTables._(await PixelArtTable.compute(sceneRamps), {
+  /// Tables that make every art color black, for a scene that draws no art.
+  PixelArtTables.blank()
+    : this(PixelArtTable._(blankImage()), const {}, Dissolve.blank());
+
+  static Future<PixelArtTables> compute() async {
+    final tables = <PixelArtTable>[];
+    Future<PixelArtTable> tableOf(List<Ramp> ramps) async {
+      final table = await PixelArtTable.compute(ramps);
+      tables.add(table);
+      return table;
+    }
+
+    try {
+      return PixelArtTables(await tableOf(sceneRamps), {
         for (final MapEntry(key: look, value: ramps) in bodyRamps.entries)
-          look: await PixelArtTable.compute(ramps),
+          look: await tableOf(ramps),
       }, await Dissolve.compute());
+    } catch (_) {
+      // Dispose the tables made before the error, because nothing owns them.
+      for (final table in tables) {
+        table.dispose();
+      }
+      rethrow;
+    }
+  }
 
   final PixelArtTable scene;
   final Map<BodyLook, PixelArtTable> _bodies;
@@ -86,21 +87,9 @@ class PixelArtTable {
         }
       }
     }
-    final buffer = await ImmutableBuffer.fromUint8List(
-      pixels.buffer.asUint8List(),
+    return PixelArtTable._(
+      await imageOfPixels(pixels, width: width, height: height),
     );
-    final descriptor = ImageDescriptor.raw(
-      buffer,
-      width: width,
-      height: height,
-      pixelFormat: PixelFormat.rgba8888,
-    );
-    final codec = await descriptor.instantiateCodec();
-    final image = (await codec.getNextFrame()).image;
-    codec.dispose();
-    descriptor.dispose();
-    buffer.dispose();
-    return PixelArtTable._(image);
   }
 
   void dispose() => image.dispose();

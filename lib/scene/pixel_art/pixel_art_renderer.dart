@@ -8,7 +8,6 @@ import '../render/scene_renderer.dart';
 import '../render/scene_resolution.dart';
 import 'held_body_views.dart';
 import 'pixel_art.dart';
-import 'pixel_art_table.dart';
 import 'pixel_grid.dart';
 
 final pixelArtRendererProvider = Provider<PixelArtRenderer>(
@@ -30,7 +29,6 @@ class PixelArtRenderer {
     Canvas canvas,
     Size size,
     FrameSnapshot frame,
-    PixelArtTables? tables,
     SceneRenderer sceneRenderer, {
     required double pixelRatio,
     required double skyFocalLength,
@@ -43,17 +41,13 @@ class PixelArtRenderer {
     final resolution = SceneResolution(
       pixelRatio: 1,
       skyFocalLength: skyFocalLength,
-      skyPixelRatio: 1 / pixelSize,
       scale: 1 / pixelSize,
-      pixelArt: tables == null
-          ? null
-          : (
-              tables: tables,
-              heldBodyViews: _heldBodyViews,
-              twinklesPerSecond: isHeldForReading
-                  ? _readingTwinklesPerSecond
-                  : _twinklesPerSecond,
-            ),
+      pixelArt: (
+        heldBodyViews: _heldBodyViews,
+        twinklesPerSecond: isHeldForReading
+            ? _readingTwinklesPerSecond
+            : _twinklesPerSecond,
+      ),
       enlargement: LayerEnlargement(
         pixelRatio: pixelRatio,
         factor: pixelSize * pixelRatio,

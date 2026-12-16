@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
@@ -6,6 +5,8 @@ import 'dart:ui';
 import 'package:vector_math/vector_math_64.dart' show Vector3;
 
 import '../../space/rgb.dart';
+import '../render/shader/pixels_image.dart';
+import '../render/sky/sky_image.dart';
 import 'puffs.dart';
 import 'ramps.dart';
 import 'sky_map.dart';
@@ -59,10 +60,10 @@ class Nebula {
   /// From cold to warm, mostly from -0.5 to 0.5. 0 is the middle of the sky.
   final SkyMap _hues;
 
-  /// As `shaders/sky_cache.frag` stores a sky, with its cells across a face.
-  /// [ramps] are the cold one and the warm one. [change] gets each color from
-  /// 0 to 1, as the screen shows it, and returns the light to store.
-  Future<({Image image, int cells})> toImage({
+  /// The sky of these clouds. [ramps] are the cold one and the warm one.
+  /// [change] gets each color from 0 to 1, as the screen shows it, and returns
+  /// the light to store.
+  Future<SkyImage> toImage({
     required List<Ramp> ramps,
     required Rgb Function(Rgb color) change,
   }) async {
@@ -73,8 +74,8 @@ class Nebula {
         ),
     ];
     final [coldColors, warmColors] = [for (final ramp in ramps) colorsOf(ramp)];
-    return (
-      image: await _imageOf(
+    return SkyImage(
+      await _imageOf(
         _puffTones.cells,
         (index) => (_puffs.hues.values[index] < 0
             ? coldColors
@@ -104,15 +105,7 @@ class Nebula {
         }
       }
     }
-    final image = Completer<Image>();
-    decodeImageFromPixels(
-      pixels.buffer.asUint8List(),
-      3 * cells,
-      2 * cells,
-      PixelFormat.rgba8888,
-      image.complete,
-    );
-    return image.future;
+    return imageOfPixels(pixels, width: 3 * cells, height: 2 * cells);
   }
 
   /// Across the band that the clouds gather in: a great circle that crosses

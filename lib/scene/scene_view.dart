@@ -8,7 +8,6 @@ import '../viewport/lifecycle_resumed.dart';
 import 'frame_loop.dart';
 import 'framing/focal_lengths.dart';
 import 'pixel_art/pixel_art_renderer.dart';
-import 'pixel_art/pixel_art_table.dart';
 import 'pixel_art/reading_stillness.dart';
 import 'remove_loading_notice.dart'
     if (dart.library.js_interop) 'remove_loading_notice_web.dart';
@@ -55,7 +54,6 @@ class SceneView extends HookConsumerWidget {
             // The page can move over a still scene with no new frame.
             isResumed ? opaqueSurfaces : null,
             context,
-            ref.watch(pixelArtTablesProvider),
             ref.watch(pixelArtRendererProvider),
             ref.watch(readingStillnessProvider).isHeld,
           ),
@@ -78,7 +76,6 @@ class _ScenePainter extends CustomPainter {
     this.skyFocalLength,
     this.opaqueSurfaces,
     this.sceneContext,
-    this.pixelArtTables,
     this.pixelArtRenderer,
     this.isHeldForReading,
   ) : super(repaint: currentFrame);
@@ -89,7 +86,6 @@ class _ScenePainter extends CustomPainter {
   final double skyFocalLength;
   final OpaqueSurfaceRegistry? opaqueSurfaces;
   final BuildContext sceneContext;
-  final PixelArtTables? pixelArtTables;
   final PixelArtRenderer pixelArtRenderer;
   final ValueListenable<bool> isHeldForReading;
 
@@ -105,7 +101,6 @@ class _ScenePainter extends CustomPainter {
       canvas,
       size,
       frame,
-      pixelArtTables,
       renderer,
       pixelRatio: pixelRatio,
       skyFocalLength: skyFocalLength,
@@ -123,7 +118,6 @@ class _ScenePainter extends CustomPainter {
       oldDelegate.pixelRatio != pixelRatio ||
       oldDelegate.skyFocalLength != skyFocalLength ||
       oldDelegate.opaqueSurfaces != opaqueSurfaces ||
-      oldDelegate.pixelArtTables != pixelArtTables ||
       oldDelegate.pixelArtRenderer != pixelArtRenderer ||
       oldDelegate.isHeldForReading != isHeldForReading;
 }

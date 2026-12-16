@@ -137,8 +137,10 @@ void main() {
     );
 
     /// The rectangles the scene draws in art pixels, grown to the screen.
-    List<Rect> drawnRectsOnScreen(WidgetTester tester) {
-      final drawn = <Rect>[];
+    /// The rectangles that the scene draws, once each: the stars and the
+    /// hole's layer draw the same ones.
+    Set<Rect> drawnRectsOnScreen(WidgetTester tester) {
+      final drawn = <Rect>{};
       expect(
         scenePainting(),
         paints..everything((method, arguments) {

@@ -1,16 +1,24 @@
 import 'dart:ui';
 
 import '../../space/frame_snapshot.dart';
+import '../pixel_art/dissolve.dart';
 import 'scene_renderer.dart';
 import 'scene_resolution.dart';
 
 /// Draws a frame with [current]. During a crossfade, it then draws the frame
 /// that fades out ([FrameSnapshot.outgoingFrame]) over it with [outgoing].
 class CrossfadeSceneRenderer implements SceneRenderer {
-  const CrossfadeSceneRenderer({required this.current, required this.outgoing});
+  const CrossfadeSceneRenderer({
+    required this.current,
+    required this.outgoing,
+    required this.dissolve,
+  });
 
   final SceneRenderer current;
   final SceneRenderer outgoing;
+
+  /// Shows the outgoing frame in art pixels, in place of a fade.
+  final Dissolve dissolve;
 
   @override
   void paint(
@@ -25,7 +33,7 @@ class CrossfadeSceneRenderer implements SceneRenderer {
       return;
     }
     final (frame: fadingFrame, :opacity) = outgoingFrame;
-    final dissolve = resolution.pixelArt?.tables.dissolve;
+    final dissolve = resolution.pixelArt == null ? null : this.dissolve;
     SceneResolution resolutionAt(double opacity) =>
         dissolve == null ? resolution : resolution.inDissolve(opacity);
     current.paint(canvas, frame, resolutionAt(1 - opacity), parts: parts);

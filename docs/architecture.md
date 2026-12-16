@@ -363,10 +363,6 @@ The site uses these works by other authors. Each one's license text is in
 `lib/content/site_content.dart`, and a test keeps that list and
 `LICENSES/` in agreement.
 
-- **Star Nest** by Pablo Román Andrioli (Kali), with a noise clamp by
-  Beibei Wang and Huw Bowles: the sky.
-  <https://www.shadertoy.com/view/XlfGRj> and
-  <https://www.shadertoy.com/view/XllGzN>, MIT.
 - **Planet Shader** by mrange: the ringed planets.
   <https://www.shadertoy.com/view/3d2fDw>, CC0.
 - **Kepler 256o** by otaviogood: the planets with land and oceans.

@@ -1,6 +1,6 @@
-// Reads the sky that sky_cache.frag bakes.
+// Reads the sky image, which nebula.dart makes before the scene shows.
 
-uniform sampler2D uSkyCache;
+uniform sampler2D uSkyImage;
 
 // The sky in direction, blended between the four nearest directions of the
 // lattice (see latticePlace in sky.glsl) by the texture's own filtering.
@@ -15,6 +15,6 @@ vec3 cachedSky(vec3 direction) {
   float faceIndex = float(face);
   vec2 corner = vec2(mod(faceIndex, 3.0), floor(faceIndex / 3.0)) * uSkyCells;
   vec3 stored =
-    texture(uSkyCache, (corner + place) / (uSkyCells * vec2(3.0, 2.0))).rgb;
+    texture(uSkyImage, (corner + place) / (uSkyCells * vec2(3.0, 2.0))).rgb;
   return stored * stored * 2.0;
 }
