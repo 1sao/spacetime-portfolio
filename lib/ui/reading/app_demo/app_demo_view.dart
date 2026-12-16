@@ -73,7 +73,10 @@ class AppDemoView extends HookConsumerWidget {
                               ? WheelLatch(
                                   child: DragHandOver(
                                     deviceScale: scale,
-                                    child: DemoUseListener(child: screen),
+                                    child: DemoUseListener(
+                                      demoId: demo.id,
+                                      child: screen,
+                                    ),
                                   ),
                                 )
                               : IgnorePointer(child: screen),

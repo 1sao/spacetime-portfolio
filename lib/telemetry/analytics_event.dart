@@ -1,3 +1,4 @@
+/// @docImport '../demos/app_demo.dart';
 /// @docImport 'part_visits.dart';
 library;
 
@@ -73,4 +74,45 @@ final class PartTime extends AnalyticsEvent {
     'id': part.umamiId,
     'seconds': (visibleTime.inMilliseconds / 1000).round(),
   };
+}
+
+final class LinkOpened extends AnalyticsEvent {
+  const LinkOpened(this.uri);
+
+  final Uri uri;
+
+  @override
+  String get name => 'link';
+
+  @override
+  Map<String, Object> get properties => {'url': uri.toString()};
+}
+
+enum DemoAction { tap, scroll }
+
+/// The visitor tapped an app demo, or scrolled a list in it.
+final class DemoUsed extends AnalyticsEvent {
+  const DemoUsed(this.demoId, this.action);
+
+  /// An [AppDemo.id].
+  final String demoId;
+  final DemoAction action;
+
+  @override
+  String get name => 'mock';
+
+  @override
+  Map<String, Object> get properties => {'id': demoId, 'action': action.name};
+}
+
+/// The visitor dragged on the Landing's sky. Reported once for each drag
+/// that moves the pointer, when it ends.
+final class SkyDragged extends AnalyticsEvent {
+  const SkyDragged();
+
+  @override
+  String get name => 'drag';
+
+  @override
+  Map<String, Object> get properties => const {};
 }

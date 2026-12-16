@@ -12,12 +12,18 @@ void main() {
             SectionPart(SectionId.work),
             Duration(milliseconds: 2499),
           ),
+          LinkOpened(Uri.parse('https://github.com/1sao')),
+          const DemoUsed('loyalty', DemoAction.scroll),
+          const SkyDragged(),
         ])
           event.name: event.properties,
       },
       {
         'section': {'id': 'work'},
         'section-time': {'id': 'work', 'seconds': 2},
+        'link': {'url': 'https://github.com/1sao'},
+        'mock': {'id': 'loyalty', 'action': 'scroll'},
+        'drag': <String, Object>{},
       },
     );
   });
