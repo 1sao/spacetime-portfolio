@@ -251,58 +251,10 @@ class PixelArtControls extends ConsumerWidget {
             change: (value) =>
                 pixelArt.copyWith(readingTwinklesPerSecond: value),
           ),
-          _EffectToggles(
-            pixelArt.effects,
-            onChanged: (effects) => show(pixelArt.copyWith(effects: effects)),
-          ),
         ],
       ],
     );
   }
-}
-
-/// A checkbox for each effect. Each has a place of its own, so that a click
-/// does not move the others.
-class _EffectToggles extends StatelessWidget {
-  const _EffectToggles(this.effects, {required this.onChanged});
-
-  final Set<PixelArtEffect> effects;
-  final ValueChanged<Set<PixelArtEffect>> onChanged;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => Wrap(
-      children: [
-        for (final effect in PixelArtEffect.values)
-          SizedBox(
-            width: constraints.maxWidth / 2,
-            child: InkWell(
-              onTap: () => onChanged(
-                effects.contains(effect)
-                    ? effects.difference({effect})
-                    : {...effects, effect},
-              ),
-              child: Padding(
-                padding: const .symmetric(vertical: 3),
-                child: Row(
-                  spacing: 4,
-                  children: [
-                    Icon(
-                      effects.contains(effect)
-                          ? Icons.check_box
-                          : Icons.check_box_outline_blank,
-                      size: 16,
-                      color: DefaultTextStyle.of(context).style.color,
-                    ),
-                    Text(effect.name),
-                  ],
-                ),
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
 }
 
 class _StyleButton extends StatelessWidget {
