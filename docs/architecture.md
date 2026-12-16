@@ -349,6 +349,45 @@ almost none of the site's words.
   find-in-page. Any such text says only what the site says, for every
   visitor alike, as Google's spam policies require.
 
+## Build, hosting and telemetry
+
+- **Build:** `.github/workflows/site.yml` checks each push to `main` and
+  each pull request. A push to `main` deploys the site to Vercel, and a
+  pull request from this repository gets a preview, unless Dependabot
+  opened it.
+  `tool/build_site.dart` builds the WebAssembly app, uploads its source
+  maps to Sentry, and writes `.vercel/output`: the files, the
+  cross-origin isolation headers that skwasm needs, and the forwards
+  below. Vercel builds nothing and deploys nothing from Git by itself.
+- **Config:** the build overwrites its copy of `web/telemetry_config.js`
+  with the Sentry DSN and the Umami website ID. The committed file sets
+  `null`, so in development and tests nothing is reported. Previews
+  report crashes but no visits.
+- **Umami:** `web/telemetry.js` loads Umami's script from
+  `/insights/script.js`, and Umami sends to `/insights/api/send`. Vercel
+  forwards both to Umami, so a blocker that stops requests to Umami's
+  domain does not stop these. With an event, Vercel passes on the
+  visitor's address and country, because Umami would otherwise take
+  them from Vercel's server. The app reports its events through
+  `analyticsProvider`, and does nothing when Umami did not load. A part
+  of the page counts only while no other page, such as `/privacy`,
+  covers it.
+- **Sentry:** the app uses `sentry_flutter` without Sentry's JavaScript
+  SDK. It sends reports to `/tunnel`, which Vercel forwards to Sentry's
+  ingest. Until the app starts, `web/telemetry.js` keeps the errors it
+  catches for the app. If the app has not taken them after 30 s, or when
+  the page closes, the script sends them itself.
+- **Readable stack traces:** Sentry reads source maps only for scripts,
+  so `web/stub.dart.js` is an empty script whose source map is the
+  WebAssembly build's map, and `SourceMapFrames` names the stub as the file
+  of WebAssembly frames.
+- **Shader programs:** CI has no GPU to record `shader_programs.json`, so
+  the build takes a recording committed as `web/shader_programs.json`.
+  Without one, a first visit from Windows freezes while the shaders
+  compile. Record it again after a change to the shaders or to Flutter's
+  version, because an old recording compiles programs that the app does
+  not use.
+
 ## Accessibility, motion and quality
 
 - **Reduced motion** (`MediaQuery.disableAnimations`): no arrival, no

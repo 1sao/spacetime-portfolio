@@ -56,6 +56,8 @@ app.*.map.json
 /notes/
 /CLAUDE.local.md
 
-# Vercel: the project link, its env files and the build's output
+# Vercel: the project link, its env files, the build's output and the
+# CLI's packages
 .vercel
 .env*
+tool/vercel/node_modules/

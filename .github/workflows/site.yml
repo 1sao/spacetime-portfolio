@@ -1,0 +1,89 @@
+# Checks each push to main and each pull request. A push to main deploys
+# the site to Vercel, and a pull request from this repository gets a
+# preview. See "Build, hosting and telemetry" in docs/architecture.md.
+name: Site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # Check and build with one Flutter version. After a change, record
+  # web/shader_programs.json again.
+  FLUTTER_VERSION: 3.50.3
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      # Pin actions to a commit, because a tag can move.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter test
+
+  deploy:
+    needs: check
+    # Skip the preview for a pull request from a fork or from Dependabot,
+    # because GitHub gives it no secrets.
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]')
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_ENVIRONMENT: >-
+        ${{ github.event_name == 'push' && 'production' || 'preview' }}
+    steps:
+      # Pin actions to a commit, because a tag can move.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # Install the CLI from the lockfile without install scripts, because
+      # this job holds the Vercel token.
+      - run: |
+          npm ci --ignore-scripts --prefix tool/vercel
+          echo "$PWD/tool/vercel/node_modules/.bin" >> "$GITHUB_PATH"
+      # Fetch the project settings that `vercel deploy --prebuilt` needs.
+      # The CLI reads VERCEL_TOKEN itself, which keeps the token out of the
+      # command line.
+      - run: vercel pull --yes --environment="$VERCEL_ENVIRONMENT"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      - run: dart run tool/build_site.dart
+        env:
+          SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+          SENTRY_RELEASE: ${{ github.sha }}
+          SENTRY_ENVIRONMENT: ${{ env.VERCEL_ENVIRONMENT }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          # Leave Umami out of previews, so that their visits stay out of the
+          # site's statistics.
+          UMAMI_WEBSITE_ID: >-
+            ${{ env.VERCEL_ENVIRONMENT == 'production' && vars.UMAMI_WEBSITE_ID || '' }}
+      - name: vercel deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ "$VERCEL_ENVIRONMENT" = production ]; then prod=--prod; fi
+          url=$(vercel deploy --prebuilt $prod)
+          echo "Deployed to $url" >> "$GITHUB_STEP_SUMMARY"
