@@ -16,8 +16,6 @@ typedef AppliedPixelArt = ({
   Set<PixelArtEffect> effects,
   double nebulaBrightness,
   double twinklesPerSecond,
-  StarDrawing starDrawing,
-  SkyProjection skyProjection,
   double strength,
 });
 

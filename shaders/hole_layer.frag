@@ -14,7 +14,8 @@
 #include "include/cached_sky.glsl"
 #include "include/pixel_art.glsl"
 
-// 1 if stars are drawn under this layer, else 0.
+// 1 if stars are drawn under this layer, else 0. The sky under the stars lies
+// on their panorama.
 uniform float uIsOverStars;
 // The light, in its brightest channel, from which the hole's light covers the
 // sky. Fainter light leaves the sky as it is. 0 adds all light to the sky.
@@ -97,7 +98,7 @@ void main() {
     max(notCaughtGraded.r, max(notCaughtGraded.g, notCaughtGraded.b));
   float covers = uCoveringLight > 0.0 ? step(uCoveringLight, brightest) : 0.0;
   vec3 sky = cachedSky(
-    uIsPanorama > 0.5 ? skyAfterHole(skyBeforeHole(pixel), pass) : direction
+    uIsOverStars > 0.5 ? skyAfterHole(skyBeforeHole(pixel), pass) : direction
   );
   vec3 notCaught = min(
     uCoveringLight > 0.0

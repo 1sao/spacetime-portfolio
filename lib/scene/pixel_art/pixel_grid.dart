@@ -3,7 +3,6 @@ import 'dart:ui';
 import 'package:vector_math/vector_math_64.dart';
 
 import '../../space/frame_snapshot.dart';
-import '../../space/system/turbulence.dart';
 import '../render/scene_renderer.dart';
 import '../render/scene_resolution.dart';
 import 'held_body_views.dart';
@@ -101,16 +100,12 @@ class LayerEnlargement {
 
 extension PixelGrid on SceneResolution {
   /// The view to draw the body at [index] of [frame] from.
-  BodyView viewOfBody(
-    int index,
-    FrameSnapshot frame, {
-    required Turbulence gas,
-  }) {
+  BodyView viewOfBody(int index, FrameSnapshot frame) {
     final heldViews =
         hasEffect(PixelArtEffect.snapping) && hasEffect(PixelArtEffect.holding)
         ? pixelArt?.heldBodyViews
         : null;
-    return heldViews?.viewOf(index, frame, scale: scale, gas: gas) ??
+    return heldViews?.viewOf(index, frame, scale: scale) ??
         (frame: frame, pose: frame.bodies[index]);
   }
 

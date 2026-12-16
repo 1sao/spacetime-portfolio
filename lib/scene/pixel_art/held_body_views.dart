@@ -6,7 +6,6 @@ import '../../space/camera/turns.dart';
 import '../../space/frame_snapshot.dart';
 import '../../space/system/body.dart';
 import '../../space/system/system.dart';
-import '../../space/system/turbulence.dart';
 import '../render/hole/lensing_radius.dart';
 
 /// The frame that a body is drawn from, and its pose there.
@@ -29,14 +28,9 @@ class HeldBodyViews {
 
   /// The view to draw the body at [index] of [frame] from. [scale] is the art
   /// pixels for each logical pixel.
-  BodyView viewOf(
-    int index,
-    FrameSnapshot frame, {
-    required double scale,
-    required Turbulence gas,
-  }) {
+  BodyView viewOf(int index, FrameSnapshot frame, {required double scale}) {
     final BodyView view = (frame: frame, pose: frame.bodies[index]);
-    final look = _Appearance.of(view, scale, gas);
+    final look = _Appearance.of(view, scale);
     if (look == null) return view;
     final held = _views.putIfAbsent(index, () => []);
     final match = held.indexWhere((held) => held.look.moveTo(look) < _maxMove);
@@ -62,14 +56,12 @@ class _Appearance {
     required this.reach,
     required this.axis,
     required this.surface,
-    required this.spinAngle,
-    required this.gas,
     required this.light,
     required this.hole,
   });
 
   /// Null if the body is not fully in front of the camera.
-  static _Appearance? of(BodyView view, double scale, Turbulence gas) {
+  static _Appearance? of(BodyView view, double scale) {
     final (frame: FrameSnapshot(:camera), :pose) = view;
     final BodyPose(:sphere, :spinAxis, :spinAngle, :reach) = pose;
     final toBody = sphere.center - camera.position;
@@ -91,8 +83,6 @@ class _Appearance {
       surface: seen(
         side * math.cos(spinAngle) + spinAxis.cross(side) * math.sin(spinAngle),
       ),
-      spinAngle: spinAngle,
-      gas: gas,
       light: seen(-sphere.center.normalized()),
       hole: _holeFrom(view, scale, reach: reach * artPixels),
     );
@@ -122,9 +112,6 @@ class _Appearance {
     return fromBody.length < holeReach + reach ? fromBody : null;
   }
 
-  /// The steps in which a cycle of the gas's shades looks smooth.
-  static const _stepsPerShadeCycle = 12;
-
   /// In art pixels.
   final double radius;
 
@@ -136,8 +123,6 @@ class _Appearance {
   /// To a point on the equator that turns with the body.
   final Vector3 surface;
 
-  final double spinAngle;
-  final Turbulence gas;
   final Vector3 light;
   final Vector2? hole;
 
@@ -157,21 +142,7 @@ class _Appearance {
     };
     return math.max(
       math.max(turn * next.radius, ringMove),
-      math.max(math.max(growth, holeMove), _gasMoveTo(next)),
+      math.max(growth, holeMove),
     );
-  }
-
-  double _gasMoveTo(_Appearance next) {
-    final Turbulence(:beltTurnsPerTurn, :shadeCycles, :shadeCyclesPerTurn) =
-        next.gas;
-    final spin = (next.spinAngle - spinAngle).abs();
-    // The fastest belt turns on the planet, and the planet turns with it.
-    final beltMove = beltTurnsPerTurn == 0
-        ? 0.0
-        : spin * (1 + 2 * beltTurnsPerTurn) * next.radius;
-    final shadeSteps = shadeCycles == 0
-        ? 0.0
-        : spin * shadeCyclesPerTurn / (2 * math.pi) * _stepsPerShadeCycle;
-    return math.max(beltMove, shadeSteps);
   }
 }

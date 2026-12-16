@@ -12,20 +12,12 @@ uniform vec3 uStarChances;
 uniform vec3 uStarMargins;
 // The step of the twinkles, or -1 if the stars do not twinkle.
 uniform float uTwinkleStep;
-// For small, medium and large stars, how much longer than the star a thin arc
-// is that the star becomes where the hole stretches the sky, in art pixels
-// for each time past 1 that the hole stretches it. Below 2 art pixels longer,
-// the star keeps its shape, stretched as the sky is. 0 draws no arcs.
-uniform vec3 uArcGains;
 // The shapes of medium and large stars (StarShapes), in tiles of
 // 2 * shapeReach + 1 art pixels: red is the tone plus 1, over 4.
 uniform sampler2D uStarShapes;
 
 const float shapeReach = 9.0;
 const float shapeTiles = 16.0;
-// The width of small, medium and large stars, in art pixels, without their
-// twinkles.
-const vec3 starWidths = vec3(1.0, 3.0, 9.0);
 
 const float quarterTurn = 1.5707963;
 
@@ -124,10 +116,6 @@ struct SkyScale {
   mat2 screenPerSky;
   // How much larger the hole makes the sky here, by area.
   float magnification;
-  // The screen's direction in which the hole stretches the sky most, of
-  // length 1, and how much it stretches it there.
-  vec2 arcAxis;
-  float arcStretch;
 };
 
 SkyScale skyScaleAt(vec3 ray, vec3 rayRight, vec3 rayDown) {
@@ -141,19 +129,7 @@ SkyScale skyScaleAt(vec3 ray, vec3 rayRight, vec3 rayDown) {
     skyPerScreen[1][1], -skyPerScreen[0][1],
     -skyPerScreen[1][0], skyPerScreen[0][0]
   ) / (sign(determinant) * size);
-  // The largest eigenvalue of screenPerSky times its transpose, and its
-  // eigenvector.
-  float a = dot(vec2(screenPerSky[0][0], screenPerSky[1][0]),
-    vec2(screenPerSky[0][0], screenPerSky[1][0]));
-  float c = dot(vec2(screenPerSky[0][1], screenPerSky[1][1]),
-    vec2(screenPerSky[0][1], screenPerSky[1][1]));
-  float b = screenPerSky[0][0] * screenPerSky[0][1] +
-    screenPerSky[1][0] * screenPerSky[1][1];
-  float largest = 0.5 * (a + c) + sqrt(0.25 * (a - c) * (a - c) + b * b);
-  vec2 axis = abs(b) > 1e-6 ? vec2(b, largest - a)
-    : a >= c ? vec2(1.0, 0.0)
-    : vec2(0.0, 1.0);
-  return SkyScale(screenPerSky, 1.0 / size, normalize(axis), sqrt(largest));
+  return SkyScale(screenPerSky, 1.0 / size);
 }
 
 // The whole art pixels from the star in direction star to this pixel, whose
@@ -161,7 +137,7 @@ SkyScale skyScaleAt(vec3 ray, vec3 rayRight, vec3 rayDown) {
 //
 // Each square of a star gets one whole offset, so that a star keeps its shape
 // wherever it is on the grid. Where the hole makes the sky larger, the star
-// grows with it, to an arc. Where the hole makes it smaller, the star keeps
+// grows with it. Where the hole makes it smaller, the star keeps
 // its size on the screen: thinner than an art pixel, most pixels would miss it.
 vec2 offsetFrom(vec3 star, vec3 ray, SkyScale scale) {
   vec2 sky = skyOffsetFrom(star, ray);
@@ -208,48 +184,6 @@ float toneAt(vec2 offset, float size, float kind, float phase) {
   return floor(stored * 4.0 + 0.5) - 1.0;
 }
 
-// The tone of a thin arc along axis, arcLength art pixels long, whose middle is
-// screen art pixels from this pixel. Its middle has tone brightest, and it
-// fades to its ends.
-float arcTone(vec2 screen, vec2 axis, float arcLength, float brightest) {
-  float along = abs(dot(screen, axis));
-  float across = abs(dot(screen, vec2(-axis.y, axis.x)));
-  float halfLength = 0.5 * arcLength;
-  if (across >= 0.5 || along > halfLength) return -1.0;
-  float share = along / halfLength;
-  return max(brightest - (share < 0.2 ? 0.0 : share < 0.55 ? 1.0 : 2.0), 0.0);
-}
-
-// The tone, from 0 (dim) to 3 (bright), of the square of the star in
-// direction star that this pixel shows, or -1 for none. ray is the direction
-// that the pixel's ray comes from, and scale is the hole's stretch there. size
-// is 0 for small stars, 1 for medium, 2 for large. kind and phase are random,
-// from 0 to 1 and to 997.
-float starTone(
-  vec3 star,
-  float size,
-  float kind,
-  float phase,
-  vec3 ray,
-  SkyScale scale
-) {
-  // Where the hole stretches the sky by more than a little, draw the star as
-  // a thin arc that is as much longer than the star as uArcGains says.
-  // SkSL takes only a constant or a loop's index as an index.
-  vec3 sizeIs = vec3(equal(vec3(size), vec3(0.0, 1.0, 2.0)));
-  float arcGain = dot(uArcGains, sizeIs) * (scale.arcStretch - 1.0);
-  if (arcGain >= 2.0) {
-    float brightest = size > 0.0 ? 3.0 : kind < 2.0 / 3.0 ? 1.0 : 2.0;
-    return arcTone(
-      scale.screenPerSky * skyOffsetFrom(star, ray),
-      scale.arcAxis,
-      dot(starWidths, sizeIs) + arcGain,
-      brightest
-    );
-  }
-  return toneAt(offsetFrom(star, ray, scale), size, kind, phase);
-}
-
 // The tone of the stars at random places on the sky that this pixel shows, or
 // -1 for none. ray is the direction that its ray comes from, after the hole
 // bends it, and scale is the hole's stretch there.
@@ -274,13 +208,11 @@ float skyStarTone(vec3 ray, SkyScale scale) {
       vec3 more = starHash(hash * 1000.0);
       tone = max(
         tone,
-        starTone(
-          directionAt(face, starPlace),
+        toneAt(
+          offsetFrom(directionAt(face, starPlace), ray, scale),
           float(size),
           more.x,
-          floor(more.y * 997.0),
-          ray,
-          scale
+          floor(more.y * 997.0)
         )
       );
     }

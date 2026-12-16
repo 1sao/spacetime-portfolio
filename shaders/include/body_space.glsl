@@ -13,7 +13,6 @@ struct Look {
   vec4 element8;
   vec4 element9;
   vec4 element10;
-  vec4 element11;
 };
 
 struct Body {
@@ -45,8 +44,7 @@ Body drawnBody() {
       uLook[7],
       uLook[8],
       uLook[9],
-      uLook[10],
-      uLook[11]
+      uLook[10]
     )
   );
 }

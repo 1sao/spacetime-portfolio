@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../space/rgb.dart';
-import 'gas_style.dart';
 import 'palette.dart';
 import 'ramps.dart';
 import 'reading_stillness.dart';
@@ -41,13 +40,10 @@ class PixelArtNotifier extends Notifier<PixelArt?> {
       ditherStrength: number('ditherStrength'),
       dither: Dither.values.asNameMap()[query['dither']],
       upscaling: Upscaling.values.asNameMap()[query['upscaling']],
-      gasStyle: GasStyle.values.asNameMap()[query['gas']],
       landingZoom: number('landingZoom'),
       skyStyle: SkyStyle.values.asNameMap()[query['sky']],
       skyPalette: SkyPalette.values.asNameMap()[query['palette']],
       readingMotion: ReadingMotion.values.asNameMap()[query['reading']],
-      starDrawing: StarDrawing.values.asNameMap()[query['stars']],
-      skyProjection: SkyProjection.values.asNameMap()[query['projection']],
       effects: query['effects']
           ?.split(',')
           .map((name) => PixelArtEffect.values.asNameMap()[name])
@@ -84,13 +80,10 @@ class PixelArt {
     this.upscaling = Upscaling.nearest,
     this.nebulaBrightness = 1,
     this.skyColorfulness = 1,
-    this.gasStyle = GasStyle.flow,
     this.landingZoom = 1,
     this.skyStyle = SkyStyle.nest,
     this.skyPalette = SkyPalette.mauve,
     this.readingMotion = ReadingMotion.full,
-    this.starDrawing = StarDrawing.squares,
-    this.skyProjection = SkyProjection.perspective,
   });
 
   /// The size of an art pixel, in logical pixels.
@@ -145,9 +138,6 @@ class PixelArt {
   /// blue. At 1, they go from teal over violet to plum.
   final double skyColorfulness;
 
-  /// Only with [PixelArtEffect.shapes].
-  final GasStyle gasStyle;
-
   /// How much larger the Landing shows the system than the sharp scene does.
   final double landingZoom;
 
@@ -157,11 +147,6 @@ class PixelArt {
   final SkyPalette skyPalette;
 
   final ReadingMotion readingMotion;
-
-  /// Only with [PixelArtEffect.stars].
-  final StarDrawing starDrawing;
-
-  final SkyProjection skyProjection;
 
   /// Whether a crossfade is a dissolve, with art pixels of one size. Where only
   /// a part of the page is pixel art, they still grow.
@@ -201,13 +186,10 @@ class PixelArt {
     Upscaling? upscaling,
     double? nebulaBrightness,
     double? skyColorfulness,
-    GasStyle? gasStyle,
     double? landingZoom,
     SkyStyle? skyStyle,
     SkyPalette? skyPalette,
     ReadingMotion? readingMotion,
-    StarDrawing? starDrawing,
-    SkyProjection? skyProjection,
   }) => PixelArt(
     pixelSize: pixelSize ?? this.pixelSize,
     place: place ?? this.place,
@@ -230,54 +212,11 @@ class PixelArt {
     upscaling: upscaling ?? this.upscaling,
     nebulaBrightness: nebulaBrightness ?? this.nebulaBrightness,
     skyColorfulness: skyColorfulness ?? this.skyColorfulness,
-    gasStyle: gasStyle ?? this.gasStyle,
     landingZoom: landingZoom ?? this.landingZoom,
     skyStyle: skyStyle ?? this.skyStyle,
     skyPalette: skyPalette ?? this.skyPalette,
     readingMotion: readingMotion ?? this.readingMotion,
-    starDrawing: starDrawing ?? this.starDrawing,
-    skyProjection: skyProjection ?? this.skyProjection,
   );
-}
-
-/// What draws the stars of [PixelArtEffect.stars].
-enum StarDrawing {
-  /// The CPU draws each star of the sky's catalog as squares, under the hole's
-  /// layer. Each star moves by device pixels.
-  squares,
-
-  /// A shader draws stars at random places, at most one in each cell of a
-  /// grid on the sky, with the shapes of [StarStyle.sparkling]. Near the hole,
-  /// a star is as long as the hole stretches it.
-  shader,
-
-  /// As [shader], but where the hole stretches the sky, a star is a thin arc
-  /// that grows faster than the sky: 6 art pixels longer for a medium star
-  /// where the hole stretches the sky to twice its size.
-  shaderArcs;
-
-  bool get isShader => this != squares;
-}
-
-/// How the sky follows the camera as it turns.
-enum SkyProjection {
-  /// As the bodies: each pixel shows the sky in the direction of its ray. As
-  /// the camera turns, a star at the screen's edge moves faster than one in
-  /// its middle, so the stars of [StarDrawing.isShader] cross their art pixels
-  /// at different times.
-  perspective,
-
-  /// The stars of [StarDrawing.isShader] lie on a panorama: a picture of all
-  /// directions, which slides as one when the camera turns or tilts. No star
-  /// moves against the others, but the stars slowly slide over the clouds.
-  starsOnPanorama,
-
-  /// The stars and the clouds lie on one panorama.
-  skyOnPanorama;
-
-  bool get hasStarsOnPanorama => this != perspective;
-
-  bool get hasCloudsOnPanorama => this == skyOnPanorama;
 }
 
 /// How the small scene grows to the size of the screen.
@@ -303,11 +242,13 @@ enum PixelArtEffect {
   /// The scene and each body have a few colors of their own.
   palettes,
 
-  /// The planets and the disk have large plain shapes, without fine texture.
+  /// The planets and the disk have large plain shapes, without fine texture. A
+  /// gas giant's gas swirls in shapes twice as large as the sharp scene's.
   shapes,
 
-  /// The stars are small drawn shapes over clouds of a few colors. Each keeps
-  /// its shape as it moves, and the hole stretches it to an arc.
+  /// The stars are small drawn shapes over clouds of a few colors. The stars
+  /// and the clouds lie on a panorama, a picture of all directions, which
+  /// slides as one when the camera turns. So no star moves against the others.
   stars,
 
   /// With [stars], each star is brighter or dimmer for a moment at times.
@@ -627,6 +568,10 @@ class RampColors extends PixelArtColors {
   }
 }
 
+/// The size of an art pixel of [PixelArtStyle.sprite], in logical pixels.
+/// `?pixelSize=` and the debug menu change it.
+const spritePixelSize = 4.0;
+
 /// The looks to compare.
 enum PixelArtStyle {
   /// Large pixels and nothing else, to show what the other steps add.
@@ -681,10 +626,9 @@ enum PixelArtStyle {
   /// colors, and a narrow checkerboard joins two tones.
   sprite(
     PixelArt(
-      pixelSize: 5,
+      pixelSize: spritePixelSize,
       colors: LightnessLevels(14),
       skyColorfulness: 1,
-      gasStyle: GasStyle.swirls,
       landingZoom: 1.12,
       skyStyle: SkyStyle.puffs,
       readingMotion: ReadingMotion.held,

@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers.dart';
 import '../../../space/system/body_look.dart';
-import '../../pixel_art/gas_style.dart';
 import '../../pixel_art/plain_shapes.dart';
 import '../loading/scene_detail.dart';
 import '../loading/scene_textures.dart';
@@ -16,7 +15,6 @@ final bodyLayersFactoryProvider = FutureProvider.autoDispose
       if (detail == SceneDetail.hole) return () => const <BodyLayer>[];
       final looks = ref.watch(looksProvider);
       final hasPlainShapes = ref.watch(hasPlainShapesProvider);
-      final gasStyle = ref.watch(gasStyleProvider);
       final bodies = ref.watch(bodiesBySectionProvider).values;
       final hasFlatLook = bodies.any((body) => body.look is FlatLook);
       final (keplerProgram, ringedProgram, flatProgram, textures) = await (
@@ -33,14 +31,14 @@ final bodyLayersFactoryProvider = FutureProvider.autoDispose
           KeplerLook() => (keplerProgram, textures.kepler),
           RingedLook() => (
             ringedProgram,
-            gasStyle.hasLargeShapes ? textures.largeGas : textures.gas,
+            hasPlainShapes ? textures.largeGas : textures.gas,
           ),
           FlatLook() => (flatProgram!, null),
         };
         return BodyLayer(
           program,
           look,
-          drawnLook: hasPlainShapes ? look.plain(gasStyle) : look,
+          drawnLook: hasPlainShapes ? look.plain : look,
           holeLook: looks.hole,
           lighting: hasPlainShapes ? looks.lighting.plain : looks.lighting,
           planetTextures: planetTextures,

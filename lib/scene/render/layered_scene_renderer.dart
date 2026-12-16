@@ -6,7 +6,7 @@ import 'package:vector_math/vector_math_64.dart' show Vector3;
 import '../../space/frame_snapshot.dart';
 import '../pixel_art/pixel_grid.dart';
 import '../pixel_art/plain_shapes.dart';
-import '../pixel_art/star_shader_layer.dart';
+import '../pixel_art/star_layer.dart';
 import 'bodies/body_layer.dart';
 import 'bodies/body_layers_factory.dart';
 import 'crossfade_scene_renderer.dart';
@@ -114,7 +114,7 @@ class LayeredSceneRenderer implements SceneRenderer {
       ..sort((a, b) => squaredDistanceTo(b).compareTo(squaredDistanceTo(a)));
     for (final index in farthestFirst) {
       final layer = _bodyLayers[index];
-      final view = resolution.viewOfBody(index, frame, gas: layer.gas);
+      final view = resolution.viewOfBody(index, frame);
       final place = resolution.placeOnGrid(
         frame,
         bodies[index].sphere.center,

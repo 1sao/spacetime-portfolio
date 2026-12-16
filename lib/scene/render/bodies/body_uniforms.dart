@@ -6,7 +6,6 @@ import 'package:vector_math/vector_math_64.dart';
 import '../../../space/camera/camera.dart';
 import '../../../space/system/body.dart';
 import '../../../space/system/body_look.dart';
-import '../../../space/system/turbulence.dart';
 import '../hole/lensing_radius.dart';
 import '../looks.dart';
 import '../shader/checked_uniforms.dart';
@@ -89,7 +88,7 @@ extension on FragmentShader {
 }
 
 /// The vec4s of a body's look, `lookSize` in `shaders/include/bodies.glsl`.
-const _lookSize = 12;
+const _lookSize = 11;
 
 /// Sets a body's look into the vec4s of `uLook`, in the order in which
 /// `keplerLook` and `ringedLook` in `shaders/include/` read them.
@@ -110,8 +109,6 @@ extension _LookElements on List<UniformVec4Slot> {
         look.ringStripeColor.withW(0),
         look.ringLayout,
         look.ringFrequencies,
-        // setTurn sets this one for each frame.
-        (0.0, 0.0, 0.0, 0.0),
       ],
       KeplerLook() => [
         look.air.withW(look.seaLevel),
@@ -148,21 +145,9 @@ extension _LookElements on List<UniformVec4Slot> {
   /// `gas_flow.glsl` reads the spin in turns.
   void _setRingedTurn(RingedLook look, BodyPose pose) {
     final turns = pose.spinAngle / (2 * math.pi);
-    final Turbulence(
-      :flowCyclesPerTurn,
-      :beltTurnsPerTurn,
-      :shadeCycles,
-      :shadeCyclesPerTurn,
-    ) = look.turbulence;
-    final flowPhase = turns * flowCyclesPerTurn % 1;
+    final flowPhase = turns * look.turbulence.flowCyclesPerTurn % 1;
     this[5].setVec4(look.rim.withW(turns % 1));
     this[6].setVec4(look.absorption.withW(flowPhase));
-    this[11].set(
-      turns * beltTurnsPerTurn % 1,
-      shadeCycles,
-      turns * shadeCyclesPerTurn % 1,
-      0,
-    );
   }
 
   /// `planet_kepler.glsl` reads the spin in texture units, 4 to a turn. The

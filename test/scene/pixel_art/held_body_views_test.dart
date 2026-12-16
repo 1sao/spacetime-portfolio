@@ -6,7 +6,6 @@ import 'package:spacetime_portfolio/space/camera/direction_and_distance.dart';
 import 'package:spacetime_portfolio/space/clocks.dart';
 import 'package:spacetime_portfolio/space/frame_snapshot.dart';
 import 'package:spacetime_portfolio/space/system/body.dart';
-import 'package:spacetime_portfolio/space/system/turbulence.dart';
 import 'package:vector_math/vector_math_64.dart';
 
 void main() {
@@ -53,7 +52,7 @@ void main() {
     final first = frame(bodyCenter: beside);
 
     BodyView viewOf(FrameSnapshot frame) =>
-        views.viewOf(0, frame, scale: 1 / 5, gas: Turbulence.none);
+        views.viewOf(0, frame, scale: 1 / 5);
 
     expect(viewOf(first).frame, same(first));
     // The body's radius is about 6 art pixels.
@@ -70,19 +69,11 @@ void main() {
   test('a body behind the hole gets a new view as soon as the hole moves in '
       'front of it', () {
     final views = HeldBodyViews();
-    views.viewOf(
-      0,
-      frame(bodyCenter: behind),
-      scale: 1 / 5,
-      gas: Turbulence.none,
-    );
+    views.viewOf(0, frame(bodyCenter: behind), scale: 1 / 5);
 
     final moved = frame(bodyCenter: behind, azimuth: 0.04);
 
-    expect(
-      views.viewOf(0, moved, scale: 1 / 5, gas: Turbulence.none).frame,
-      same(moved),
-    );
+    expect(views.viewOf(0, moved, scale: 1 / 5).frame, same(moved));
   });
 
   test('a crossfade between two views keeps both', () {
@@ -90,10 +81,7 @@ void main() {
     final outgoing = frame(bodyCenter: beside);
     final current = frame(bodyCenter: beside, azimuth: 1);
     for (final frame in [outgoing, current, outgoing, current]) {
-      expect(
-        views.viewOf(0, frame, scale: 1 / 5, gas: Turbulence.none).frame,
-        same(frame),
-      );
+      expect(views.viewOf(0, frame, scale: 1 / 5).frame, same(frame));
     }
   });
 }

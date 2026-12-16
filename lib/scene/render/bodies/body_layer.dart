@@ -5,7 +5,6 @@ import 'package:vector_math/vector_math_64.dart' show Vector3;
 import '../../../space/camera/screen_extent.dart';
 import '../../../space/frame_snapshot.dart';
 import '../../../space/system/body_look.dart';
-import '../../../space/system/turbulence.dart';
 import '../../pixel_art/held_body_views.dart';
 import '../../pixel_art/pixel_art_uniforms.dart';
 import '../../pixel_art/pixel_grid.dart';
@@ -48,7 +47,7 @@ class BodyLayer {
   BodyLayer._(
     this.fragmentShader,
     this._look,
-    this._drawnLook,
+    BodyLook drawnLook,
     HoleLook holeLook,
     Lighting lighting,
     PlanetTextures? planetTextures,
@@ -56,7 +55,7 @@ class BodyLayer {
   ) : _images = [...?planetTextures?.images, ...holeTextures.images],
       _camera = CameraUniforms(fragmentShader),
       _hole = HoleUniforms(fragmentShader, holeLook),
-      _body = BodyUniforms(fragmentShader, _drawnLook, lighting),
+      _body = BodyUniforms(fragmentShader, drawnLook, lighting),
       _pixelArt = PixelArtUniforms(fragmentShader),
       _samplers = Samplers(fragmentShader) {
     planetTextures?.setSizes(fragmentShader);
@@ -67,18 +66,12 @@ class BodyLayer {
   /// The look of the system's own body, which has the colors of the pixel art.
   final BodyLook _look;
 
-  final BodyLook _drawnLook;
   final List<Image> _images;
   final CameraUniforms _camera;
   final HoleUniforms _hole;
   final BodyUniforms _body;
   final PixelArtUniforms _pixelArt;
   final Samplers _samplers;
-
-  Turbulence get gas => switch (_drawnLook) {
-    RingedLook(:final turbulence) => turbulence,
-    _ => Turbulence.none,
-  };
 
   /// The boxes that the body in [view] is drawn in, in the drawn scene's
   /// logical pixels: its own box, and the rest of the lensing sphere's box,

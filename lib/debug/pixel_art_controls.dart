@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../scene/pixel_art/gas_style.dart';
 import '../scene/pixel_art/pixel_art.dart';
 import '../scene/pixel_art/reading_stillness.dart';
 import '../scene/pixel_art/sky_palette.dart';
@@ -207,28 +206,6 @@ class PixelArtControls extends ConsumerWidget {
             SkyPalette.values,
             isEnabled: pixelArt.skyStyle == SkyStyle.puffs,
             change: (palette) => pixelArt.copyWith(skyPalette: palette),
-          ),
-          dropdown(
-            'Stars',
-            pixelArt.starDrawing,
-            StarDrawing.values,
-            isEnabled: pixelArt.effects.contains(PixelArtEffect.stars),
-            change: (drawing) => pixelArt.copyWith(starDrawing: drawing),
-          ),
-          dropdown(
-            'Projection',
-            pixelArt.skyProjection,
-            SkyProjection.values,
-            isEnabled: pixelArt.effects.contains(PixelArtEffect.stars),
-            change: (projection) =>
-                pixelArt.copyWith(skyProjection: projection),
-          ),
-          dropdown(
-            'Gas giants',
-            pixelArt.gasStyle,
-            GasStyle.values,
-            isEnabled: pixelArt.effects.contains(PixelArtEffect.shapes),
-            change: (gasStyle) => pixelArt.copyWith(gasStyle: gasStyle),
           ),
           slider(
             'Zoom',

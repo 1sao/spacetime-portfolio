@@ -2,8 +2,6 @@
 // turn left or right and its tilt up or down slide the picture. Include it
 // after hole_pass.glsl.
 
-// 1 if this layer shows the sky on the panorama, else 0.
-uniform float uIsPanorama;
 // Where the camera looks on the panorama, in logical pixels: minus its yaw
 // and minus its pitch, each times uFocalLength.
 uniform vec2 uPanoramaTurn;
@@ -11,9 +9,8 @@ uniform vec2 uPanoramaTurn;
 uniform vec2 uPanoramaRoll;
 
 // The direction that the panorama shows at pixel, in logical pixels from the
-// top left. Without uIsPanorama, the ray through pixel.
+// top left.
 vec3 skyBeforeHole(vec2 pixel) {
-  if (uIsPanorama < 0.5) return rayThrough(pixel);
   vec2 offset = pixel - uTargetPixel;
   // As the camera would see it with no roll.
   vec2 level = vec2(

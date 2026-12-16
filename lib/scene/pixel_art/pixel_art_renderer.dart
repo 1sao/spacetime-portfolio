@@ -39,8 +39,6 @@ class PixelArtRenderer {
   PixelArtRenderer(this._shader, this._scale2x)
     : _uniforms = PixelArtUniforms(_shader);
 
-  static const _minPixelSize = 3.0;
-
   /// The art pixels around the screen that the sharpening reads.
   static const _border = 1;
 
@@ -73,14 +71,9 @@ class PixelArtRenderer {
         stepsPerSecond: pixelArt.animationStepsPerSecond,
       );
     }
-    // On a phone, the planets are small, so they need smaller pixels.
-    final wantedPixelSize = math.max(
-      math.min(pixelArt.pixelSize, _minPixelSize),
-      pixelArt.pixelSize * math.min(size.shortestSide / 720, 1),
-    );
     // Whole device pixels, or the art pixels differ in size.
     final basePixelSize =
-        (wantedPixelSize * pixelRatio).round().clamp(1, 1000) / pixelRatio;
+        (pixelArt.pixelSize * pixelRatio).round().clamp(1, 1000) / pixelRatio;
     final isEverywhere = pixelArt.place == PixelArtPlace.everywhere;
     // Where the scene would turn soft, the pixels grow.
     final enlargement = 1 / frame.softness.scale;
@@ -108,8 +101,6 @@ class PixelArtRenderer {
             twinklesPerSecond: isHeldForReading
                 ? pixelArt.readingTwinklesPerSecond
                 : pixelArt.twinklesPerSecond,
-            starDrawing: pixelArt.starDrawing,
-            skyProjection: pixelArt.skyProjection,
             strength: strength,
           );
     if (pixelArt.method == PixelArtMethod.layers) {

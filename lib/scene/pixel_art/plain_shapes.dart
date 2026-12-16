@@ -2,9 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../space/rgb.dart';
 import '../../space/system/body_look.dart';
+import '../../space/system/turbulence.dart';
 import '../render/looks.dart';
 import 'drawn_bodies.dart';
-import 'gas_style.dart';
 import 'pixel_art.dart';
 
 /// Whether the scene has the shapes of [PixelArtEffect.shapes].
@@ -30,12 +30,22 @@ extension PlainHole on HoleLook {
 }
 
 extension PlainBody on BodyLook {
-  BodyLook plain(GasStyle gasStyle) => switch (drawnBodies[this]?.look) {
-    final RingedLook look => look.withTurbulence(
-      gasStyle.turbulenceOf(look.turbulence),
-    ),
+  BodyLook get plain => switch (drawnBodies[this]?.look) {
+    final RingedLook look => look.withTurbulence(look.turbulence.swirling),
     final look => look ?? this,
   };
+}
+
+extension on Turbulence {
+  /// With stronger shades, and flows no longer than a shape, so that the
+  /// shapes show in art pixels.
+  Turbulence get swirling => Turbulence(
+    flow: flow,
+    maxBandShift: maxBandShift * 1.3,
+    contrast: 2,
+    maxFlowLength: 1,
+    flowCyclesPerTurn: flowCyclesPerTurn,
+  );
 }
 
 extension PlainLighting on Lighting {

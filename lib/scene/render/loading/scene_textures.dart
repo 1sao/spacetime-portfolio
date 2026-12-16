@@ -2,7 +2,6 @@ import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../pixel_art/gas_style.dart';
 import '../../pixel_art/pixel_sky.dart';
 import '../../pixel_art/plain_shapes.dart';
 import '../bodies/gas_textures.dart';
@@ -57,8 +56,8 @@ class SceneTextures {
   final GasTextures Function() _bakeLargeGas;
   GasTextures? _largeGas;
 
-  /// For [GasStyle.hasLargeShapes]. Baked at the first use, because few scenes
-  /// need it.
+  /// With shapes twice as large, for the plain shapes of pixel art. Baked at
+  /// the first use, because few scenes need it.
   GasTextures get largeGas => _largeGas ??= _bakeLargeGas();
 
   final KeplerTextures kepler;

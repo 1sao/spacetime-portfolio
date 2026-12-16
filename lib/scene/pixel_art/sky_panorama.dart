@@ -3,7 +3,6 @@ import 'dart:ui';
 
 import '../../space/camera/camera.dart';
 import '../../space/frame_snapshot.dart';
-import '../render/shader/checked_uniforms.dart';
 
 /// Where the camera looks on a panorama of the sky: a picture of all
 /// directions, in which the camera's turn left or right and its tilt up or
@@ -46,19 +45,15 @@ class SkyPanorama {
 /// The uniforms of `shaders/include/panorama.glsl`.
 class PanoramaUniforms {
   PanoramaUniforms(FragmentShader shader)
-    : _isPanorama = shader.getSingleUniformFloat('uIsPanorama'),
-      _turn = shader.getUniformVec2('uPanoramaTurn'),
+    : _turn = shader.getUniformVec2('uPanoramaTurn'),
       _roll = shader.getUniformVec2('uPanoramaRoll');
 
-  final UniformFloatSlot _isPanorama;
   final UniformVec2Slot _turn;
   final UniformVec2Slot _roll;
 
-  /// [turn] is [SkyPanorama.turnOf] [camera]. Null shows the sky in
-  /// perspective.
-  void set(Camera camera, Offset? turn) {
-    _isPanorama.set(turn == null ? 0 : 1);
-    _turn.set(turn?.dx ?? 0, turn?.dy ?? 0);
+  /// [turn] is [SkyPanorama.turnOf] [camera].
+  void set(Camera camera, Offset turn) {
+    _turn.set(turn.dx, turn.dy);
     _roll.set(math.cos(camera.roll), math.sin(camera.roll));
   }
 }
