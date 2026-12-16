@@ -13,8 +13,8 @@ SceneTextures blankSceneTextures({
   HoleTextures? hole,
   Color skyColor = const Color(0xFF000000),
 }) => SceneTextures(
-  bakeLargeGas: GasTextures.blank,
-  gas: gas ?? GasTextures.blank(),
+  bakeLargeGas: () => gas ?? GasTextures.blank(),
+  gas: GasTextures.blank(),
   kepler: KeplerTextures.blank(),
   hole: hole ?? BlankHoleTextures(),
   sky: OneColorSky(skyColor),
@@ -46,10 +46,26 @@ class OneColorSky implements SkyCache {
   Image imageFor(double cells) => _image;
 
   @override
-  PixelSky get pixelSky => throw UnsupportedError('A test sky has no stars.');
+  final PixelSky pixelSky = _NoPixelSky();
 
   @override
   void dispose() => _image.dispose();
+}
+
+/// A sky whose clouds and stars are never ready, so the scene draws
+/// [OneColorSky] alone.
+class _NoPixelSky implements PixelSky {
+  @override
+  bool get isComputed => false;
+
+  @override
+  ({Image image, int cells})? get nebula => null;
+
+  @override
+  void start() {}
+
+  @override
+  void dispose() {}
 }
 
 extension on Color {

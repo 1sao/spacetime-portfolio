@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
@@ -11,74 +12,36 @@ import 'drawn_bodies.dart';
 import 'pixel_art.dart';
 import 'ramps.dart';
 
-/// The tables of the look in [pixelArtProvider]. Null until they are ready.
-/// While those of a new look are computed, they are the last ones.
+/// The art colors of the scene and of each body. Null until they are ready.
 final pixelArtTablesProvider =
     NotifierProvider<PixelArtTablesNotifier, PixelArtTables?>(
       PixelArtTablesNotifier.new,
     );
 
 class PixelArtTablesNotifier extends Notifier<PixelArtTables?> {
-  PixelArtTables? _tables;
-
   @override
   PixelArtTables? build() {
-    ref
-      ..listen(
-        pixelArtProvider.select((pixelArt) => pixelArt?.look),
-        (_, look) => look == null ? null : _compute(look),
-        fireImmediately: true,
-      )
-      ..onDispose(() => _tables?.dispose());
+    unawaited(_compute());
     return null;
   }
 
-  Future<void> _compute(PixelArtLook look) async {
-    final tables = await PixelArtTables.compute(look);
-    if (!ref.mounted || ref.read(pixelArtProvider)?.look != look) {
-      tables.dispose();
-      return;
-    }
-    final lastTables = _tables;
-    state = _tables = tables;
-    lastTables?.dispose();
+  Future<void> _compute() async {
+    final tables = await PixelArtTables.compute();
+    if (!ref.mounted) return tables.dispose();
+    ref.onDispose(tables.dispose);
+    state = tables;
   }
 }
 
-extension on PixelArtLook {
-  PixelArtLook get forScene => !hasOwnPalettes
-      ? this
-      : withColors(
-          RampColors(
-            sceneRampsAt(skyColorfulness, skyPalette),
-            firstRampError: skyPalette.diskRampError,
-          ),
-        );
-
-  PixelArtLook withColors(PixelArtColors colors) => (
-    hasOwnPalettes: hasOwnPalettes,
-    colors: colors,
-    skyColorfulness: skyColorfulness,
-    skyPalette: skyPalette,
-    contrast: contrast,
-    saturation: saturation,
-    gamma: gamma,
-  );
-}
-
 class PixelArtTables {
-  const PixelArtTables._(this.look, this.scene, this._bodies, this.dissolve);
+  const PixelArtTables._(this.scene, this._bodies, this.dissolve);
 
-  static Future<PixelArtTables> compute(PixelArtLook look) async =>
-      PixelArtTables._(look, await PixelArtTable.compute(look.forScene), {
-        if (look.hasOwnPalettes)
-          for (final MapEntry(key: body, value: drawn) in drawnBodies.entries)
-            body: await PixelArtTable.compute(
-              look.withColors(RampColors(drawn.ramps)),
-            ),
+  static Future<PixelArtTables> compute() async =>
+      PixelArtTables._(await PixelArtTable.compute(sceneRamps), {
+        for (final MapEntry(key: body, value: drawn) in drawnBodies.entries)
+          body: await PixelArtTable.compute(drawn.ramps),
       }, await Dissolve.compute());
 
-  final PixelArtLook look;
   final PixelArtTable scene;
   final Map<BodyLook, PixelArtTable> _bodies;
   final Dissolve dissolve;
@@ -105,8 +68,8 @@ class PixelArtTable {
 
   final Image image;
 
-  static Future<PixelArtTable> compute(PixelArtLook look) async {
-    final artColorOf = look.matcher;
+  static Future<PixelArtTable> compute(List<Ramp> ramps) async {
+    final artColorOf = artColorsOf(ramps);
     const width = _steps * _steps;
     const height = _steps;
     final pixels = Uint32List(width * height);

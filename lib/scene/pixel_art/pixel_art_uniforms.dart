@@ -4,15 +4,12 @@ import '../../space/system/body_look.dart';
 import '../render/shader/blank_image.dart';
 import '../render/shader/checked_uniforms.dart';
 import 'held_body_views.dart';
-import 'pixel_art.dart';
 import 'pixel_art_table.dart';
 
-/// A look's tables and effects.
+/// The art colors, and what the layers keep from frame to frame.
 typedef AppliedPixelArt = ({
   PixelArtTables tables,
   HeldBodyViews heldBodyViews,
-  Set<PixelArtEffect> effects,
-  double nebulaBrightness,
   double twinklesPerSecond,
 });
 
@@ -20,17 +17,14 @@ typedef AppliedPixelArt = ({
 class PixelArtUniforms {
   PixelArtUniforms(FragmentShader shader)
     : _strength = shader.getSingleUniformFloat('uArtStrength'),
-      _glowSteps = shader.getSingleUniformFloat('uGlowSteps');
+      _glowStepsSlot = shader.getSingleUniformFloat('uGlowSteps');
 
   static final _noTable = blankImage();
 
-  static const _drawnGlowSteps = 5.0;
-
-  /// More steps than the 256 of a pixel's channel, so they do not show.
-  static const _smoothGlowSteps = 4096.0;
+  static const _glowSteps = 5.0;
 
   final UniformFloatSlot _strength;
-  final UniformFloatSlot _glowSteps;
+  final UniformFloatSlot _glowStepsSlot;
 
   /// Returns the image for the sampler: the colors of [body], or of the hole
   /// and the sky. Null keeps the scene's own colors.
@@ -39,11 +33,7 @@ class PixelArtUniforms {
         ? applied?.tables.scene
         : applied?.tables.ofBody(body);
     _strength.set(table == null ? 0 : 1);
-    _glowSteps.set(
-      applied != null && applied.effects.contains(PixelArtEffect.glow)
-          ? _drawnGlowSteps
-          : _smoothGlowSteps,
-    );
+    _glowStepsSlot.set(_glowSteps);
     return table?.image ?? _noTable;
   }
 }

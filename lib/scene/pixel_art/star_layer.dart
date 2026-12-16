@@ -12,14 +12,12 @@ import '../render/shader/checked_uniforms.dart';
 import '../render/shader/samplers.dart';
 import '../render/shader/uniform_values.dart';
 import '../render/sky/sky_cache.dart';
-import 'pixel_art.dart';
 import 'pixel_grid.dart';
 import 'sky_panorama.dart';
-import 'star_density.dart';
 
 const starLayerAsset = 'shaders/star_layer.frag';
 
-/// The stars of [PixelArtEffect.stars], behind the hole's layer:
+/// The stars, behind the hole's layer:
 /// `shaders/star_layer.frag` draws them at random places on a [SkyPanorama].
 class StarLayer {
   StarLayer(
@@ -58,10 +56,6 @@ class StarLayer {
   /// cells. Fewer cells leave less of a grid in the stars' places.
   static const _chance = 0.7;
 
-  /// The same with [PixelArtEffect.starDensity]. Low, so that a dense part of
-  /// the sky can have up to 1 / [_denseChance] times as many stars.
-  static const _denseChance = 1 / StarDensity.maxShare;
-
   static final _noDensity = blankImage();
 
   static final _shapes = StarShapes.image();
@@ -85,7 +79,7 @@ class StarLayer {
   double? _twinkledSeconds;
 
   bool areShownAt(SceneResolution resolution) =>
-      resolution.hasEffect(PixelArtEffect.stars) && _sky.pixelSky.isComputed;
+      resolution.pixelArt != null && _sky.pixelSky.isComputed;
 
   /// Draws the stars in [parts] of the screen. [panoramaTurn] is
   /// [SkyPanorama.turnOf] the camera.
@@ -103,7 +97,7 @@ class StarLayer {
     final place = resolution.placePixelOnGrid(
       SkyPanorama.originOn(frame, panoramaTurn),
     );
-    final move = place?.move ?? Offset.zero;
+    final move = place.move;
     _panorama.set(frame.camera, panoramaTurn);
     _set(
       frame,
@@ -119,9 +113,8 @@ class StarLayer {
     );
   }
 
-  /// The step of the twinkles in [frame]. Null if the stars do not twinkle.
-  int? _twinkleStepOf(FrameSnapshot frame, SceneResolution resolution) {
-    if (!resolution.hasEffect(PixelArtEffect.twinkling)) return null;
+  /// The step of the twinkles in [frame].
+  int _twinkleStepOf(FrameSnapshot frame, SceneResolution resolution) {
     // Add up the twinkles frame by frame, because the rate changes when the
     // visitor starts or stops reading. A step from the time alone would jump.
     final seconds = frame.elapsedSeconds;
@@ -137,13 +130,9 @@ class StarLayer {
     FrameSnapshot frame,
     SceneResolution resolution, {
     required GridPlace? place,
-    required int? twinkleStep,
+    required int twinkleStep,
   }) {
     _camera.set(frame, resolution, place: place);
-    final density = resolution.hasEffect(PixelArtEffect.starDensity)
-        ? _sky.pixelSky.starDensity
-        : null;
-    final averageChance = density == null ? _chance : _denseChance;
     // A shorter focal length shows more of the sky, so the sky gets fewer
     // stars, and the screen has as many as before.
     final countScale = math.pow(resolution.skyFocalLength / 1000, 2);
@@ -154,10 +143,7 @@ class StarLayer {
     final margins = <double>[];
     for (final (size, count) in _counts.indexed) {
       final stars = count * countScale;
-      final across = math.max(
-        1,
-        math.sqrt(stars / (6 * averageChance)).round(),
-      );
+      final across = math.max(1, math.sqrt(stars / (6 * _chance)).round());
       cells.add(across.toDouble());
       chances.add(math.min(1, stars / (6 * across * across)));
       // A radian is from 4 / pi to 1.5 times that of a face's units, by where
@@ -172,9 +158,9 @@ class StarLayer {
     _cells.set(cells[0], cells[1], cells[2]);
     _chances.set(chances[0], chances[1], chances[2]);
     _margins.set(margins[0], margins[1], margins[2]);
-    _twinkleStep.set(twinkleStep?.toDouble() ?? -1);
-    _maxDensityShare.set(density == null ? 0 : StarDensity.maxShare);
-    _samplers.set([_path, _shapes, density ?? _noDensity]);
+    _twinkleStep.set(twinkleStep.toDouble());
+    _maxDensityShare.set(0);
+    _samplers.set([_path, _shapes, _noDensity]);
   }
 
   void dispose() => fragmentShader.dispose();

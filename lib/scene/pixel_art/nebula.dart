@@ -64,17 +64,12 @@ class Nebula {
   /// 0 to 1, as the screen shows it, and returns the light to store.
   Future<({Image image, int cells})> toImage({
     required List<Ramp> ramps,
-    required double brightness,
     required Rgb Function(Rgb color) change,
   }) async {
     List<int> colorsOf(Ramp ramp) => [
       for (var step = 0; step <= (ramp.length - 1) * _stepsPerTone; step++)
         _stored(
-          change(
-            ramp.colorAt(
-              (step / _stepsPerTone * brightness).seamed(_seamWidth),
-            ),
-          ),
+          change(ramp.colorAt((step / _stepsPerTone).seamed(_seamWidth))),
         ),
     ];
     final [coldColors, warmColors] = [for (final ramp in ramps) colorsOf(ramp)];

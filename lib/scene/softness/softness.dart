@@ -3,19 +3,9 @@ import 'dart:ui';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../browser/web_kit.dart';
 import '../../space/scene_softness.dart';
-import '../pixel_art/pixel_art.dart';
 
-// WebKit stops the page for over 100 ms for each new size of blur or scale,
-// and a change of softness passes through many of them.
-//
-// Pixel art has no blur, and its layer scales up without filtering.
-final canSoftenSceneProvider = Provider<bool>(
-  (ref) =>
-      !ref.watch(isWebKitProvider) ||
-      ref.watch(pixelArtProvider.select((pixelArt) => pixelArt != null)),
-);
+final canSoftenSceneProvider = Provider<bool>((ref) => true);
 
 final defaultSceneSoftnessProvider = Provider<ValueNotifier<SceneSoftness>>((
   ref,

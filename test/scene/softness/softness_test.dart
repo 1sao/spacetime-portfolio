@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spacetime_portfolio/browser/web_kit.dart';
 import 'package:spacetime_portfolio/scene/frame_loop.dart';
 import 'package:spacetime_portfolio/scene/framing/scroll_script_provider.dart';
 import 'package:spacetime_portfolio/scene/page_scroll.dart';
@@ -29,33 +28,4 @@ void main() {
     await tester.pumpAndSettle();
     expect(softness(), SceneSoftness.soft);
   });
-
-  for (final isWebKit in [false, true]) {
-    final canSoften = !isWebKit;
-    testWidgets(
-      '${isWebKit ? 'in' : 'outside'} WebKit, a crossfade between sections '
-      '${canSoften ? 'softens the scene' : 'keeps the scene sharp'}',
-      (tester) async {
-        await pumpApp(
-          tester,
-          overrides: [isWebKitProvider.overrideWithValue(isWebKit)],
-        );
-        await tester.pump();
-        final container = tester.container();
-        final stations = container.read(scrollScriptProvider).stations;
-        final scroll = container.read(pageScrollControllerProvider);
-        scroll.jumpTo(stations[1].middleOffset);
-        await tester.pumpAndSettle();
-
-        final frame = container.read(frameSnapshotListenableProvider);
-        final softnesses = <SceneSoftness>{};
-        void addSoftness() => softnesses.add(frame.value.softness);
-        frame.addListener(addSoftness);
-        addTearDown(() => frame.removeListener(addSoftness));
-        scroll.jumpTo(stations[2].middleOffset);
-        await tester.pumpAndSettle();
-        expect(softnesses.any((softness) => !softness.isSharp), canSoften);
-      },
-    );
-  }
 }

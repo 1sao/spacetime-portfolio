@@ -20,9 +20,9 @@ import 'scene_resolution.dart';
 final layeredSceneRendererProvider = FutureProvider.autoDispose
     .family<SceneRenderer, SceneDetail>(
       (ref, detail) async {
-        final siteLook = ref.watch(looksProvider.select((looks) => looks.hole));
-        final hasPlainShapes = ref.watch(hasPlainShapesProvider);
-        final look = hasPlainShapes ? siteLook.plain : siteLook;
+        final look = ref.watch(
+          looksProvider.select((looks) => looks.hole.plain),
+        );
         final (program, starProgram, textures, createBodyLayers) = await (
           FragmentProgram.fromAsset(holeLayerAsset),
           FragmentProgram.fromAsset(starLayerAsset),
@@ -38,7 +38,7 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
             look,
             starProgram: starProgram,
             textures: textures,
-            drawnDisk: hasPlainShapes ? .plain : .none,
+            drawnDisk: .plain,
           );
           final bodyLayers = createBodyLayers();
           ref.onDispose(() {

@@ -1,6 +1,5 @@
 import 'dart:ui';
 
-import '../pixel_art/pixel_art.dart';
 import '../pixel_art/pixel_art_uniforms.dart';
 import '../pixel_art/pixel_grid.dart';
 
@@ -37,9 +36,6 @@ class SceneResolution {
   /// How each layer grows to the screen on its own. Null if the scene is one
   /// picture.
   final LayerEnlargement? enlargement;
-
-  bool hasEffect(PixelArtEffect effect) =>
-      pixelArt?.effects.contains(effect) ?? false;
 
   /// The [pixelRatio] that the sky's lattice is made for. Pixel art needs a
   /// coarser lattice, so that each star fills at least one art pixel.

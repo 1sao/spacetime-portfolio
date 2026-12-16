@@ -1,20 +1,8 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import '../../space/rgb.dart';
 import '../../space/system/body_look.dart';
 import '../../space/system/turbulence.dart';
 import '../render/looks.dart';
 import 'drawn_bodies.dart';
-import 'pixel_art.dart';
-
-/// Whether the scene has the shapes of [PixelArtEffect.shapes].
-final hasPlainShapesProvider = Provider<bool>(
-  (ref) => ref.watch(
-    pixelArtProvider.select(
-      (pixelArt) => pixelArt?.effects.contains(PixelArtEffect.shapes) ?? false,
-    ),
-  ),
-);
 
 extension PlainHole on HoleLook {
   /// A little dimmer, so that the brightest gas keeps its tones.

@@ -23,7 +23,6 @@ class BodyTitle extends HookWidget {
     required this.isHighlighted,
     required this.onHighlightChanged,
     required this.onTap,
-    this.hasPixelLabels = false,
   });
 
   final Section section;
@@ -32,7 +31,6 @@ class BodyTitle extends HookWidget {
   final bool isHighlighted;
   final ValueChanged<bool> onHighlightChanged;
   final VoidCallback onTap;
-  final bool hasPixelLabels;
 
   static const hitPadding = SiteSpacing.xs;
   static const _textToUnderlinePadding = 5.0;
@@ -97,9 +95,7 @@ class BodyTitle extends HookWidget {
                               ),
                             ),
                           ),
-                          child:
-                              hasPixelLabels &&
-                                  PixelText.canShow(title.toUpperCase())
+                          child: PixelText.canShow(title.toUpperCase())
                               ? PixelText(
                                   title.toUpperCase(),
                                   color: isHighlighted

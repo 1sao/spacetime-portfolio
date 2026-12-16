@@ -1,7 +1,6 @@
 import 'dart:ui';
 
 import '../../space/frame_snapshot.dart';
-import '../pixel_art/pixel_art.dart';
 import 'scene_renderer.dart';
 import 'scene_resolution.dart';
 
@@ -26,9 +25,7 @@ class CrossfadeSceneRenderer implements SceneRenderer {
       return;
     }
     final (frame: fadingFrame, :opacity) = outgoingFrame;
-    final dissolve = resolution.hasEffect(PixelArtEffect.dissolve)
-        ? resolution.pixelArt?.tables.dissolve
-        : null;
+    final dissolve = resolution.pixelArt?.tables.dissolve;
     SceneResolution resolutionAt(double opacity) =>
         dissolve == null ? resolution : resolution.inDissolve(opacity);
     current.paint(canvas, frame, resolutionAt(1 - opacity), parts: parts);

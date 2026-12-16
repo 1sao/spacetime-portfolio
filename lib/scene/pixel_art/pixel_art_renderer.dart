@@ -1,7 +1,5 @@
-import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:flutter/widgets.dart' show Matrix4;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../space/frame_snapshot.dart';
@@ -17,10 +15,10 @@ final pixelArtRendererProvider = Provider<PixelArtRenderer>(
   (ref) => PixelArtRenderer(),
 );
 
-/// Draws each layer of the scene small, in the colors of a [PixelArt] look,
-/// and grows it to the screen with each art pixel as a square of one color.
+/// Draws each layer of the scene small, in its art colors, and grows it to
+/// the screen with each art pixel as a square of one color.
 class PixelArtRenderer {
-  /// How often the stars change, with [PixelArtEffect.twinkling].
+  /// How often the stars change.
   static const _twinklesPerSecond = 6.0;
 
   /// How often the stars change while the scene holds still for reading.
@@ -32,7 +30,6 @@ class PixelArtRenderer {
     Canvas canvas,
     Size size,
     FrameSnapshot frame,
-    PixelArt pixelArt,
     PixelArtTables? tables,
     SceneRenderer sceneRenderer, {
     required double pixelRatio,
@@ -41,38 +38,27 @@ class PixelArtRenderer {
     required bool isHeldForReading,
   }) {
     // Whole device pixels, or the art pixels differ in size.
-    final basePixelSize =
-        (pixelArt.pixelSize * pixelRatio).round().clamp(1, 1000) / pixelRatio;
-    // Where the scene would turn soft, the pixels grow.
-    final growth = pixelArt.hasDissolve
-        ? 1
-        : math.min((1 / frame.softness.scale).round(), 4);
-    final pixelSize = basePixelSize * growth;
-    // With all colors, the table would only make them coarser.
-    final applied = tables == null || pixelArt.colors is AllColors
-        ? null
-        : (
-            tables: tables,
-            heldBodyViews: _heldBodyViews,
-            effects: pixelArt.effects,
-            nebulaBrightness: pixelArt.nebulaBrightness,
-            twinklesPerSecond: isHeldForReading
-                ? _readingTwinklesPerSecond
-                : _twinklesPerSecond,
-          );
+    final pixelSize =
+        (artPixelSize * pixelRatio).round().clamp(1, 1000) / pixelRatio;
     final resolution = SceneResolution(
       pixelRatio: 1,
       skyFocalLength: skyFocalLength,
-      skyPixelRatio: 1 / basePixelSize,
+      skyPixelRatio: 1 / pixelSize,
       scale: 1 / pixelSize,
       border: 0,
-      pixelArt: applied,
-      enlargement: pixelArt.effects.contains(PixelArtEffect.gliding)
-          ? LayerEnlargement(
-              pixelRatio: pixelRatio,
-              factor: pixelSize * pixelRatio,
-            )
-          : null,
+      pixelArt: tables == null
+          ? null
+          : (
+              tables: tables,
+              heldBodyViews: _heldBodyViews,
+              twinklesPerSecond: isHeldForReading
+                  ? _readingTwinklesPerSecond
+                  : _twinklesPerSecond,
+            ),
+      enlargement: LayerEnlargement(
+        pixelRatio: pixelRatio,
+        factor: pixelSize * pixelRatio,
+      ),
     );
     // One more on each side, for a layer between two art pixels.
     final artPixels = (Offset.zero & size * resolution.scale).inflate(1);
@@ -88,26 +74,7 @@ class PixelArtRenderer {
     canvas
       ..save()
       ..clipRect(Offset.zero & size);
-    if (resolution.enlargement != null) {
-      sceneRenderer.paint(canvas, frame, resolution, parts: parts);
-      canvas.restore();
-      return;
-    }
-    final enlargement = pixelRatio / resolution.scale;
-    canvas
-      ..saveLayer(
-        null,
-        Paint()
-          ..imageFilter = ImageFilter.matrix(
-            Matrix4.diagonal3Values(enlargement, enlargement, 1).storage,
-            filterQuality: FilterQuality.none,
-          ),
-      )
-      // One device pixel of the layer is one art pixel.
-      ..scale(1 / pixelRatio);
     sceneRenderer.paint(canvas, frame, resolution, parts: parts);
-    canvas
-      ..restore()
-      ..restore();
+    canvas.restore();
   }
 }

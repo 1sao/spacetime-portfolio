@@ -3,15 +3,6 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flutter/widgets.dart' show Matrix4;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'pixel_art.dart';
-
-final hasDissolveProvider = Provider<bool>(
-  (ref) => ref.watch(
-    pixelArtProvider.select((pixelArt) => pixelArt?.hasDissolve ?? false),
-  ),
-);
 
 /// Fades a frame out pixel by pixel, in the order of a Bayer matrix. An opacity
 /// would mix the colors of two frames, and the mixed ones are not in any

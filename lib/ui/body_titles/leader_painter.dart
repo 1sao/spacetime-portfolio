@@ -7,7 +7,7 @@ import 'leader.dart';
 import 'title_reveal.dart';
 
 class LeaderPainter extends CustomPainter {
-  LeaderPainter(this.leaders, this.reveals, {this.isPixelArt = false})
+  LeaderPainter(this.leaders, this.reveals)
     : super(
         repaint: Listenable.merge([
           leaders,
@@ -17,15 +17,9 @@ class LeaderPainter extends CustomPainter {
 
   final ValueListenable<List<Leader>?> leaders;
   final List<TitleReveal> reveals;
-  final bool isPixelArt;
 
+  /// Of the titles' underlines.
   static const strokeWidth = 1.5;
-  static const _dotRadius = 2.4;
-
-  static final _paint = Paint()
-    ..color = SiteColors.signalAmber
-    ..strokeWidth = strokeWidth
-    ..strokeCap = StrokeCap.round;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -33,13 +27,7 @@ class LeaderPainter extends CustomPainter {
       final drawnFraction = reveals[index].leader.value;
       if (drawnFraction == 0) continue;
       final end = Offset.lerp(leader.dot, leader.corner, drawnFraction)!;
-      if (isPixelArt) {
-        _paintStairs(canvas, leader, end);
-        continue;
-      }
-      canvas
-        ..drawCircle(leader.dot, _dotRadius, _paint)
-        ..drawLine(leader.dot, end, _paint);
+      _paintStairs(canvas, leader, end);
     }
   }
 
@@ -61,9 +49,7 @@ class LeaderPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(LeaderPainter oldDelegate) =>
-      oldDelegate.leaders != leaders ||
-      oldDelegate.reveals != reveals ||
-      oldDelegate.isPixelArt != isPixelArt;
+      oldDelegate.leaders != leaders || oldDelegate.reveals != reveals;
 
   // By default, a painter takes every press from the sky under it.
   @override

@@ -2,17 +2,6 @@ import 'dart:typed_data';
 import 'dart:ui' show PointMode;
 
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'pixel_art.dart';
-
-final hasPixelLabelsProvider = Provider<bool>(
-  (ref) => ref.watch(
-    pixelArtProvider.select(
-      (pixelArt) => pixelArt?.effects.contains(PixelArtEffect.labels) ?? false,
-    ),
-  ),
-);
 
 /// Capital letters drawn with squares. It has no semantics.
 class PixelText extends StatelessWidget {

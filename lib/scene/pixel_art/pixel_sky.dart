@@ -1,34 +1,17 @@
 import 'dart:async';
 import 'dart:ui';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'nebula.dart';
 import 'pixel_art.dart';
 import 'ramps.dart';
-import 'star_density.dart';
 
-/// Whether the scene has the sky of [PixelArtEffect.stars].
-final hasDrawnSkyProvider = Provider<bool>(
-  (ref) => ref.watch(
-    pixelArtProvider.select(
-      (pixelArt) => pixelArt?.effects.contains(PixelArtEffect.stars) ?? false,
-    ),
-  ),
-);
-
-/// The site's sky as a drawing: an image of its clouds, and how many stars
-/// each part of it has.
+/// The site's sky as a drawing: an image of its clouds.
 class PixelSky {
   bool _isStarted = false;
-  Nebula? _nebula;
+  bool _isComputed = false;
   ({Image image, int cells})? _image;
-  (double brightness, PixelArtLook look)? _imageKey;
 
-  bool get isComputed => _nebula != null;
-
-  /// The image of [StarDensity]. Null until it is computed.
-  Image? starDensity;
+  bool get isComputed => _isComputed;
 
   /// Computes the sky, which takes a few tenths of a second.
   void start() {
@@ -38,42 +21,19 @@ class PixelSky {
   }
 
   /// The image of the clouds and its cells across a face. Null until it is
-  /// computed. While the image of a new [brightness] or [look] is computed, it
-  /// is the last one.
-  ({Image image, int cells})? nebulaFor(double brightness, PixelArtLook look) {
+  /// drawn.
+  ({Image image, int cells})? get nebula {
     start();
-    final nebula = _nebula;
-    if (nebula == null) return null;
-    final key = (brightness, look);
-    if (key != _imageKey) {
-      _imageKey = key;
-      unawaited(_draw(nebula, key));
-    }
     return _image;
   }
 
   Future<void> _compute() async {
-    _nebula = Nebula.compute();
-    starDensity = await StarDensity.compute();
-  }
-
-  Future<void> _draw(
-    Nebula nebula,
-    (double brightness, PixelArtLook look) key,
-  ) async {
-    final (brightness, look) = key;
-    final image = await nebula.toImage(
-      ramps: nebulaRampsAt(look.skyColorfulness, look.skyPalette),
-      brightness: brightness,
-      change: look.beforeGrading,
-    );
-    if (_imageKey != key) return image.image.dispose();
-    _image?.image.dispose();
-    _image = image;
+    final nebula = Nebula.compute();
+    _isComputed = true;
+    _image = await nebula.toImage(ramps: nebulaRamps, change: ArtGrading.undo);
   }
 
   void dispose() {
     _image?.image.dispose();
-    starDensity?.dispose();
   }
 }

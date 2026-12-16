@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import '../../pixel_art/pixel_art.dart';
 import '../scene_resolution.dart';
 import '../shader/checked_uniforms.dart';
 import 'sky_cache.dart';
@@ -20,16 +19,9 @@ class SkyUniforms {
   /// The lattice is the sharp scene's, so the sky stays the same when the scene
   /// turns soft.
   Image setAndBake(SceneResolution resolution) {
-    if (resolution.pixelArt case final pixelArt?
-        when resolution.hasEffect(PixelArtEffect.stars)) {
-      final nebula = _cache.pixelSky.nebulaFor(
-        pixelArt.nebulaBrightness,
-        pixelArt.tables.look,
-      );
-      if (nebula != null) {
-        _cells.set(nebula.cells.toDouble());
-        return nebula.image;
-      }
+    if (_cache.pixelSky.nebula case final nebula?) {
+      _cells.set(nebula.cells.toDouble());
+      return nebula.image;
     }
     final cells = _calculateSkyCells(
       resolution.skyFocalLength,

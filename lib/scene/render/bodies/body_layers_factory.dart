@@ -14,7 +14,6 @@ final bodyLayersFactoryProvider = FutureProvider.autoDispose
     .family<List<BodyLayer> Function(), SceneDetail>((ref, detail) async {
       if (detail == SceneDetail.hole) return () => const <BodyLayer>[];
       final looks = ref.watch(looksProvider);
-      final hasPlainShapes = ref.watch(hasPlainShapesProvider);
       final bodies = ref.watch(bodiesBySectionProvider).values;
       final hasFlatLook = bodies.any((body) => body.look is FlatLook);
       final (keplerProgram, ringedProgram, flatProgram, textures) = await (
@@ -29,22 +28,19 @@ final bodyLayersFactoryProvider = FutureProvider.autoDispose
       BodyLayer layerOf(BodyLook look) {
         final (program, planetTextures) = switch (look) {
           KeplerLook() => (keplerProgram, textures.kepler),
-          RingedLook() => (
-            ringedProgram,
-            hasPlainShapes ? textures.largeGas : textures.gas,
-          ),
+          RingedLook() => (ringedProgram, textures.largeGas),
           FlatLook() => (flatProgram!, null),
         };
         return BodyLayer(
           program,
           look,
-          drawnLook: hasPlainShapes ? look.plain : look,
+          drawnLook: look.plain,
           holeLook: looks.hole,
-          lighting: hasPlainShapes ? looks.lighting.plain : looks.lighting,
+          lighting: looks.lighting.plain,
           planetTextures: planetTextures,
           holeTextures: textures.hole,
-          drawnShading: hasPlainShapes ? .plain : .none,
-          drawnDisk: hasPlainShapes ? .plain : .none,
+          drawnShading: .plain,
+          drawnDisk: .plain,
         );
       }
 

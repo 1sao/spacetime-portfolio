@@ -10,7 +10,6 @@ import '../space/system/body.dart';
 import 'framing/scene_screen.dart';
 import 'framing/scroll_script_provider.dart';
 import 'page_scroll.dart';
-import 'pixel_art/pixel_art.dart';
 import 'scene_clock.dart';
 import 'shots/shot_decorators_provider.dart';
 import 'softness/section_softness.dart';
@@ -28,12 +27,6 @@ final frameSnapshotListenableProvider =
       final defaultSoftness = ref.watch(defaultSceneSoftnessProvider);
       final sectionSoftness = ref.watch(sectionSoftnessProvider);
       final canSoften = ref.watch(canSoftenSceneProvider);
-      final hasSnapping = ref.watch(
-        pixelArtProvider.select(
-          (pixelArt) =>
-              pixelArt?.effects.contains(PixelArtEffect.snapping) ?? false,
-        ),
-      );
       final bodiesInPageOrder = ref
           .watch(bodiesBySectionProvider)
           .values
@@ -68,7 +61,7 @@ final frameSnapshotListenableProvider =
               bodiesInPageOrder,
               elapsedSeconds: elapsedSeconds,
               screen: screen,
-              isSnappingBodies: hasSnapping && isLandingShown,
+              isSnappingBodies: isLandingShown,
             );
       }
 
