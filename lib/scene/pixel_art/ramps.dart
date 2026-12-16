@@ -22,36 +22,6 @@ const _fire = [
   Color(0xFFFFF6DC),
 ];
 
-/// The colors of the sky's clouds, which are dark.
-const _teal = [
-  Color(0xFF07060D),
-  Color(0xFF081822),
-  Color(0xFF11334A),
-  Color(0xFF1E5876),
-];
-
-const _violet = [
-  Color(0xFF07060D),
-  Color(0xFF110D24),
-  Color(0xFF221B3F),
-  Color(0xFF43306E),
-];
-
-const _plum = [
-  Color(0xFF07060D),
-  Color(0xFF1E0B14),
-  Color(0xFF3B1627),
-  Color(0xFF6C2A44),
-];
-
-/// A sky without hues: only the blue of a dark night.
-const _dusk = [
-  Color(0xFF07060D),
-  Color(0xFF0E0F1C),
-  Color(0xFF1B1D33),
-  Color(0xFF30345A),
-];
-
 /// The night of [SkyStyle.drawn], from its darkest sky over navy and violet to
 /// the plum of the brightest clouds. Its lightness grows in even steps, and
 /// stays below the hole's, so that the hole's light keeps its own colors.
@@ -74,17 +44,6 @@ const _grayNight = [
   Color(0xFF595C80),
 ];
 
-/// The hole's disk with [SkyStyle.puffs], after the darkest sky. Its darker
-/// tones turn to a deep magenta, so that its edge goes well with a dark sky.
-const _ember = [
-  Color(0xFF34082E),
-  Color(0xFF6A1034),
-  Color(0xFFA8261C),
-  Color(0xFFE0642A),
-  Color(0xFFFFC27A),
-  Color(0xFFFFF4E0),
-];
-
 /// The hole and its disk, and then the sky.
 List<Ramp> sceneRampsAt(
   double skyColorfulness,
@@ -93,17 +52,17 @@ List<Ramp> sceneRampsAt(
 ) {
   final nebula = nebulaRampsAt(skyColorfulness, skyStyle, skyPalette);
   return [
-    // The disk starts at the darkest sky. Without this, a color a little
-    // darker than the sky takes the disk's darkest tone, and outlines clouds.
-    if (skyStyle == .puffs) [nebula.first.first, ..._ember] else _fire,
+    // Start the disk at the darkest sky. Without this, a color a little darker
+    // than the sky takes the disk's darkest tone, and outlines clouds.
+    if (skyStyle == .puffs) [nebula.first.first, ..._fire.skip(1)] else _fire,
     ...nebula,
   ];
 }
 
 /// From cold to warm. At a [skyColorfulness] of 0, they have no hues. At 1,
-/// they go from teal over violet to plum, or for [SkyStyle.drawn] the one ramp
-/// goes from navy to plum, and for [SkyStyle.puffs] the two ramps are
-/// [skyPalette] turned to blue and [skyPalette].
+/// for [SkyStyle.drawn] the one ramp goes from navy to plum, and for
+/// [SkyStyle.puffs] the two ramps are [skyPalette] turned to blue and
+/// [skyPalette].
 List<Ramp> nebulaRampsAt(
   double skyColorfulness,
   SkyStyle skyStyle,
@@ -114,17 +73,11 @@ List<Ramp> nebulaRampsAt(
       for (final (tone, color) in _grayNight.indexed)
         Color.lerp(color, _night[tone], skyColorfulness)!,
     ]
-  else if (skyStyle == .puffs)
+  else
     for (final coldTurn in const [_coldPuffTurn, 0.0])
       [
         for (final color in skyPalette.puffRamp(coldTurn: coldTurn))
           Color.lerp(color.grayed, color, skyColorfulness)!,
-      ]
-  else
-    for (final ramp in const [_teal, _violet, _plum])
-      [
-        for (final (tone, color) in _dusk.indexed)
-          Color.lerp(color, ramp[tone], skyColorfulness)!,
       ],
 ];
 
