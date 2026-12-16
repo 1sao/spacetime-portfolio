@@ -20,6 +20,12 @@ uniform vec3 uContrast;
 // The disk's pattern, from hole_textures.frag. Include hole_path.glsl right
 // after this file, so that its sampler comes next.
 uniform sampler2D uDiskPattern;
+// The disk of pixel art, 0 in each part for the sharp scene. x: the extra
+// power the pattern is raised to. y: the light above which the disk's light
+// grows only by its logarithm, in its brightest channel, or 0 for none. z: the
+// share of the pattern's twist that is taken away, from 0 to 1. w: how much
+// of the glow takes the pattern, from 0 to 1.
+uniform vec4 uDrawnDisk;
 
 // The light that the march adds for each hole unit of path at r from the
 // hole. The march adds light for each step of holeStep at the ray's speed,
@@ -31,14 +37,11 @@ float lightPerLength(float r, float sphere) {
   return 1.0 / (holeStep * speed);
 }
 
-// The disk's light at point, in hole units: the torus's density times the
-// pattern.
-vec3 diskLightAt(vec3 point) {
-  float across = length(point.xz);
-  vec2 torus = vec2(across - torusCenter, point.y * diskFlattening);
-  float density = smoothstep(0.0, 1.5, torusMinor - length(torus));
-  float fromHorizon = length(point) - holeHorizon;
-  float angle = uDiskAngle - dot(point.xz, point.xz) * 0.6;
+// The disk's pattern at point, in hole units, as the disk turns: about 0.5
+// on average, up to about 1.2.
+float diskPatternAt(vec3 point) {
+  float angle =
+    uDiskAngle - dot(point.xz, point.xz) * 0.6 * (1.0 - uDrawnDisk.z);
   float cosAngle = cos(angle);
   float sinAngle = sin(angle);
   vec2 patternPoint = vec2(
@@ -46,11 +49,40 @@ vec3 diskLightAt(vec3 point) {
     -point.x * sinAngle - point.z * cosAngle
   ) * 0.70710678118654752 * 0.5 + 0.5;
   float pattern = texture(uDiskPattern, patternPoint).x * 2.0;
+  return pow(pattern, 1.0 + uDrawnDisk.x);
+}
+
+// The disk's light at point, in hole units: the torus's density times the
+// pattern.
+vec3 diskLightAt(vec3 point) {
+  float across = length(point.xz);
+  vec2 torus = vec2(across - torusCenter, point.y * diskFlattening);
+  float density = smoothstep(0.0, 1.5, torusMinor - length(torus));
+  float fromHorizon = length(point) - holeHorizon;
+  float pattern = diskPatternAt(point);
   return max(
     vec3(0.0),
     mix(uDiskInnerColor, uDiskOuterColor, fromHorizon * fromHorizon) *
       pattern * density
   );
+}
+
+// glow with the pattern of the disk's gas behind the hole, by uDrawnDisk.w, so
+// that the glow shows the gas turn. across, direction and share are those of a
+// HolePass (hole_pass.glsl), and edgeShare is the share at the shadow's edge.
+// The shadow's edge reads the gas at the torus's center, and the glow farther
+// out reads it farther out, so the gas's streaks run along the glow.
+vec3 flowingGlow(
+  vec3 glow,
+  vec3 across,
+  vec3 direction,
+  float share,
+  float edgeShare
+) {
+  float radius = torusCenter * (1.0 + 4.0 * (share / edgeShare - 1.0));
+  vec3 gas = normalize(across + direction) * radius;
+  float pattern = diskPatternAt(vec3(gas.x, 0.0, gas.z)) * 2.0;
+  return glow * mix(1.0, pattern, uDrawnDisk.w);
 }
 
 // The points along a piece that lightAlong reads the disk at.
@@ -118,7 +150,16 @@ vec3 straightLight(
   return light;
 }
 
+// c with its light above uDrawnDisk.y grown only by its logarithm, so that the
+// pattern of the brightest gas keeps its tones.
+vec3 heldLight(vec3 c) {
+  float knee = uDrawnDisk.y;
+  float brightest = max(c.r, max(c.g, c.b));
+  if (knee <= 0.0 || brightest <= knee) return c;
+  return c * (knee * (1.0 + log(brightest / knee)) / brightest);
+}
+
 // nethe550's contrast curve and tint, for the hole's own light.
 vec3 grade(vec3 c) {
-  return pow(max(c, vec3(0.0)), uContrast) * uTint;
+  return pow(max(heldLight(c), vec3(0.0)), uContrast) * uTint;
 }

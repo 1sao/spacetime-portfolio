@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import '../../../space/frame_snapshot.dart';
+import '../../pixel_art/drawn_disk.dart';
 import '../../pixel_art/pixel_art_uniforms.dart';
 import '../../pixel_art/pixel_grid.dart';
 import '../../pixel_art/sky_panorama.dart';
@@ -23,16 +24,27 @@ class HoleLayer {
     HoleLook look, {
     required FragmentProgram starProgram,
     required SceneTextures textures,
-  }) : this._(program.fragmentShader(), look, starProgram, textures);
+    required DrawnDisk drawnDisk,
+    required double solidGasLightExponent,
+  }) : this._(
+         program.fragmentShader(),
+         look,
+         starProgram,
+         textures,
+         drawnDisk,
+         solidGasLightExponent,
+       );
 
   HoleLayer._(
     this.fragmentShader,
     HoleLook look,
     FragmentProgram starProgram,
     SceneTextures textures,
+    DrawnDisk drawnDisk,
+    this._solidGasLightExponent,
   ) : _images = textures.hole.images,
       _camera = CameraUniforms(fragmentShader),
-      _hole = HoleUniforms(fragmentShader, look),
+      _hole = HoleUniforms(fragmentShader, look, drawnDisk: drawnDisk),
       _sky = SkyUniforms(fragmentShader, textures.sky),
       _stars = StarLayer(
         starProgram,
@@ -56,7 +68,7 @@ class HoleLayer {
   /// The power that the light of solid gas rises to, from 0 to 1 in its
   /// brightest channel. Faint gas rises most, and the gas keeps the order of
   /// its tones.
-  static const _solidGasLightExponent = 0.6;
+  final double _solidGasLightExponent;
 
   final FragmentShader fragmentShader;
   final List<Image> _images;

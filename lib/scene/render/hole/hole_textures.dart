@@ -20,7 +20,8 @@ class HoleTextures {
   factory HoleTextures.bake(
     FragmentProgram program,
     HoleLook look, {
-    bool isPlain = false,
+    int? plainTexels,
+    double patternCells = 10,
   }) {
     Image bake(int width, int height, int kind) {
       final shader = program.fragmentShader();
@@ -31,6 +32,7 @@ class HoleTextures {
       shader.getSingleUniformFloat('uLensingRadius').set(lensingRadius);
       shader.getSingleUniformFloat('uDiskOuter').set(holeDiskOuterRadius);
       shader.getSingleUniformFloat('uPull').set(look.pull);
+      shader.getSingleUniformFloat('uPatternCells').set(patternCells);
       return shader.bakeAndDispose(width, height);
     }
 
@@ -38,10 +40,10 @@ class HoleTextures {
     // (shaders/include/hole.glsl).
     final diskPattern = bake(1024, 1024, 0);
     return HoleTextures._(
-      isPlain
+      plainTexels != null
           ? diskPattern.shrinkAndDispose(
-              48,
-              48,
+              plainTexels,
+              plainTexels,
               hasColumnBorder: false,
               hasRowBorder: false,
             )

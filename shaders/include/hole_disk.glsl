@@ -73,7 +73,8 @@ float fbm2(vec3 p) {
   return value + simplex(p) * 0.5;
 }
 
-// The disk's brightness at uv, a point on the disk from 0 to 1 across.
-float diskPattern(vec2 uv) {
-  return max(0.0, fbm2(vec3(uv * 10.0, 0.0)) * 0.5 + 0.5);
+// The disk's brightness at uv, a point on the disk from 0 to 1 across, with
+// noise of about cells cells across.
+float diskPattern(vec2 uv, float cells) {
+  return max(0.0, fbm2(vec3(uv * cells, 0.0)) * 0.5 + 0.5);
 }

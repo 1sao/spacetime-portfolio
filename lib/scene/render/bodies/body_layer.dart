@@ -5,6 +5,7 @@ import 'package:vector_math/vector_math_64.dart' show Vector3;
 import '../../../space/camera/screen_extent.dart';
 import '../../../space/frame_snapshot.dart';
 import '../../../space/system/body_look.dart';
+import '../../pixel_art/drawn_disk.dart';
 import '../../pixel_art/drawn_shading.dart';
 import '../../pixel_art/held_body_views.dart';
 import '../../pixel_art/pixel_art_uniforms.dart';
@@ -36,9 +37,11 @@ class BodyLayer {
     required PlanetTextures? planetTextures,
     required HoleTextures holeTextures,
     required DrawnShading drawnShading,
+    required DrawnDisk drawnDisk,
   }) : this._(
          program.fragmentShader(),
          drawnShading,
+         drawnDisk,
          look,
          drawnLook,
          holeLook,
@@ -50,6 +53,7 @@ class BodyLayer {
   BodyLayer._(
     this.fragmentShader,
     DrawnShading drawnShading,
+    DrawnDisk drawnDisk,
     this._look,
     BodyLook drawnLook,
     HoleLook holeLook,
@@ -58,7 +62,7 @@ class BodyLayer {
     HoleTextures holeTextures,
   ) : _images = [...?planetTextures?.images, ...holeTextures.images],
       _camera = CameraUniforms(fragmentShader),
-      _hole = HoleUniforms(fragmentShader, holeLook),
+      _hole = HoleUniforms(fragmentShader, holeLook, drawnDisk: drawnDisk),
       _body = BodyUniforms(fragmentShader, drawnLook, lighting),
       _pixelArt = PixelArtUniforms(fragmentShader),
       _samplers = Samplers(fragmentShader) {

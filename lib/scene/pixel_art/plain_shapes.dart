@@ -18,12 +18,19 @@ final hasPlainShapesProvider = Provider<bool>(
 
 extension PlainHole on HoleLook {
   /// Dimmer, so that the disk shows its rings of color, not one white area.
-  HoleLook get plain => HoleLook(
+  HoleLook get plain => plainAt(0.32, glow: 1);
+
+  // TEMP
+  HoleLook plainAt(double brightness, {required double glow}) => HoleLook(
     pull: pull,
     diskInnerColor: diskInnerColor,
     diskOuterColor: diskOuterColor,
-    diskBrightness: diskBrightness * 0.32,
-    glowColor: glowColor,
+    diskBrightness: diskBrightness * brightness,
+    glowColor: Rgb(
+      glowColor.red * glow,
+      glowColor.green * glow,
+      glowColor.blue * glow,
+    ),
     tint: tint,
     contrast: contrast,
   );

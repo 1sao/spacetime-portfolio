@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../pixel_art/drawn_disk.dart';
 import '../../pixel_art/pixel_sky.dart';
 import '../../pixel_art/plain_shapes.dart';
 import '../bodies/gas_textures.dart';
@@ -15,6 +16,11 @@ import 'shader_precompiler.dart';
 final sceneTexturesProvider = FutureProvider<SceneTextures>((ref) async {
   final hole = ref.watch(looksProvider.select((looks) => looks.hole));
   final hasPlainShapes = ref.watch(hasPlainShapesProvider);
+  final (patternTexels, patternCells) = ref.watch(
+    diskTuningProvider.select(
+      (tuning) => (tuning.patternTexels, tuning.patternCells),
+    ),
+  );
   final (gasProgram, keplerProgram, holeProgram, skyProgram) = await (
     FragmentProgram.fromAsset(gasTexturesAsset),
     FragmentProgram.fromAsset(keplerTexturesAsset),
@@ -34,7 +40,12 @@ final sceneTexturesProvider = FutureProvider<SceneTextures>((ref) async {
     bakeLargeGas: () =>
         GasTextures.bake(gasProgram, isPlain: true, shapeSize: 2),
     kepler: KeplerTextures.bake(keplerProgram, isPlain: hasPlainShapes),
-    hole: HoleTextures.bake(holeProgram, hole, isPlain: hasPlainShapes),
+    hole: HoleTextures.bake(
+      holeProgram,
+      hole,
+      plainTexels: hasPlainShapes ? patternTexels : null,
+      patternCells: hasPlainShapes ? patternCells : 10,
+    ),
     sky: sky,
   );
   ref.onDispose(textures.dispose);

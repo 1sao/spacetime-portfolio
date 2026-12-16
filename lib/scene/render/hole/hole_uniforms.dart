@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import '../../../space/system/system.dart';
+import '../../pixel_art/drawn_disk.dart';
 import '../looks.dart';
 import '../shader/checked_uniforms.dart';
 import '../shader/uniform_values.dart';
@@ -9,8 +10,11 @@ import 'lensing_radius.dart';
 
 /// The uniforms of the hole's files in `shaders/include/`.
 class HoleUniforms {
-  HoleUniforms(FragmentShader shader, HoleLook look)
-    : _diskAngle = shader.getSingleUniformFloat('uDiskAngle') {
+  HoleUniforms(
+    FragmentShader shader,
+    HoleLook look, {
+    required DrawnDisk drawnDisk,
+  }) : _diskAngle = shader.getSingleUniformFloat('uDiskAngle') {
     shader.getSingleUniformFloat('uHoleShadowRadius').set(holeShadowRadius);
     shader.getSingleUniformFloat('uLensingRadius').set(lensingRadius);
     shader.getSingleUniformFloat('uDiskOuter').set(holeDiskOuterRadius);
@@ -21,6 +25,7 @@ class HoleUniforms {
     shader.getUniformVec3('uGlowColor').setRgb(look.glowColor);
     shader.getUniformVec3('uTint').setRgb(look.tint);
     shader.getUniformVec3('uContrast').setRgb(look.contrast);
+    drawnDisk.setOn(shader);
   }
 
   final UniformFloatSlot _diskAngle;

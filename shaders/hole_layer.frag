@@ -73,7 +73,13 @@ void main() {
     }
     if (shadowCoverage >= 1.0) break;
 
-    notCaughtLight += glowAlong(pass);
+    notCaughtLight += flowingGlow(
+      glowAlong(pass),
+      pass.across,
+      pass.direction,
+      pass.share,
+      edgeShare
+    );
     start = point * unit;
     direction = directionAfter(pass);
     len = noHit;
