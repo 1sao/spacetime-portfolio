@@ -91,7 +91,11 @@ class PixelArtTables {
         if (look.hasOwnPalettes)
           for (final MapEntry(key: body, value: drawn) in drawnBodies.entries)
             body: await PixelArtTable.compute(
-              look.withColors(RampColors(drawn.ramps)),
+              look.withColors(
+                // Give the planets hard edges between tones. With dither,
+                // checkerboards cover the shapes of a planet's surface.
+                RampColors(drawn.ramps, ditheredRamps: 0),
+              ),
             ),
       }, await Dissolve.compute());
 
