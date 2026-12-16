@@ -20,8 +20,8 @@ uniform float uIsOverStars;
 // The light, in its brightest channel, from which the hole's light covers the
 // sky. Fainter light leaves the sky as it is. 0 adds all light to the sky.
 uniform float uCoveringLight;
-// Over the shadow, gas brighter than x, in its brightest channel, rises to
-// between y and 1. 0 and 0 leave it as it is.
+// Over the shadow, the light of gas brighter than x, in its brightest channel,
+// rises to its power y. A y of 0 leaves it as it is.
 uniform vec2 uSolidGas;
 
 out vec4 fragColor;
@@ -86,8 +86,7 @@ void main() {
   float caughtBrightest = max(caught.r, max(caught.g, caught.b));
   if (uSolidGas.y > 0.0 && caughtBrightest > uSolidGas.x) {
     caught = moreHue(
-      caught * min(mix(uSolidGas.y, 1.0, caughtBrightest), 1.0) /
-        caughtBrightest
+      caught * pow(caughtBrightest, uSolidGas.y) / caughtBrightest
     );
   }
   vec3 notCaughtGraded = grade(light + notCaughtLight);

@@ -43,7 +43,7 @@ class HoleLayer {
       _isOverStars = fragmentShader.getSingleUniformFloat('uIsOverStars'),
       _coveringLight = fragmentShader.getSingleUniformFloat('uCoveringLight'),
       _faintestSolidGas = fragmentShader.getUniformFloat('uSolidGas', 0),
-      _solidGasLight = fragmentShader.getUniformFloat('uSolidGas', 1),
+      _solidGasExponent = fragmentShader.getUniformFloat('uSolidGas', 1),
       _pixelArt = PixelArtUniforms(fragmentShader),
       _panoramaUniforms = PanoramaUniforms(fragmentShader),
       _samplers = Samplers(fragmentShader);
@@ -53,9 +53,10 @@ class HoleLayer {
   /// sky. Fainter gas stays as it is.
   static const _faintestSolidGasLight = 0.03;
 
-  /// The light that the faintest solid gas rises to, from 0 to 1. Brighter gas
-  /// rises less, up to 1.
-  static const _lowestSolidGasLight = 0.4;
+  /// The power that the light of solid gas rises to, from 0 to 1 in its
+  /// brightest channel. Faint gas rises most, and the gas keeps the order of
+  /// its tones.
+  static const _solidGasLightExponent = 0.6;
 
   final FragmentShader fragmentShader;
   final List<Image> _images;
@@ -66,7 +67,7 @@ class HoleLayer {
   final UniformFloatSlot _isOverStars;
   final UniformFloatSlot _coveringLight;
   final UniformFloatSlot _faintestSolidGas;
-  final UniformFloatSlot _solidGasLight;
+  final UniformFloatSlot _solidGasExponent;
   final PixelArtUniforms _pixelArt;
   final PanoramaUniforms _panoramaUniforms;
   final Samplers _samplers;
@@ -86,7 +87,7 @@ class HoleLayer {
     _coveringLight.set(coveringLight ?? 0);
     // A hole drawn over the sky has gas as solid as the rest of a drawing.
     _faintestSolidGas.set(coveringLight == null ? 0 : _faintestSolidGasLight);
-    _solidGasLight.set(coveringLight == null ? 0 : _lowestSolidGasLight);
+    _solidGasExponent.set(coveringLight == null ? 0 : _solidGasLightExponent);
     _panoramaUniforms.set(frame.camera, _panorama.turnOf(frame.camera));
     _samplers.set([
       ..._images,
