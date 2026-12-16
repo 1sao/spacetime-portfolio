@@ -1,0 +1,50 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>compile bench</title></head><body><pre id="out">running</pre>
+<script>
+// Compiles the recorded programs of a build, each with a fresh comment so that
+// no cache serves it. Not part of the site.
+async function bench(key, rounds = 2) {
+  const programs = JSON.parse(localStorage.getItem(key) || '[]');
+  const out = { key, count: programs.length, serial: [], parallel: [] };
+  for (let r = 0; r < rounds; r++) {
+    const gl = new OffscreenCanvas(1, 1).getContext('webgl2', { antialias: false, alpha: true, depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false });
+    const times = [];
+    for (const p of programs) {
+      const n = '\n// bench ' + Math.random().toString(36).slice(2) + '\n';
+      const t = performance.now();
+      const prog = gl.createProgram();
+      for (const [type, src] of [[gl.VERTEX_SHADER, p.vs], [gl.FRAGMENT_SHADER, p.fs]]) {
+        const s = gl.createShader(type); gl.shaderSource(s, src + n); gl.compileShader(s); gl.attachShader(prog, s);
+      }
+      gl.linkProgram(prog);
+      const ok = gl.getProgramParameter(prog, gl.LINK_STATUS);
+      // Draws once, because Direct3D may finish the program only then.
+      gl.useProgram(prog); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      const px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      times.push({ id: p.id, ms: +(performance.now() - t).toFixed(1), ok, fsLen: p.fs.length });
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    out.serial.push(times);
+    // All at once with the parallel compile extension, as the precompiler does.
+    const gl2 = new OffscreenCanvas(1, 1).getContext('webgl2');
+    const ext = gl2.getExtension('KHR_parallel_shader_compile');
+    const t0 = performance.now();
+    const progs = programs.map((p) => {
+      const n = '\n// bench ' + Math.random().toString(36).slice(2) + '\n';
+      const prog = gl2.createProgram();
+      for (const [type, src] of [[gl2.VERTEX_SHADER, p.vs], [gl2.FRAGMENT_SHADER, p.fs]]) {
+        const s = gl2.createShader(type); gl2.shaderSource(s, src + n); gl2.compileShader(s); gl2.attachShader(prog, s);
+      }
+      gl2.linkProgram(prog); return prog;
+    });
+    const submitMs = performance.now() - t0;
+    while (ext && progs.some((p) => !gl2.getProgramParameter(p, ext.COMPLETION_STATUS_KHR))) await new Promise((r) => setTimeout(r, 5));
+    out.parallel.push({ submitMs: +submitMs.toFixed(1), totalMs: +(performance.now() - t0).toFixed(1) });
+  }
+  const sums = out.serial.map((ts) => +ts.reduce((a, t) => a + t.ms, 0).toFixed(1));
+  out.serialTotals = sums;
+  out.perProgram = out.serial[out.serial.length - 1].map((t) => [t.id, t.ms, t.fsLen]).sort((a, b) => b[1] - a[1]);
+  return out;
+}
+const key = new URLSearchParams(location.search).get('key');
+if (key) bench(key).then((r) => { window.__bench = r; document.getElementById('out').textContent = JSON.stringify(r); });
+</script></body></html>
