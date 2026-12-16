@@ -13,7 +13,7 @@ class SkyCache {
   SkyCache(this._program);
 
   final FragmentProgram _program;
-  late final pixelSky = PixelSky(this);
+  final pixelSky = PixelSky();
   double _cells = 0;
   Image? _image;
 
@@ -25,10 +25,10 @@ class SkyCache {
     // Frames already drawn keep their own reference to the old image.
     image?.dispose();
     _cells = cells;
-    return _image = bake(cells);
+    return _image = _bake(cells);
   }
 
-  Image bake(double cells) {
+  Image _bake(double cells) {
     final shader = _program.fragmentShader();
     shader.getSingleUniformFloat('uSkyCells').set(cells);
     // The faces are in 3 columns and 2 rows.

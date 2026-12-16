@@ -81,7 +81,7 @@ class PixelArt {
     this.nebulaBrightness = 1,
     this.skyColorfulness = 1,
     this.landingZoom = 1,
-    this.skyStyle = SkyStyle.nest,
+    this.skyStyle = SkyStyle.puffs,
     this.skyPalette = SkyPalette.mauve,
     this.readingMotion = ReadingMotion.full,
   });

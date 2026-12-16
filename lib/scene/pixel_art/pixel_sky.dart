@@ -3,12 +3,10 @@ import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../render/sky/sky_cache.dart';
 import 'nebula.dart';
 import 'pixel_art.dart';
 import 'ramps.dart';
 import 'star_density.dart';
-import 'star_nest.dart';
 
 /// Whether the scene has the sky of [PixelArtEffect.stars].
 final hasDrawnSkyProvider = Provider<bool>(
@@ -21,16 +19,7 @@ final hasDrawnSkyProvider = Provider<bool>(
 
 /// The site's sky as a drawing: an image of its clouds, and how many stars
 /// each part of it has.
-///
-/// The result is the same on every visit and every screen, so a finished look
-/// can load it as a file.
 class PixelSky {
-  PixelSky(this._cache);
-
-  /// About one for each art pixel of a desktop screen.
-  static const _nestCells = 576;
-
-  final SkyCache _cache;
   bool _isStarted = false;
   Nebula? _nebula;
   ({Image image, int cells})? _image;
@@ -69,9 +58,8 @@ class PixelSky {
   }
 
   Future<void> _compute() async {
-    final nest = await StarNest.bake(_cache, _nestCells);
-    final nebula = _nebula = Nebula.of(nest);
-    starDensity = await StarDensity.imageOf(nebula.starLight);
+    _nebula = Nebula.compute();
+    starDensity = await StarDensity.compute();
   }
 
   Future<void> _draw(

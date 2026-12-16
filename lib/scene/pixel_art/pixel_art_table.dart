@@ -58,16 +58,10 @@ extension on PixelArtLook {
             // would give the sky's dark seams the hole's darkest tones.
             firstRampError: skyStyle.coveringLight == null
                 ? 0.25
-                : skyStyle == .puffs
-                ? skyPalette.diskRampError
-                : 1,
+                : skyPalette.diskRampError,
             // That of the hole and its disk, unless the hole is drawn over
             // the sky, with hard edges as a drawn object has.
-            ditheredRamps: skyStyle.coveringLight != null
-                ? 0
-                : skyStyle.hasDitheredClouds
-                ? null
-                : 1,
+            ditheredRamps: skyStyle.coveringLight == null ? 1 : 0,
             // Without this, the hole's faintest light covers the darkest sky
             // with a checkerboard, or else with wide areas of the darkest red.
             hasHardDarkestSteps: skyStyle == .drawn,

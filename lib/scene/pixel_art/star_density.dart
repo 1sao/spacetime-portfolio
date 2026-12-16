@@ -5,7 +5,7 @@ import 'dart:ui';
 
 import 'package:vector_math/vector_math_64.dart' show Vector3;
 
-import 'sky_map.dart';
+import 'sky_noise.dart';
 
 /// How many stars each part of the sky has, as a share of the average: an
 /// image of six tiles in a row, one for each face of the cube that
@@ -17,28 +17,30 @@ abstract final class StarDensity {
   /// with more gets this many.
   static const maxShare = 4.0;
 
-  /// The power that each part's star light is raised to. Without it, the
-  /// parts differ little: nine in ten have from 0.7 to 1.5 times the average.
-  static const _contrast = 3;
+  /// How much the stars grow for each unit of [_noise], in stops: one more
+  /// stop is twice as many stars.
+  static const _contrast = 2.8;
+
+  static const _seed = 3;
+
+  /// Shapes of about 17 degrees, so that the stars gather in fields.
+  static final _noise = SkyNoise(
+    seed: _seed,
+    largestShapeSize: 0.3,
+    layerCount: 2,
+  );
 
   /// The texels across a tile, `densityCells` in
   /// `shaders/include/pixel_stars.glsl`.
   static const _cells = 32;
 
-  /// [starLight] is the light of the stars in each cell of the sky.
-  static Future<Image> imageOf(SkyMap starLight) {
-    // Average over parts of about 10 degrees, so that the stars gather in
-    // fields, and not around each bright star.
-    final light = starLight
-        .shrunk(starLight.cells ~/ _cells)
-        .blurred(1)
-        .blurred(1);
+  static Future<Image> compute() {
     final shares = Float64List(6 * _cells * _cells);
     for (var face = 0; face < 6; face++) {
       for (var y = 0; y < _cells; y++) {
         for (var x = 0; x < _cells; x++) {
           shares[(face * _cells + y) * _cells + x] = math
-              .pow(light.valueToward(_directionAt(face, x, y)), _contrast)
+              .pow(2, _contrast * _noise.valueToward(_directionAt(face, x, y)))
               .toDouble();
         }
       }

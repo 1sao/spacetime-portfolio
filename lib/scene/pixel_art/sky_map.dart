@@ -8,6 +8,25 @@ import 'package:vector_math/vector_math_64.dart';
 class SkyMap {
   SkyMap(this.cells) : values = Float32List(6 * cells * cells);
 
+  /// Each cell has the value of [valueToward] in the direction through its
+  /// middle.
+  factory SkyMap.toward(
+    int cells,
+    double Function(Vector3 direction) valueToward,
+  ) {
+    final map = SkyMap(cells);
+    for (var face = 0; face < 6; face++) {
+      for (var y = 0; y < cells; y++) {
+        for (var x = 0; x < cells; x++) {
+          map.values[map.indexOf(face, x, y)] = valueToward(
+            map.directionOf(face, x, y),
+          );
+        }
+      }
+    }
+    return map;
+  }
+
   /// Across a face.
   final int cells;
 
@@ -136,57 +155,6 @@ class SkyMap {
   double valueToward(Vector3 direction) {
     final (:face, :x, :y) = _placeOf(direction);
     return sampleAt(face, x, y);
-  }
-
-  /// Each cell becomes the smallest of the cells up to [reach] away.
-  SkyMap smallestAround(int reach) => _extremesAround(reach, isLargest: false);
-
-  /// Each cell becomes the largest of the cells up to [reach] away.
-  SkyMap largestAround(int reach) => _extremesAround(reach, isLargest: true);
-
-  SkyMap _extremesAround(int reach, {required bool isLargest}) {
-    double extremeOf(double a, double b) =>
-        isLargest ? math.max(a, b) : math.min(a, b);
-    // Inside a face, first along each row, then down each column of those.
-    final alongRows = Float32List(values.length);
-    for (var row = 0; row < 6 * cells; row++) {
-      for (var x = reach; x < cells - reach; x++) {
-        final index = row * cells + x;
-        var extreme = values[index];
-        for (var across = -reach; across <= reach; across++) {
-          extreme = extremeOf(extreme, values[index + across]);
-        }
-        alongRows[index] = extreme;
-      }
-    }
-    final result = SkyMap(cells);
-    for (var face = 0; face < 6; face++) {
-      for (var y = 0; y < cells; y++) {
-        for (var x = 0; x < cells; x++) {
-          final index = indexOf(face, x, y);
-          var extreme = values[index];
-          if (x >= reach &&
-              y >= reach &&
-              x < cells - reach &&
-              y < cells - reach) {
-            for (var down = -reach; down <= reach; down++) {
-              extreme = extremeOf(extreme, alongRows[index + down * cells]);
-            }
-          } else {
-            for (var down = -reach; down <= reach; down++) {
-              for (var across = -reach; across <= reach; across++) {
-                extreme = extremeOf(
-                  extreme,
-                  values[_indexAcrossFaces(face, x + across, y + down)],
-                );
-              }
-            }
-          }
-          result.values[index] = extreme;
-        }
-      }
-    }
-    return result;
   }
 
   /// A cell past the face's edge is on the next face, so that a blur leaves no

@@ -9,137 +9,56 @@ import '../../space/rgb.dart';
 import 'puffs.dart';
 import 'ramps.dart';
 import 'sky_map.dart';
+import 'sky_noise.dart';
 import 'sky_style.dart';
-import 'star_nest.dart';
 
-/// The clouds of [StarNest] without its stars, as two numbers for each cell of
-/// a coarser lattice.
-///
-/// Star Nest's clouds differ little in color: they are all a brown gray. Here
-/// the same differences go from teal over blue and violet to red.
+/// The sky's clouds: how light they are, and how warm their hue is, on a
+/// lattice on the faces of a cube around the camera.
 class Nebula {
-  Nebula._(this._stops, this._shapes, this._details, this._hues, this.starLight)
-    : cells = _shapes.cells;
+  Nebula._(this._stops, this._hues);
 
-  factory Nebula.of(StarNest nest) {
-    final cells = nest.cells ~/ _nestCells;
-    final light = SkyMap(cells);
-    final warmth = SkyMap(cells);
-    final starLight = SkyMap(cells);
-    for (var face = 0; face < 6; face++) {
-      for (var y = 0; y < cells; y++) {
-        for (var x = 0; x < cells; x++) {
-          final index = light.indexOf(face, x, y);
-          final cloud = _cloudAt(nest, face, x * _nestCells, y * _nestCells);
-          light.values[index] = cloud.light;
-          warmth.values[index] = cloud.warmth;
-          starLight.values[index] = cloud.starLight;
-        }
-      }
-    }
-
-    final stops = light.map((light) => math.log(light) / math.ln2);
-    final fine = stops.blurred(1);
-    final coarse = stops.shrunk(_coarseFactor).blurred(1).blurred(1);
-    final middle = coarse.quantile(0.5);
-    final coarseWarmth = warmth
-        .shrunk(_coarseFactor)
-        .blurred(1)
-        .blurred(1)
-        .blurred(2);
-    final middleWarmth = coarseWarmth.quantile(0.5);
-    final warmthRange = coarseWarmth.quantile(0.9) - coarseWarmth.quantile(0.1);
-
-    final shapes = SkyMap(cells);
-    final details = SkyMap(cells);
-    final hues = SkyMap(cells);
-    for (var face = 0; face < 6; face++) {
-      for (var y = 0; y < cells; y++) {
-        for (var x = 0; x < cells; x++) {
-          final index = shapes.indexOf(face, x, y);
-          final (coarseX, coarseY) = (
-            (x + 0.5) / _coarseFactor,
-            (y + 0.5) / _coarseFactor,
-          );
-          final cloud = coarse.sampleAt(face, coarseX, coarseY);
-          final brightness = 2 * (cloud - middle);
-          // The brightest clouds would look like planets.
-          shapes.values[index] = brightness < 0.3
-              ? brightness
-              : 0.3 + 0.1 * (brightness - 0.3);
-          details.values[index] = fine.values[index] - cloud;
-          hues.values[index] =
-              (coarseWarmth.sampleAt(face, coarseX, coarseY) - middleWarmth) /
-              warmthRange;
-        }
-      }
-    }
-    return Nebula._(stops, shapes, details, hues, starLight);
+  factory Nebula.compute() {
+    final clouds = SkyNoise(
+      seed: _cloudSeed,
+      largestShapeSize: 0.5,
+      layerCount: 5,
+    );
+    final warmth = SkyMap.toward(
+      _cells ~/ _coarseFactor,
+      SkyNoise(
+        seed: _warmthSeed,
+        largestShapeSize: 0.8,
+        layerCount: 2,
+      ).valueToward,
+    );
+    final [coldest, middle, warmest] = warmth.quantilesAt([0.1, 0.5, 0.9]);
+    return Nebula._(
+      SkyMap.toward(
+        _cells,
+        (direction) => _cloudStrength * clouds.valueToward(direction),
+      ),
+      warmth.map((value) => (value - middle) / (warmest - coldest)),
+    );
   }
 
-  /// The cells of the nest across one of the nebula's.
-  static const _nestCells = 3;
+  /// The cells across a face of the lattice of the clouds' light.
+  static const _cells = 192;
+
+  static const _cloudSeed = 4;
+  static const _warmthSeed = 8;
+
+  /// How much lighter the clouds are for each unit of their noise, in stops:
+  /// one more stop is twice as much light.
+  static const _cloudStrength = 1.5;
 
   /// The cells of the nebula across one of the maps of its large clouds.
   static const _coarseFactor = 4;
 
-  /// The light between the stars of each cell, in stops: one more is twice
-  /// as much light.
+  /// The light of the clouds in each cell, in stops.
   final SkyMap _stops;
-
-  /// How light each cell's large clouds are. 0 is the middle of the sky.
-  final SkyMap _shapes;
-
-  /// How much lighter each cell is than its large clouds.
-  final SkyMap _details;
 
   /// From cold to warm, mostly from -0.5 to 0.5. 0 is the middle of the sky.
   final SkyMap _hues;
-
-  final int cells;
-
-  /// The light of each cell's stars over the light between them, as an
-  /// average over the cell.
-  final SkyMap starLight;
-
-  /// The light between the stars of a cell, how much more of it is red than
-  /// blue, and the light of its stars over that.
-  static ({double light, double warmth, double starLight}) _cloudAt(
-    StarNest nest,
-    int face,
-    int left,
-    int top,
-  ) {
-    final light = nest.light;
-    final start = light.indexOf(face, left, top);
-    double valueAt(int x, int y) => light.values[start + y * light.cells + x];
-    var average = 0.0;
-    for (var y = 0; y < _nestCells; y++) {
-      for (var x = 0; x < _nestCells; x++) {
-        average += valueAt(x, y);
-      }
-    }
-    average /= _nestCells * _nestCells;
-    var (sum, warmth, count) = (0.0, 0.0, 0);
-    for (var y = 0; y < _nestCells; y++) {
-      for (var x = 0; x < _nestCells; x++) {
-        final value = valueAt(x, y);
-        // A star is brighter than most of the cells around it.
-        if (value > average) continue;
-        final (:red, :blue) = nest.colorAt(face, left + x, top + y);
-        sum += value;
-        warmth += red - blue;
-        count++;
-      }
-    }
-    return count == 0 || sum == 0
-        ? (light: math.max(average, 1e-3), warmth: 0, starLight: 0)
-        : (
-            light: sum / count,
-            warmth: warmth / sum,
-            starLight: average - sum / count,
-          );
-  }
 
   /// As `shaders/sky_cache.frag` stores a sky, with its cells across a face.
   /// [ramps] go from cold to warm. [change] gets each color from 0 to 1, as
@@ -160,46 +79,33 @@ class Nebula {
           ),
         ),
     ];
-    if (style == .drawn) {
-      final colors = colorsOf(ramps.single);
-      return (
-        image: await _imageOf(
-          _drawnTones.cells,
-          (index) =>
-              colors[(_drawnTones.values[index] * _stepsPerTone).round()],
-        ),
-        cells: _drawnTones.cells,
-      );
-    }
-    if (style == .puffs) {
-      final [coldColors, warmColors] = [
-        for (final ramp in ramps) colorsOf(ramp),
-      ];
-      return (
-        image: await _imageOf(
-          _puffTones.cells,
-          (index) => (_puffs.hues.values[index] < 0
-              ? coldColors
-              : warmColors)[(_puffTones.values[index] * _stepsPerTone).round()],
-        ),
-        cells: _puffTones.cells,
-      );
-    }
-    final colors = _storedColors(ramps, brightness, style.seamWidth, change);
-    return (
-      image: await _imageOf(cells, (index) {
-        final hue = (1 + 1.6 * _hues.values[index]).round().clamp(
-          0,
-          ramps.length - 1,
+    switch (style) {
+      case .drawn:
+        final colors = colorsOf(ramps.single);
+        return (
+          image: await _imageOf(
+            _drawnTones.cells,
+            (index) =>
+                colors[(_drawnTones.values[index] * _stepsPerTone).round()],
+          ),
+          cells: _drawnTones.cells,
         );
-        final light =
-            _shapes.values[index] +
-            (style.details * _details.values[index]).clamp(-0.6, 0.8);
-        final tone = (1.3 + 1.7 * light).clamp(0.0, _maxTone.toDouble());
-        return colors[hue * _toneSteps + (tone * _stepsPerTone).round()];
-      }),
-      cells: cells,
-    );
+      case .puffs:
+        final [coldColors, warmColors] = [
+          for (final ramp in ramps) colorsOf(ramp),
+        ];
+        return (
+          image: await _imageOf(
+            _puffTones.cells,
+            (index) =>
+                (_puffs.hues.values[index] < 0
+                ? coldColors
+                : warmColors)[(_puffTones.values[index] * _stepsPerTone)
+                    .round()],
+          ),
+          cells: _puffTones.cells,
+        );
+    }
   }
 
   /// The faces of the sky in two rows of three, [pixelAt] each cell's index in
@@ -254,7 +160,7 @@ class Nebula {
   ).blurred(1);
 
   late final Puffs _puffs = Puffs.over(
-    cells * _puffFactor,
+    _cells * _puffFactor,
     lightSource: _lightSource,
     hueAt: _hues.valueToward,
   );
@@ -268,10 +174,8 @@ class Nebula {
   /// large clouds, their fine detail by [details], the band and the light from
   /// one side.
   static SkyMap _composedLight(SkyMap stops, double details) {
-    // Take out the glow around each star: it is less than 5 cells wide.
-    final clouds = stops.smallestAround(2).largestAround(2);
-    final fine = clouds.blurred(1);
-    final coarse = clouds.shrunk(_coarseFactor).blurred(1).blurred(1);
+    final fine = stops.blurred(1);
+    final coarse = stops.shrunk(_coarseFactor).blurred(1).blurred(1);
     final middle = coarse.quantile(0.5);
     // The band and the light from one side, on the coarse lattice, because
     // they change slowly.
@@ -385,30 +289,7 @@ class Nebula {
     });
   }
 
-  static const _maxTone = 3;
   static const _stepsPerTone = 64;
-  static const _toneSteps = _maxTone * _stepsPerTone + 1;
-
-  /// The pixel of every tone of each ramp. A [seamWidth] keeps most of each
-  /// step at one color: see [SkyStyle.seamWidth].
-  Uint32List _storedColors(
-    List<Ramp> ramps,
-    double brightness,
-    double? seamWidth,
-    Rgb Function(Rgb color) change,
-  ) {
-    final colors = Uint32List(ramps.length * _toneSteps);
-    for (final (hue, ramp) in ramps.indexed) {
-      for (var step = 0; step < _toneSteps; step++) {
-        colors[hue * _toneSteps + step] = _stored(
-          change(
-            ramp.colorAt((step / _stepsPerTone * brightness).seamed(seamWidth)),
-          ),
-        );
-      }
-    }
-    return colors;
-  }
 
   /// The pixel that stores [light], from 0 to 2 in each channel.
   static int _stored(Rgb light) {
@@ -423,9 +304,8 @@ class Nebula {
 
 extension on double {
   /// A tone that stays at whole tones, and moves to the next one only within
-  /// [seamWidth] of the middle between two. Null leaves the tone as it is.
-  double seamed(double? seamWidth) {
-    if (seamWidth == null) return this;
+  /// [seamWidth] of the middle between two.
+  double seamed(double seamWidth) {
     final whole = floorToDouble();
     final blend = ((this - whole - 0.5) / seamWidth + 0.5).clamp(0.0, 1.0);
     return whole + blend * blend * (3 - 2 * blend);

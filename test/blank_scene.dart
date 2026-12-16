@@ -46,9 +46,6 @@ class OneColorSky implements SkyCache {
   Image imageFor(double cells) => _image;
 
   @override
-  Image bake(double cells) => _image.clone();
-
-  @override
   PixelSky get pixelSky => throw UnsupportedError('A test sky has no stars.');
 
   @override
