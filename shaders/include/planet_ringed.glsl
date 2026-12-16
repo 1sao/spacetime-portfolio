@@ -260,29 +260,6 @@ vec4 ringsAlong(
   return ring;
 }
 
-// The premultiplied color and the coverage along one ray, with ring from
-// ringsAlong for the pixel.
-vec4 ringedRay(
-  Ringed look,
-  vec3 origin,
-  vec3 direction,
-  BodyLight light,
-  vec4 ring
-) {
-  vec4 c = vec4(0.0);
-  float nearestSoFar = noHit;
-
-  vec2 planetSpan = ringedSphereSpan(origin, direction, ringedRadius);
-  if (planetSpan.x < planetSpan.y && planetSpan.x < nearestSoFar) {
-    c = vec4(ringedPlanet(look, origin, direction, planetSpan, light), 1.0);
-    nearestSoFar = planetSpan.x;
-  }
-
-  float toRingPlane = -origin.y / direction.y;
-  if (toRingPlane <= 0.0 || toRingPlane >= nearestSoFar) return c;
-  return mix(c, vec4(ring.rgb, 1.0), ring.a);
-}
-
 vec3 ringedPostProcess(vec3 c) {
   c = pow(clamp(c, 0.0, 1.0), vec3(0.75));
   c = c * 0.6 + 0.4 * c * c * (3.0 - 2.0 * c);

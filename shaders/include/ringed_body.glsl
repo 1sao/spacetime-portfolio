@@ -107,17 +107,45 @@ vec4 shadeRinged(Body body, vec2 pixel, vec3 origin, vec3 direction) {
     max(length(vec2(across1, across2)) * 4.0 / sqrt(10.0), 1e-4);
   vec4 ring =
     ringsAlong(ringed, bodyOrigin, bodyDirection, light.hole, footprint);
-  vec4 c = vec4(0.0);
+  // The planet is shaded once, on the first ray that meets it, and the
+  // samples count only how much of the pixel it and the rings cover.
+  vec3 planetOrigin = bodyOrigin;
+  vec3 planetDirection = bodyDirection;
+  vec2 planetSpan = ringedSphereSpan(bodyOrigin, bodyDirection, ringedRadius);
+  bool isPlanetFound = planetSpan.x < planetSpan.y;
+  // The samples that see the planet, the rings over the planet, and the rings
+  // alone.
+  vec3 counts = vec3(0.0);
   for (int i = 0; i < 4; i++) {
-    c += ringedRay(
-      ringed,
-      sampleOrigins[i],
-      sampleDirections[i],
-      light,
-      ring
+    vec2 span =
+      ringedSphereSpan(sampleOrigins[i], sampleDirections[i], ringedRadius);
+    bool isPlanetHit = span.x < span.y;
+    float toRingPlane = -sampleOrigins[i].y / sampleDirections[i].y;
+    bool isRingHit =
+      toRingPlane > 0.0 && (!isPlanetHit || toRingPlane < span.x);
+    if (isPlanetHit && !isPlanetFound) {
+      planetOrigin = sampleOrigins[i];
+      planetDirection = sampleDirections[i];
+      planetSpan = span;
+      isPlanetFound = true;
+    }
+    counts += vec3(
+      isPlanetHit ? 1.0 : 0.0,
+      isPlanetHit && isRingHit ? 1.0 : 0.0,
+      !isPlanetHit && isRingHit ? 1.0 : 0.0
     );
   }
-  c /= 4.0;
+  vec4 planet = vec4(0.0);
+  if (isPlanetFound) {
+    planet = vec4(
+      ringedPlanet(ringed, planetOrigin, planetDirection, planetSpan, light),
+      1.0
+    );
+  }
+  vec4 ringColor = vec4(ring.rgb, 1.0) * ring.a;
+  vec4 c = (counts.x * planet +
+    (counts.y + counts.z) * ringColor -
+    counts.y * ring.a * planet) / 4.0;
   // The color is premultiplied, so a channel below 0 would darken what
   // shows behind the rings.
   return vec4(max(ringedPostProcess(c.rgb), 0.0), c.a);
