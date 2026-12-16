@@ -2,8 +2,8 @@ import 'dart:ui';
 
 import '../../space/system/body_look.dart';
 
-/// How a planet's shader shades it as pixel art: the edges of its land, its
-/// flat colors and the steps of its light.
+/// How a planet's shader shades it as pixel art: the edges of its land and its
+/// flat colors.
 class DrawnShading {
   const DrawnShading._({
     required this.relief,
@@ -13,7 +13,6 @@ class DrawnShading {
     required this.minCloudCover,
     required this.minBandWeight,
     required this.gasShadeSteps,
-    required this.lightSteps,
   });
 
   /// How much the edges of a Kepler planet's land tilt the surface toward or
@@ -41,9 +40,6 @@ class DrawnShading {
   /// each side of its mean shade.
   final double gasShadeSteps;
 
-  /// The steps of the light, or 0 for smooth light.
-  final double lightSteps;
-
   /// The sharp scene's shading.
   static const none = DrawnShading._(
     relief: 0,
@@ -53,7 +49,6 @@ class DrawnShading {
     minCloudCover: 0,
     minBandWeight: 0,
     gasShadeSteps: 0,
-    lightSteps: 0,
   );
 
   /// For the plain shapes of pixel art.
@@ -65,14 +60,13 @@ class DrawnShading {
     minCloudCover: 0.1,
     minBandWeight: 0.05,
     gasShadeSteps: 4,
-    lightSteps: 3,
   );
 
   void setOn(FragmentShader shader, BodyLook look) {
     if (look is FlatLook) return;
     shader
-        .getUniformVec4('uDrawnShading')
-        .set(relief, hasFlatColors ? 1 : 0, lightSteps, reliefDistance);
+        .getUniformVec3('uDrawnShading')
+        .set(relief, hasFlatColors ? 1 : 0, reliefDistance);
     switch (look) {
       case KeplerLook():
         shader.getUniformVec2('uDrawnClouds').set(cloudDensity, minCloudCover);

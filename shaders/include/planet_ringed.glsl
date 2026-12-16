@@ -214,7 +214,6 @@ vec3 ringedPlanet(
   vec3 c = gasColor(look, normal);
   float diffuse = pow(mainDiffuse(light, point, normal), 0.75) +
     pow(fillDiffuse(light, normal), 0.75) * light.fillLightStrength;
-  diffuse = steppedLight(diffuse, pow(light.mainLightStrength, 0.75));
   c *= pow(uLight, vec3(0.66));
   c += look.rim * edgeness;
 

@@ -18,9 +18,9 @@ uniform float uFillLightStrength;
 uniform vec3 uToFillLight;
 // The shading of pixel art, 0 in each part for the sharp scene. x: how much
 // the edges of a Kepler planet's land tilt the surface toward or away from the
-// light. y: 1 for flat colors. z: the steps of the light, or 0 for smooth
-// light. w: how far toward the light the edges are read, in planet radii.
-uniform vec4 uDrawnShading;
+// light. y: 1 for flat colors. z: how far toward the light the edges are read,
+// in planet radii.
+uniform vec3 uDrawnShading;
 
 // The light on a body. hole and mainLight are positions in the body's space,
 // and toFillLight is a direction in it.
@@ -48,13 +48,4 @@ float mainDiffuse(BodyLight light, vec3 point, vec3 normal) {
 
 float fillDiffuse(BodyLight light, vec3 normal) {
   return max(dot(light.toFillLight, normal), 0.0);
-}
-
-// lit in uDrawnShading.z steps from 0 to fullLight, so that the night side's
-// edge is one clean line. Without steps, lit as it is.
-float steppedLight(float lit, float fullLight) {
-  float steps = uDrawnShading.z;
-  if (steps <= 0.0) return lit;
-  fullLight = max(fullLight, 1e-4);
-  return floor(lit / fullLight * steps + 0.5) / steps * fullLight;
 }

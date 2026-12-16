@@ -231,7 +231,7 @@ vec4 keplerRay(Kepler look, vec3 origin, vec3 direction, BodyLight light) {
           (normal.x * along.z - normal.z * along.x) / aroundAxis;
         vec2 towardLight =
           vec2(eastward * 2.0 / keplerPi / aroundAxis, along.y) *
-          uDrawnShading.w;
+          uDrawnShading.z;
         float rise =
           landShape(look, polar + towardLight) - landShape(look, polar);
         bumpedNormal = normalize(bumpedNormal - uDrawnShading.x * rise * along);
@@ -261,7 +261,6 @@ vec4 keplerRay(Kepler look, vec3 origin, vec3 direction, BodyLight light) {
   float lit = (mainDiffuse(light, entry, bumpedNormal) +
     fillDiffuse(light, bumpedNormal) * light.fillLightStrength *
       keplerFillLightScale) * suns;
-  lit = steppedLight(lit, light.mainLightStrength * suns);
   float litByHole = saturate(dot(toHole, bumpedNormal)) * suns;
   // The small constant is the light of the stars.
   vec3 starlight = 0.001 + uAmbient;
