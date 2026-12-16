@@ -8,7 +8,9 @@
 #include "include/camera.glsl"
 #include "include/sphere.glsl"
 #include "include/hole_light.glsl"
+#include "include/hole_path.glsl"
 #include "include/hole_pass.glsl"
+#include "include/panorama.glsl"
 #include "include/cached_sky.glsl"
 #include "include/pixel_art.glsl"
 
@@ -31,7 +33,8 @@ vec3 moreHue(vec3 color) {
 }
 
 void main() {
-  HolePass pass = passHole(rayThrough(pixelAt(FlutterFragCoord().xy)));
+  vec2 pixel = pixelAt(FlutterFragCoord().xy);
+  HolePass pass = passHole(rayThrough(pixel));
   float unit = holeUnit(uDiskOuter);
   float sphere = uLensingRadius / unit;
   // A hard caught-or-not test gives a jagged rim. A pixel within half a drawn
@@ -64,7 +67,7 @@ void main() {
     for (int k = 0; k < pathPoints; k++) {
       vec3 next = pathPoint(pass, k, sphere);
       if (distance(next, point) < 1e-4) break;
-      light += lightAlong(point, next, sphere, true);
+      light += lightAlong(point, next, sphere);
       point = next;
     }
     if (shadowCoverage >= 1.0) break;
@@ -93,7 +96,9 @@ void main() {
   float brightest =
     max(notCaughtGraded.r, max(notCaughtGraded.g, notCaughtGraded.b));
   float covers = uCoveringLight > 0.0 ? step(uCoveringLight, brightest) : 0.0;
-  vec3 sky = cachedSky(direction);
+  vec3 sky = cachedSky(
+    uIsPanorama > 0.5 ? skyAfterHole(skyBeforeHole(pixel), pass) : direction
+  );
   vec3 notCaught = min(
     uCoveringLight > 0.0
       ? mix(sky, moreHue(notCaughtGraded), covers)

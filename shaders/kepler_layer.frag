@@ -13,6 +13,7 @@
 #include "include/body_space.glsl"
 #include "include/kepler_body.glsl"
 #include "include/hole_light.glsl"
+#include "include/hole_path.glsl"
 #include "include/hole_pass.glsl"
 
 float distanceToBody(vec3 origin, vec3 direction) {

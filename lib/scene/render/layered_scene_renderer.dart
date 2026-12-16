@@ -6,6 +6,7 @@ import 'package:vector_math/vector_math_64.dart' show Vector3;
 import '../../space/frame_snapshot.dart';
 import '../pixel_art/pixel_grid.dart';
 import '../pixel_art/plain_shapes.dart';
+import '../pixel_art/star_shader_layer.dart';
 import 'bodies/body_layer.dart';
 import 'bodies/body_layers_factory.dart';
 import 'crossfade_scene_renderer.dart';
@@ -23,8 +24,9 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
         final look = ref.watch(hasPlainShapesProvider)
             ? siteLook.plain
             : siteLook;
-        final (program, textures, createBodyLayers) = await (
+        final (program, starProgram, textures, createBodyLayers) = await (
           FragmentProgram.fromAsset(holeLayerAsset),
+          FragmentProgram.fromAsset(starLayerAsset),
           ref.watch(sceneTexturesProvider.future),
           ref.watch(bodyLayersFactoryProvider(detail).future),
         ).wait;
@@ -32,7 +34,12 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
           throw StateError('The scene was disposed while it loaded.');
         }
         LayeredSceneRenderer makeRenderer() {
-          final holeLayer = HoleLayer(program, look, textures: textures);
+          final holeLayer = HoleLayer(
+            program,
+            look,
+            starProgram: starProgram,
+            textures: textures,
+          );
           final bodyLayers = createBodyLayers();
           ref.onDispose(() {
             holeLayer.dispose();
@@ -78,13 +85,18 @@ class LayeredSceneRenderer implements SceneRenderer {
       drawnFrame: frame,
       drawnCenter: Vector3.zero(),
     );
+    final holeMove = holePlace?.move ?? Offset.zero;
+    final holeParts = resolution.layerParts(
+      const [Rect.largest],
+      parts: parts,
+      move: holeMove,
+    );
     _holeLayer
       ..set(frame, resolution, place: holePlace)
-      ..paintBehind(canvas, frame, resolution);
-    final holeMove = holePlace?.move ?? Offset.zero;
+      ..paintBehind(canvas, frame, resolution, parts: parts);
     resolution.drawLayer(
       canvas,
-      resolution.layerParts(const [Rect.largest], parts: parts, move: holeMove),
+      holeParts,
       _holeLayer.fragmentShader,
       move: holeMove,
     );

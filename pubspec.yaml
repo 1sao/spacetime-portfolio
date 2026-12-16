@@ -38,6 +38,7 @@ flutter:
   uses-material-design: true
   shaders:
     - shaders/hole_layer.frag
+    - shaders/star_layer.frag
     - shaders/kepler_layer.frag
     - shaders/ringed_layer.frag
     - shaders/flat_layer.frag

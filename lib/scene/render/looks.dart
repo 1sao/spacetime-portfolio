@@ -87,9 +87,6 @@ class HoleLook {
     this.diskInnerColor = const Rgb(1, 0.8, 0.6),
     this.diskOuterColor = const Rgb(0.5, 0.46, 0.4),
     this.diskBrightness = 0.75,
-    this.jetColor = const Rgb(0.5, 0.7, 0.99),
-    this.jetBrightness = 0.0015,
-    this.jetLength = 16,
     this.glowColor = const Rgb(1, 0.9, 0.85),
     this.tint = const Rgb(1, 0.9, 0.85),
     this.contrast = const Rgb(1.5, 1.6, 1.7),
@@ -107,14 +104,6 @@ class HoleLook {
   final Rgb diskOuterColor;
 
   final double diskBrightness;
-
-  /// The color and brightness of the jets along the disk's axis.
-  final Rgb jetColor;
-  final double jetBrightness;
-
-  /// How far the jets reach from the hole, in world units. They fade out
-  /// over the second half of it.
-  final double jetLength;
 
   /// The color of the glow around the hole. Its brightness comes from the
   /// pull.

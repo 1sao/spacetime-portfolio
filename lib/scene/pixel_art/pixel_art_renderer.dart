@@ -64,10 +64,14 @@ class PixelArtRenderer {
     required double pixelRatio,
     required double skyFocalLength,
     required List<Rect> hiddenRects,
+    required bool isHeldForReading,
   }) {
     final PixelArt(:samples) = pixelArt;
     if (pixelArt.effects.contains(PixelArtEffect.stepping)) {
-      frame = _steps.of(frame);
+      frame = _steps.of(
+        frame,
+        stepsPerSecond: pixelArt.animationStepsPerSecond,
+      );
     }
     // On a phone, the planets are small, so they need smaller pixels.
     final wantedPixelSize = math.max(
@@ -101,6 +105,11 @@ class PixelArtRenderer {
             heldBodyViews: _heldBodyViews,
             effects: pixelArt.effects,
             nebulaBrightness: pixelArt.nebulaBrightness,
+            twinklesPerSecond: isHeldForReading
+                ? pixelArt.readingTwinklesPerSecond
+                : pixelArt.twinklesPerSecond,
+            starDrawing: pixelArt.starDrawing,
+            skyProjection: pixelArt.skyProjection,
             strength: strength,
           );
     if (pixelArt.method == PixelArtMethod.layers) {

@@ -46,7 +46,13 @@ class PixelArtControls extends ConsumerWidget {
       SizedBox(
         width: 28,
         child: Text(
-          value.toStringAsFixed(divisions == null ? 2 : 0),
+          value.toStringAsFixed(
+            divisions == null
+                ? 2
+                : (max - min) / divisions % 1 == 0
+                ? 0
+                : 1,
+          ),
           textAlign: .end,
         ),
       ),
@@ -203,6 +209,21 @@ class PixelArtControls extends ConsumerWidget {
             change: (palette) => pixelArt.copyWith(skyPalette: palette),
           ),
           dropdown(
+            'Stars',
+            pixelArt.starDrawing,
+            StarDrawing.values,
+            isEnabled: pixelArt.effects.contains(PixelArtEffect.stars),
+            change: (drawing) => pixelArt.copyWith(starDrawing: drawing),
+          ),
+          dropdown(
+            'Projection',
+            pixelArt.skyProjection,
+            SkyProjection.values,
+            isEnabled: pixelArt.effects.contains(PixelArtEffect.stars),
+            change: (projection) =>
+                pixelArt.copyWith(skyProjection: projection),
+          ),
+          dropdown(
             'Gas giants',
             pixelArt.gasStyle,
             GasStyle.values,
@@ -216,11 +237,42 @@ class PixelArtControls extends ConsumerWidget {
             max: 1.3,
             change: (value) => pixelArt.copyWith(landingZoom: value),
           ),
+          slider(
+            'Steps/s',
+            pixelArt.animationStepsPerSecond,
+            min: 2,
+            max: 30,
+            divisions: 14,
+            isEnabled: pixelArt.effects.contains(PixelArtEffect.stepping),
+            change: (value) =>
+                pixelArt.copyWith(animationStepsPerSecond: value),
+          ),
+          slider(
+            'Twinkles/s',
+            pixelArt.twinklesPerSecond,
+            min: 0,
+            max: 12,
+            divisions: 24,
+            isEnabled: pixelArt.effects.contains(PixelArtEffect.twinkling),
+            change: (value) => pixelArt.copyWith(twinklesPerSecond: value),
+          ),
           dropdown(
             'Reading',
             pixelArt.readingMotion,
             ReadingMotion.values,
             change: (motion) => pixelArt.copyWith(readingMotion: motion),
+          ),
+          slider(
+            'Reading tw/s',
+            pixelArt.readingTwinklesPerSecond,
+            min: 0,
+            max: 6,
+            divisions: 12,
+            isEnabled:
+                pixelArt.readingMotion == .held &&
+                pixelArt.effects.contains(PixelArtEffect.twinkling),
+            change: (value) =>
+                pixelArt.copyWith(readingTwinklesPerSecond: value),
           ),
           _EffectToggles(
             pixelArt.effects,

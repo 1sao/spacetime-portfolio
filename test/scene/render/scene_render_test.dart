@@ -40,9 +40,9 @@ void main() {
     Color(0xFF0000FF),
     Color(0xFFFF00FF),
   ];
-  // The disk, the jets and the glow would cover the shadow's edge.
+  // The disk and the glow would cover the shadow's edge.
   const looks = Looks(
-    hole: HoleLook(diskBrightness: 0, jetBrightness: 0, glowColor: Rgb.gray(0)),
+    hole: HoleLook(diskBrightness: 0, glowColor: Rgb.gray(0)),
   );
   // Large, and well off the view axis, so some disks are centered pixels
   // away from where their spheres' centers project (see _diskCenter).
@@ -263,6 +263,7 @@ void main() {
       final renderer = await _renderer(
         const Looks(
           lighting: Lighting(direct: Rgb.gray(0), ambient: Rgb.gray(0)),
+          hole: HoleLook(diskBrightness: 2),
         ),
         bodies: const [
           KeplerLook(air: Rgb.gray(0), glare: Rgb.gray(0)),

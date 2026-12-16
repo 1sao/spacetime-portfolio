@@ -61,13 +61,13 @@ extension on PixelArtLook {
                 : skyStyle == .puffs
                 ? skyPalette.diskRampError
                 : 1,
-            // Those of the hole and its disk and of the jets, unless the hole
-            // is drawn over the sky, with hard edges as a drawn object has.
+            // That of the hole and its disk, unless the hole is drawn over
+            // the sky, with hard edges as a drawn object has.
             ditheredRamps: skyStyle.coveringLight != null
                 ? 0
                 : skyStyle.hasDitheredClouds
                 ? null
-                : 2,
+                : 1,
             // Without this, the hole's faintest light covers the darkest sky
             // with a checkerboard, or else with wide areas of the darkest red.
             hasHardDarkestSteps: skyStyle == .drawn,

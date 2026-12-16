@@ -22,17 +22,6 @@ const _fire = [
   Color(0xFFFFF6DC),
 ];
 
-const _blue = [
-  Color(0xFF07060D),
-  Color(0xFF0B1026),
-  Color(0xFF17224C),
-  Color(0xFF273A78),
-  Color(0xFF4058A4),
-  Color(0xFF7D9BE0),
-  Color(0xFFC9E2FF),
-  Color(0xFFFFF6DC),
-];
-
 /// The colors of the sky's clouds, which are dark.
 const _teal = [
   Color(0xFF07060D),
@@ -96,8 +85,7 @@ const _ember = [
   Color(0xFFFFF4E0),
 ];
 
-/// The hole and its disk, the jets, and then the sky. With [SkyStyle.puffs],
-/// the star layer draws the jets, so they have no ramp here.
+/// The hole and its disk, and then the sky.
 List<Ramp> sceneRampsAt(
   double skyColorfulness,
   SkyStyle skyStyle,
@@ -107,9 +95,7 @@ List<Ramp> sceneRampsAt(
   return [
     // The disk starts at the darkest sky. Without this, a color a little
     // darker than the sky takes the disk's darkest tone, and outlines clouds.
-    if (skyStyle == .puffs)
-      [nebula.first.first, ..._ember]
-    else ...const [_fire, _blue],
+    if (skyStyle == .puffs) [nebula.first.first, ..._ember] else _fire,
     ...nebula,
   ];
 }

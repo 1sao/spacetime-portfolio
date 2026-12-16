@@ -5,14 +5,12 @@ import '../../space/system/body.dart';
 /// Holds how far the disk and the planets have turned for a few frames, as a
 /// drawn animation does. The camera and the orbits stay smooth.
 class AnimationSteps {
-  static const _stepsPerSecond = 8;
-
   _HeldTurns? _turns;
 
   /// Those of the frame that fades out.
   _HeldTurns? _outgoingTurns;
 
-  FrameSnapshot of(FrameSnapshot frame) {
+  FrameSnapshot of(FrameSnapshot frame, {required double stepsPerSecond}) {
     final outgoing = frame.outgoingFrame;
     if (outgoing == null) {
       _outgoingTurns = null;
@@ -21,7 +19,7 @@ class AnimationSteps {
       _outgoingTurns = _turns;
       _turns = null;
     }
-    final step = (frame.elapsedSeconds * _stepsPerSecond).floor();
+    final step = (frame.elapsedSeconds * stepsPerSecond).floor();
     final turns = _turns = _turns.at(step, frame);
     if (outgoing == null) return frame.withTurns(turns);
     final outgoingTurns = _outgoingTurns = _outgoingTurns.at(

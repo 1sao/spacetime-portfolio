@@ -37,6 +37,10 @@ class GridPlace {
   final int row;
 }
 
+// TODO: Measure the frame time of a save layer for each object, against one
+//  for the whole scene without gliding. Most of a frame's cost is per layer,
+//  not per art pixel.
+
 /// Grows one layer of the scene, so that each can move on its own.
 class LayerEnlargement {
   const LayerEnlargement({
@@ -129,6 +133,29 @@ extension PixelGrid on SceneResolution {
     final pixel = frame.pixelOf(center);
     final drawnPixel = drawnFrame.pixelOf(drawnCenter);
     if (pixel == null || drawnPixel == null) return null;
+    final hole = frame.pixelOf(Vector3.zero());
+    final drawnHole = drawnFrame.pixelOf(Vector3.zero());
+    return _placePixel(
+      pixel,
+      drawnPixel: drawnPixel,
+      holeMove: hole == null || drawnHole == null ? null : hole - drawnHole,
+    );
+  }
+
+  /// Where a layer around [pixel] of the screen, in logical pixels, lies on the
+  /// grid. Null if the layers do not snap.
+  GridPlace? placePixelOnGrid(Offset pixel) =>
+      hasEffect(PixelArtEffect.snapping)
+      ? _placePixel(pixel, drawnPixel: pixel, holeMove: null)
+      : null;
+
+  /// [holeMove] is how far the hole moves from the drawn frame, or null if
+  /// the layer moves as the hole does.
+  GridPlace _placePixel(
+    Offset pixel, {
+    required Offset drawnPixel,
+    required Offset? holeMove,
+  }) {
     final (column, row) = (
       (pixel.dx * scale).floor(),
       (pixel.dy * scale).floor(),
@@ -136,14 +163,10 @@ extension PixelGrid on SceneResolution {
     final artPixelMiddle = Offset(column + 0.5, row + 0.5) / scale;
     final shift = artPixelMiddle - drawnPixel;
     final move = pixel - artPixelMiddle;
-    final hole = frame.pixelOf(Vector3.zero());
-    final drawnHole = drawnFrame.pixelOf(Vector3.zero());
     return GridPlace._(
       shift: shift,
       move: move,
-      holeMove: hole == null || drawnHole == null
-          ? move
-          : hole - drawnHole - shift,
+      holeMove: holeMove == null ? move : holeMove - shift,
       column: column,
       row: row,
     );

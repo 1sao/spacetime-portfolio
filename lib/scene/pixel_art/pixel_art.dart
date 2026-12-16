@@ -30,6 +30,9 @@ class PixelArtNotifier extends Notifier<PixelArt?> {
       place: PixelArtPlace.values.asNameMap()[query['place']],
       pixelSize: number('pixelSize'),
       framesPerSecond: number('fps'),
+      animationStepsPerSecond: number('steps'),
+      twinklesPerSecond: number('twinkles'),
+      readingTwinklesPerSecond: number('readingTwinkles'),
       sharpness: number('sharpness'),
       contrast: number('contrast'),
       gamma: number('gamma'),
@@ -43,6 +46,8 @@ class PixelArtNotifier extends Notifier<PixelArt?> {
       skyStyle: SkyStyle.values.asNameMap()[query['sky']],
       skyPalette: SkyPalette.values.asNameMap()[query['palette']],
       readingMotion: ReadingMotion.values.asNameMap()[query['reading']],
+      starDrawing: StarDrawing.values.asNameMap()[query['stars']],
+      skyProjection: SkyProjection.values.asNameMap()[query['projection']],
       effects: query['effects']
           ?.split(',')
           .map((name) => PixelArtEffect.values.asNameMap()[name])
@@ -72,6 +77,9 @@ class PixelArt {
     this.saturation = 1,
     this.gamma = 1,
     this.framesPerSecond = 60,
+    this.animationStepsPerSecond = 8,
+    this.twinklesPerSecond = 6,
+    this.readingTwinklesPerSecond = 6,
     this.effects = const {},
     this.upscaling = Upscaling.nearest,
     this.nebulaBrightness = 1,
@@ -81,6 +89,8 @@ class PixelArt {
     this.skyStyle = SkyStyle.nest,
     this.skyPalette = SkyPalette.mauve,
     this.readingMotion = ReadingMotion.full,
+    this.starDrawing = StarDrawing.squares,
+    this.skyProjection = SkyProjection.perspective,
   });
 
   /// The size of an art pixel, in logical pixels.
@@ -114,6 +124,17 @@ class PixelArt {
   /// the full rate. Only for [PixelArtMethod.image].
   final double framesPerSecond;
 
+  /// How often the planets and the disk turn on to their next step, with
+  /// [PixelArtEffect.stepping].
+  final double animationStepsPerSecond;
+
+  /// How often the stars change, with [PixelArtEffect.twinkling].
+  final double twinklesPerSecond;
+
+  /// The same while the scene holds still for reading, with
+  /// [ReadingMotion.held].
+  final double readingTwinklesPerSecond;
+
   final Set<PixelArtEffect> effects;
   final Upscaling upscaling;
 
@@ -136,6 +157,11 @@ class PixelArt {
   final SkyPalette skyPalette;
 
   final ReadingMotion readingMotion;
+
+  /// Only with [PixelArtEffect.stars].
+  final StarDrawing starDrawing;
+
+  final SkyProjection skyProjection;
 
   /// Whether a crossfade is a dissolve, with art pixels of one size. Where only
   /// a part of the page is pixel art, they still grow.
@@ -168,6 +194,9 @@ class PixelArt {
     double? contrast,
     double? gamma,
     double? framesPerSecond,
+    double? animationStepsPerSecond,
+    double? twinklesPerSecond,
+    double? readingTwinklesPerSecond,
     Set<PixelArtEffect>? effects,
     Upscaling? upscaling,
     double? nebulaBrightness,
@@ -177,6 +206,8 @@ class PixelArt {
     SkyStyle? skyStyle,
     SkyPalette? skyPalette,
     ReadingMotion? readingMotion,
+    StarDrawing? starDrawing,
+    SkyProjection? skyProjection,
   }) => PixelArt(
     pixelSize: pixelSize ?? this.pixelSize,
     place: place ?? this.place,
@@ -190,6 +221,11 @@ class PixelArt {
     saturation: saturation,
     gamma: gamma ?? this.gamma,
     framesPerSecond: framesPerSecond ?? this.framesPerSecond,
+    animationStepsPerSecond:
+        animationStepsPerSecond ?? this.animationStepsPerSecond,
+    twinklesPerSecond: twinklesPerSecond ?? this.twinklesPerSecond,
+    readingTwinklesPerSecond:
+        readingTwinklesPerSecond ?? this.readingTwinklesPerSecond,
     effects: effects ?? this.effects,
     upscaling: upscaling ?? this.upscaling,
     nebulaBrightness: nebulaBrightness ?? this.nebulaBrightness,
@@ -199,7 +235,49 @@ class PixelArt {
     skyStyle: skyStyle ?? this.skyStyle,
     skyPalette: skyPalette ?? this.skyPalette,
     readingMotion: readingMotion ?? this.readingMotion,
+    starDrawing: starDrawing ?? this.starDrawing,
+    skyProjection: skyProjection ?? this.skyProjection,
   );
+}
+
+/// What draws the stars of [PixelArtEffect.stars].
+enum StarDrawing {
+  /// The CPU draws each star of the sky's catalog as squares, under the hole's
+  /// layer. Each star moves by device pixels.
+  squares,
+
+  /// A shader draws stars at random places, at most one in each cell of a
+  /// grid on the sky, with the shapes of [StarStyle.sparkling]. Near the hole,
+  /// a star is as long as the hole stretches it.
+  shader,
+
+  /// As [shader], but where the hole stretches the sky, a star is a thin arc
+  /// that grows faster than the sky: 6 art pixels longer for a medium star
+  /// where the hole stretches the sky to twice its size.
+  shaderArcs;
+
+  bool get isShader => this != squares;
+}
+
+/// How the sky follows the camera as it turns.
+enum SkyProjection {
+  /// As the bodies: each pixel shows the sky in the direction of its ray. As
+  /// the camera turns, a star at the screen's edge moves faster than one in
+  /// its middle, so the stars of [StarDrawing.isShader] cross their art pixels
+  /// at different times.
+  perspective,
+
+  /// The stars of [StarDrawing.isShader] lie on a panorama: a picture of all
+  /// directions, which slides as one when the camera turns or tilts. No star
+  /// moves against the others, but the stars slowly slide over the clouds.
+  starsOnPanorama,
+
+  /// The stars and the clouds lie on one panorama.
+  skyOnPanorama;
+
+  bool get hasStarsOnPanorama => this != perspective;
+
+  bool get hasCloudsOnPanorama => this == skyOnPanorama;
 }
 
 /// How the small scene grows to the size of the screen.
@@ -609,7 +687,8 @@ enum PixelArtStyle {
       gasStyle: GasStyle.swirls,
       landingZoom: 1.12,
       skyStyle: SkyStyle.puffs,
-      readingMotion: ReadingMotion.stopped,
+      readingMotion: ReadingMotion.held,
+      readingTwinklesPerSecond: 1.5,
       dither: Dither.bayer2,
       ditherStrength: 0.4,
       contrast: 1.1,

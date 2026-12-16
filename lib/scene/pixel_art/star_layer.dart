@@ -7,7 +7,6 @@ import 'package:vector_math/vector_math_64.dart' show Vector2, Vector3;
 
 import '../../space/camera/camera.dart';
 import '../../space/frame_snapshot.dart';
-import '../../space/system/system.dart';
 import '../render/scene_resolution.dart';
 import '../render/sky/sky_cache.dart';
 import 'pixel_art.dart';
@@ -16,24 +15,23 @@ import 'sky_style.dart';
 import 'star_catalog.dart';
 import 'star_lensing.dart';
 
-/// Draws each star of a [StarCatalog] as a few squares, behind the hole. When
-/// the hole is drawn over the sky, it also draws the hole's jets.
+/// Draws each star of a [StarCatalog] as a few squares, behind the hole.
 ///
 /// A star that the sky's shader draws is one or two art pixels wide, by where
 /// it lies on the grid, and jumps from pixel to pixel as the camera turns. Here
 /// each star keeps its shape, and moves by device pixels.
 class StarLayer {
-  /// [_jetLength] is in world units.
-  StarLayer(this._cache, this._jetLength, {required double pull})
-    : _lensing = StarLensing(pull);
-
-  static const _twinklesPerSecond = 6;
+  StarLayer(this._cache, {required double pull}) : _lensing = StarLensing(pull);
 
   final SkyCache _cache;
   final StarLensing _lensing;
-  final double _jetLength;
   final _squares = _Squares();
   _View? _lastView;
+
+  /// The twinkles since the start, at the rate of each frame. A whole number
+  /// more is the next twinkle.
+  var _twinkles = 0.0;
+  double? _twinkledSeconds;
 
   bool areShownAt(SceneResolution resolution) =>
       resolution.hasEffect(PixelArtEffect.stars) &&
@@ -46,17 +44,35 @@ class StarLayer {
       frame,
       resolution,
       catalog: _cache.pixelSky.catalog,
-      twinkleStep: resolution.hasEffect(PixelArtEffect.twinkling)
-          ? (frame.elapsedSeconds * _twinklesPerSecond).floor()
-          : null,
+      twinkleStep: twinkleStepOf(frame, resolution),
     );
     if (view != _lastView) {
       _lastView = view;
       _squares.clear();
-      _StarPainter(view, _lensing.seenFrom(view.position), _squares).paint();
-      if (view.hasDrawnJets) _JetPainter(view, _jetLength, _squares).paint();
+      if (view.hasStars) {
+        _StarPainter(view, _lensing.seenFrom(view.position), _squares).paint();
+      }
     }
     _squares.draw(canvas);
+  }
+
+  /// The step of the twinkles in [frame]. Null if the stars do not twinkle.
+  int? twinkleStepOf(FrameSnapshot frame, SceneResolution resolution) =>
+      resolution.hasEffect(PixelArtEffect.twinkling)
+      ? _twinkleStepAt(
+          frame.elapsedSeconds,
+          resolution.pixelArt!.twinklesPerSecond,
+        )
+      : null;
+
+  /// The step of the twinkles at [seconds] of the scene's time.
+  int _twinkleStepAt(double seconds, double twinklesPerSecond) {
+    // Add up the twinkles frame by frame, because the rate changes when the
+    // visitor starts or stops reading. A step from the time alone would jump.
+    final lastSeconds = _twinkledSeconds ?? seconds;
+    _twinkles += math.max(seconds - lastSeconds, 0) * twinklesPerSecond;
+    _twinkledSeconds = math.max(seconds, lastSeconds);
+    return _twinkles.floor();
   }
 
   void dispose() => _squares.dispose();
@@ -82,7 +98,7 @@ class _View {
     required this.smallestMove,
     required this.glide,
     required this.starStyle,
-    required this.hasDrawnJets,
+    required this.hasStars,
   });
 
   factory _View.of(
@@ -93,6 +109,7 @@ class _View {
   }) {
     final FrameSnapshot(:Camera camera, :screen) = frame;
     final enlargement = resolution.enlargement;
+    final applied = resolution.pixelArt;
     return _View._(
       catalog: catalog,
       twinkleStep: twinkleStep,
@@ -113,10 +130,8 @@ class _View {
           ? 1 / resolution.scale
           : 1 / enlargement.pixelRatio,
       glide: enlargement?.glide ?? 1,
-      starStyle:
-          resolution.pixelArt?.tables.look.skyStyle.stars ?? StarStyle.colored,
-      hasDrawnJets:
-          resolution.pixelArt?.tables.look.skyStyle.coveringLight != null,
+      starStyle: applied?.tables.look.skyStyle.stars ?? StarStyle.colored,
+      hasStars: !(applied?.starDrawing.isShader ?? false),
     );
   }
 
@@ -131,6 +146,7 @@ class _View {
   final Vector3 up;
   final double focalLength;
   final Vector2 target;
+
   final double width;
   final double height;
 
@@ -151,8 +167,8 @@ class _View {
 
   final StarStyle starStyle;
 
-  /// Whether the hole's jets are drawn here, and not by the hole's shader.
-  final bool hasDrawnJets;
+  /// Whether the stars are drawn here, and not by the hole's shader.
+  final bool hasStars;
 
   @override
   bool operator ==(Object other) =>
@@ -173,7 +189,7 @@ class _View {
       other.smallestMove == smallestMove &&
       other.glide == glide &&
       other.starStyle == starStyle &&
-      other.hasDrawnJets == hasDrawnJets;
+      other.hasStars == hasStars;
 
   @override
   int get hashCode => Object.hash(twinkleStep, forward, target, artPixel);
@@ -555,122 +571,6 @@ class _StarPainter {
       rows * artPixel * canvasScale,
       color,
     );
-  }
-}
-
-/// Adds the squares of the hole's jets: a beam along the hole's axis on each
-/// side, widest near the hole, with a light core.
-class _JetPainter {
-  _JetPainter(this._view, this._length, this._squares);
-
-  /// From the beam's edge to its core.
-  static const _colors = [0xFF2E3A7C, 0xFF7C98E0, 0xFFDCE8FF];
-
-  /// For each of [_colors], the beam's half width in art pixels, and how far
-  /// from the hole it keeps it, as a share of its length. Past the last share,
-  /// the color stops.
-  static const _widths = [
-    [(1, 0.3), (0, 0.55)],
-    [(0, 0.35)],
-    [(0, 0.12)],
-  ];
-
-  /// Where the beam starts, in world units from the hole. The hole's disk and
-  /// shadow cover the beam near the hole.
-  static const _start = 1.2 * holeShadowRadius;
-
-  final _View _view;
-
-  /// In world units.
-  final double _length;
-  final _Squares _squares;
-
-  void paint() {
-    final _View(
-      :position,
-      :forward,
-      :right,
-      :up,
-      :focalLength,
-      :artPixel,
-      :width,
-      :height,
-      :canvasScale,
-    ) = _view;
-    // To the right and up, for each unit ahead.
-    Vector2? slopesOf(double height) {
-      final toPoint = Vector3(0, height, 0)..sub(position);
-      final depth = toPoint.dot(forward);
-      if (depth < 0.1) return null;
-      return Vector2(toPoint.dot(right) / depth, toPoint.dot(up) / depth);
-    }
-
-    final middle = slopesOf(0);
-    if (middle == null) return;
-    final (left, top) = _view.placeOf(middle.x, middle.y);
-    // In art pixels from the middle square, down the screen.
-    Vector2? cellsAt(double height) => switch (slopesOf(height)) {
-      final slopes? =>
-        Vector2(slopes.x - middle.x, middle.y - slopes.y) *
-            (focalLength / artPixel),
-      null => null,
-    };
-    // The screen, in art pixels from the middle square, with one to spare.
-    final columns = (-left / artPixel - 1, (width - left) / artPixel + 1);
-    final rows = (-top / artPixel - 1, (height - top) / artPixel + 1);
-
-    // A square on each row that the line from `from` to `to` crosses, or on
-    // each column if it crosses more of those, with halfWidth more on each
-    // side. Only those on the screen, because a close view shows a small part
-    // of a beam that is many screens long.
-    void addStrip(Vector2 from, Vector2 to, int halfWidth, int color) {
-      final along = to - from;
-      final isSteep = along.y.abs() >= along.x.abs();
-      final (start, extent) = isSteep ? (from.y, along.y) : (from.x, along.x);
-      final (first, last) = isSteep ? rows : columns;
-      final steps = extent.abs().ceil();
-      if (steps == 0) return;
-      final (enter, leave) = (
-        (first - start) / extent,
-        (last - start) / extent,
-      );
-      final firstStep = (math.min(enter, leave) * steps).floor().clamp(
-        0,
-        steps,
-      );
-      final lastStep = (math.max(enter, leave) * steps).ceil().clamp(0, steps);
-      for (var step = firstStep; step <= lastStep; step++) {
-        final point = from + along * (step / steps);
-        final (column, row) = (point.x.round(), point.y.round());
-        final (wide, high) = isSteep
-            ? (2 * halfWidth + 1, 1)
-            : (1, 2 * halfWidth + 1);
-        _squares.add(
-          (left + (column - (isSteep ? halfWidth : 0)) * artPixel) *
-              canvasScale,
-          (top + (row - (isSteep ? 0 : halfWidth)) * artPixel) * canvasScale,
-          wide * artPixel * canvasScale,
-          high * artPixel * canvasScale,
-          color,
-        );
-      }
-    }
-
-    for (final side in const [1, -1]) {
-      for (final (color, widths) in _widths.indexed) {
-        var fromShare = 0.0;
-        for (final (halfWidth, toShare) in widths) {
-          final from = cellsAt(
-            side * (_start + (_length - _start) * fromShare),
-          );
-          final to = cellsAt(side * (_start + (_length - _start) * toShare));
-          fromShare = toShare;
-          if (from != null && to != null) {
-            addStrip(from, to, halfWidth, _colors[color]);
-          }
-        }
-      }
-    }
   }
 }
 

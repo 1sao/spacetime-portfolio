@@ -11,6 +11,7 @@ import 'framing/focal_lengths.dart';
 import 'pixel_art/pixel_art.dart';
 import 'pixel_art/pixel_art_renderer.dart';
 import 'pixel_art/pixel_art_table.dart';
+import 'pixel_art/reading_stillness.dart';
 import 'remove_loading_notice.dart'
     if (dart.library.js_interop) 'remove_loading_notice_web.dart';
 import 'render/loading/scene_detail.dart';
@@ -66,6 +67,7 @@ class SceneView extends HookConsumerWidget {
             pixelArt,
             ref.watch(pixelArtTablesProvider),
             pixelArtRenderer,
+            ref.watch(readingStillnessProvider).isHeld,
           ),
         ),
       ),
@@ -89,6 +91,7 @@ class _ScenePainter extends CustomPainter {
     this.pixelArt,
     this.pixelArtTables,
     this.pixelArtRenderer,
+    this.isHeldForReading,
   ) : super(repaint: currentFrame);
 
   final SceneRenderer renderer;
@@ -100,6 +103,7 @@ class _ScenePainter extends CustomPainter {
   final PixelArt? pixelArt;
   final PixelArtTables? pixelArtTables;
   final PixelArtRenderer? pixelArtRenderer;
+  final ValueListenable<bool> isHeldForReading;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -128,6 +132,7 @@ class _ScenePainter extends CustomPainter {
                 ?.rectsIn(sceneContext.findRenderObject()!)
                 .toList() ??
             [],
+        isHeldForReading: isHeldForReading.value,
       );
       return;
     }
@@ -166,5 +171,6 @@ class _ScenePainter extends CustomPainter {
       oldDelegate.opaqueSurfaces != opaqueSurfaces ||
       oldDelegate.pixelArt != pixelArt ||
       oldDelegate.pixelArtTables != pixelArtTables ||
-      oldDelegate.pixelArtRenderer != pixelArtRenderer;
+      oldDelegate.pixelArtRenderer != pixelArtRenderer ||
+      oldDelegate.isHeldForReading != isHeldForReading;
 }

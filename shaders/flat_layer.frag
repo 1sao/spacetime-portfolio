@@ -12,6 +12,7 @@
 // Only for its uniforms, which BodyUniforms sets for every look.
 #include "include/body_light.glsl"
 #include "include/hole_light.glsl"
+#include "include/hole_path.glsl"
 #include "include/hole_pass.glsl"
 
 float distanceToBody(vec3 origin, vec3 direction) {
