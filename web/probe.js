@@ -137,6 +137,12 @@
     return origLog.apply(this, a);
   };
   window.addEventListener('error', (e) => P.errors.push(String(e.message)));
+  // Each change of visibility or focus, so a run with the tab hidden shows.
+  P.events = [];
+  const logEvent = (e) => P.events.push([e.type, Math.round(now()), document.visibilityState, document.hasFocus()]);
+  for (const type of ['visibilitychange', 'blur', 'focus', 'pagehide', 'freeze', 'resume']) {
+    (type === 'visibilitychange' || type === 'freeze' || type === 'resume' ? document : window).addEventListener(type, logEvent, true);
+  }
   // Summaries for the driver.
   const stats = (xs) => {
     const s = xs.filter((x) => x != null).sort((a, b) => a - b);
@@ -170,6 +176,9 @@
       gpuDisjoint: P.gpuDisjoint,
       tour: P.tour && { startup: P.tour.startup, problems: P.tour.problems, segments: P.tour.segments },
       errors: P.errors,
+      events: P.events,
+      gapsOver100: P.frames.filter((f) => f.dt > 100).map((f) => [Math.round(f.t), Math.round(f.dt)]),
+      threads: /[?&]mt=1/.test(location.search) ? 'multi' : 'single',
     };
   };
   P.savePrograms = (key) => {
