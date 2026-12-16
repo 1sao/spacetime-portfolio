@@ -47,8 +47,7 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
   );
   final stationChange = StationChangeShotDecorator(
     stationChangeInputs,
-    transitionFor: (change) =>
-        defaultStationTransition(change, softening: .none),
+    transitionFor: defaultStationTransition,
   );
   final drag = ref.watch(landingDragShotDecoratorProvider);
   final wobble = WobbleShotDecorator(

@@ -105,7 +105,6 @@ lib/
   scene/       the frame loop and its clock, the scene's widget, the
                page's scroll controller, and the removal of the host
                page's loading notice
-    softness/  how soft the scene is drawn
     shots/     the shot decorators' providers, and what the visitor
                points at
     framing/   the providers that build the scroll script from the
@@ -298,12 +297,6 @@ range of the scroll, and the ranges meet end to end.
   of one gesture) that starts on the page stays on the page: while it goes
   on, an app demo takes no pointer events, so a device that slides under
   the pointer does not catch the page's scroll.
-- **Softness.** A crossfade turns the scene soft: it is drawn small,
-  blurred and scaled up. A build with `SOFT_SECTIONS` also turns it soft as
-  the camera leaves the Landing. That costs far less, and the text stands
-  out. In WebKit the scene stays sharp, also in a crossfade: each new size
-  of blur or scale makes a new GPU program, and there each one stops the
-  page for over 100 ms.
 
 ## App demos
 

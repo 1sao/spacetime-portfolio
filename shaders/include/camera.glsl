@@ -1,15 +1,14 @@
 // The camera.
 
-// For a soft scene, which is drawn smaller and scaled up (SceneSoftness in
-// lib/space/scene_softness.dart): its size as a fraction of the window's, and
-// the border around it, in its own pixels. The border is out of the window.
+// The scene is drawn small and grown to the screen as pixel art: its size as
+// a fraction of the window's, and the border around it, in its own pixels.
+// The border is out of the window.
 uniform float uScale;
 uniform float uBorder;
 
 // Where the camera's target lands, in logical pixels from the top left.
 uniform vec2 uTargetPixel;
-// Drawn pixels for each logical pixel: device pixels, or fewer for a soft
-// scene.
+// Drawn pixels for each logical pixel.
 uniform float uPixelRatio;
 // How far the camera zooms in, in logical pixels (Camera.focalLength): a
 // point s units to the side for each unit ahead lands uFocalLength * s pixels
