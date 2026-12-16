@@ -141,6 +141,8 @@ lib/
   browser/     whether WebKit draws the page, and whether the browser
                is Firefox. It also sends `resize` in WebKit when the
                device pixel ratio changes
+  telemetry/   the events that Umami counts, and the visits to the page's
+               parts
   debug/       debug tools, kept apart from the rest
   router.dart  the routes
   coerce.dart  Kotlin's coerceAtLeast and coerceAtMost for numbers
