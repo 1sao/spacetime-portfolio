@@ -9,9 +9,7 @@ import 'uniform_values.dart';
 class CameraUniforms {
   CameraUniforms(FragmentShader shader)
     : _targetPixel = shader.getUniformVec2('uTargetPixel'),
-      _pixelRatio = shader.getSingleUniformFloat('uPixelRatio'),
       _scale = shader.getSingleUniformFloat('uScale'),
-      _border = shader.getSingleUniformFloat('uBorder'),
       _focalLength = shader.getSingleUniformFloat('uFocalLength'),
       _position = shader.getUniformVec3('uCamera'),
       _forward = shader.getUniformVec3('uForward'),
@@ -19,24 +17,26 @@ class CameraUniforms {
       _up = shader.getUniformVec3('uUp');
 
   final UniformVec2Slot _targetPixel;
-  final UniformFloatSlot _pixelRatio;
   final UniformFloatSlot _scale;
-  final UniformFloatSlot _border;
   final UniformFloatSlot _focalLength;
   final UniformVec3Slot _position;
   final UniformVec3Slot _forward;
   final UniformVec3Slot _right;
   final UniformVec3Slot _up;
 
-  void set(FrameSnapshot frame, SceneResolution resolution) {
+  void set(
+    FrameSnapshot frame,
+    SceneResolution resolution, {
+    required Offset drawnToSnapped,
+  }) {
     final FrameSnapshot(:camera, :screen) = frame;
-    final SceneResolution(:pixelRatio, :scale, :border) = resolution;
-    _pixelRatio.set(pixelRatio * scale);
-    _scale.set(scale);
-    _border.set(border);
+    _scale.set(resolution.scale);
     _focalLength.set(camera.focalLength);
     final targetPixel = camera.targetPixel(screen);
-    _targetPixel.set(targetPixel.x, targetPixel.y);
+    _targetPixel.set(
+      targetPixel.x + drawnToSnapped.dx,
+      targetPixel.y + drawnToSnapped.dy,
+    );
     _position.setVector(camera.position);
     _forward.setVector(camera.forward);
     _right.setVector(camera.right);

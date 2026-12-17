@@ -21,12 +21,27 @@ fragments do not yet move the scene.
 
 ## Rendering
 
-- **Layers draw the scene:** one shader draws the hole and its disk over the
-  sky. Then another draws each body over them, the farthest first. The shaders
-  are small, so they compile fast. One shader for everything takes many times
-  longer to compile on Direct3D.
+- **Layers draw the scene:** one shader draws the stars. A second draws the
+  hole, its disk and the nebula over them. Only the hole's shadow and its
+  bright gas hide the stars. Then another shader draws each body, the
+  farthest first. The shaders are small, so they compile fast. One shader
+  for everything takes many times longer to compile on Direct3D.
+- **Pixel art:** the scene is drawn as pixel art. An art pixel is a square
+  of one color, a few logical pixels across. Each layer has a few colors
+  of its own, its art colors, in ramps from shadow to light. Each layer is
+  drawn small, with one pixel for each art pixel, and then grows to the
+  screen (`scene/pixel_art/`). A table for the hole's layer and one for
+  each body, computed at load, give a shader the art color of any color in
+  one read. While the Landing shows, the hole and each body snap to the
+  screen's grid of art pixels: each is drawn with its center in the middle
+  of an art pixel, and then moved to its center's exact place. A body is
+  also drawn from an earlier frame until its picture changes by about an
+  art pixel. Without these, each small move or turn changes a few of its
+  art pixels.
 - **A crossfade draws two frames,** each with its own shaders: Skwasm
-  changes the uniforms of a shader that has already drawn.
+  changes the uniforms of a shader that has already drawn. The new frame's
+  art pixels replace the old frame's, a few at a time. It does not mix the
+  two frames, because a mix of two art colors is not an art color.
 - **The hole bends the light:** the bending shows only near the hole. Inside
   a sphere around it, a ray follows a path baked once at load into a table,
   by how far from the hole the ray would pass. A body's shader looks for the
@@ -44,17 +59,16 @@ fragments do not yet move the scene.
   browser's cache then gives them to the app. The scene starts with the hole
   alone, and adds the bodies when their shaders are compiled. The arrival
   waits for them.
-- **The sky is baked:** it is the most costly part to work out, and it
-  depends only on the direction. So it is taken once at a fixed set of
-  directions, as many as the screen's pixels need, and the shader reads it
-  from that image.
+- **The nebula is made at load:** it depends only on the direction. So the
+  CPU works it out once, into an image with one pixel for each of a fixed
+  set of directions. The hole's layer reads the nebula from that image.
 - **The scene is not drawn under the reading screen:** each opaque
   surface of the page (`OpaqueSurface`) gives its rectangle, without the
-  rounded corners. The scene reads them each time it paints, after layout,
-  and draws only the parts of the screen outside them. A soft scene also
-  draws a small border into them, which its blur reads. While the scene
-  stands still, the page can move over it with no new frame, so the scene
-  is then drawn in full.
+  rounded corners. The scene reads them each time it paints, after layout.
+  It draws the parts of the screen outside them, and one art pixel into
+  each, so that no gap shows at their edges. While the window has no focus
+  or the tab is hidden, the scene stands still, and the page can move over
+  it with no new frame. So the scene is then drawn in full.
 - **Framing:** in addition to its position and target, a camera has the
   point of the screen where its target lands, a roll and a focal length.
   `scene/framing/` gives these three for the scene's size. Material 3's
@@ -63,11 +77,10 @@ fragments do not yet move the scene.
   in a panel or on cards. Under 840 px wide, the Landing's line of bodies
   stands upright, with a quarter turn of roll.
   The page gives the Landing a floor a little above the top of the
-  intro. The Landing's line moves up until
-  the hole and the bodies are above the floor, but no higher than the top
-  of the screen. The sky's set of directions is made for the shortest
-  focal length of the framings, so that every star gets a pixel in every
-  framing, and the sky is not baked again when the camera moves between
+  intro. The Landing's line moves up until the hole and the bodies are
+  above the floor, but no higher than the top of the screen. Where the
+  stars are, and how many there are, depend on one focal length for all
+  framings. So no star comes or goes when the camera moves between
   framings.
 - **Overlays are Flutter widgets,** such as the body titles and their
   leaders, placed by the CPU projection. It does not bend rays: the design
@@ -103,14 +116,16 @@ lib/
     scroll/    the script of stations over the scroll, the transitions
                between them, and the shot decorators
   scene/       the frame loop and its clock, the scene's widget, the
-               page's scroll controller, and the removal of the host
-               page's loading notice
-    softness/  how soft the scene is drawn
+               page's scroll controller, whether the visitor reads, and
+               the removal of the host page's loading notice
     shots/     the shot decorators' providers, and what the visitor
                points at
     framing/   the providers that build the scroll script from the
                screen's size and the page's measurements, one file
                each, with the framings they use
+    pixel_art/ the art colors, the drawing of each layer small and its
+               growth to the screen, the crossfade, the stars, the nebula,
+               and the letters of the body titles
     render/    the renderers, the look of the hole and the light on the
                bodies, and the parts of the screen that the page hides
       loading/ the scene's detail, its textures, the compiling of its
@@ -119,7 +134,7 @@ lib/
       shader/  the typed uniform layouts, the samplers and the image
                helpers that the shaders share
       hole/    the hole's layer, its uniforms and its textures
-      sky/     the baked sky and its uniforms
+      sky/     the sky's image
       bodies/  the bodies' layers, their uniforms, light and textures
   ui/          the site's page (the Landing and the reading screen), the
                license and privacy pages, the colors and the type
@@ -198,10 +213,9 @@ Flutter, `space/` imports only `foundation`, for its listenables, and
   and calls a constructor or a function. Each provider is at the top of
   its own file, with the types and functions that only it uses. The
   exception is a provider that only one widget class reads: it is
-  private, below that widget in the widget's file. `space/` imports no 
-- Riverpod, so the provider of a
-  `space/` type, such as `scrollScriptProvider`, has a file of its own
-  in `scene/`.
+  private, below that widget in the widget's file. `space/` imports no
+  Riverpod, so the provider of a `space/` type, such as
+  `scrollScriptProvider`, has a file of its own in `scene/`.
 - **A description, then each frame.** Values that change with the
   layout, such as the stations and the scroll script, are immutable.
   Providers build them again when the layout changes. Each frame, the
@@ -252,7 +266,11 @@ Flutter, `space/` imports only `foundation`, for its listenables, and
   when the layout changes. The frame's provider builds again with the
   layout, and exposes a `ValueListenable<FrameSnapshot>` that painters
   repaint from. It reads the scroll offset directly at each tick and at
-  each scroll.
+  each scroll. Beside what moves, a frame carries its `FrameConfig`:
+  whether the hole and the bodies keep their pixels as the camera moves.
+  The frame loop also counts two things across frames: the camera's whole
+  turns, so that the sky does not jump a turn, and the stars' twinkles,
+  which both frames of a crossfade share.
 - **The scene stands still** while the app is not resumed: on the web,
   while the window has no focus or the tab is hidden. The clock stops.
   The clock ticks while one or more of its tick reasons are true. Each
@@ -293,21 +311,19 @@ range of the scroll, and the ranges meet end to end.
   flies around the hole. Every other change, and every change with
   reduced motion, is a crossfade. Both turn back if the visitor does.
 - **Shot decorators.** The script gives a shot for each scroll offset.
-  Each frame, decorators change it in order: the arrival at the Landing,
-  the station change, the drag on the Landing's sky, a slow sway away
-  from the Landing, a small turn toward the cursor on the Landing, and
+  Each frame, decorators change it in order: the line-up of the bodies in
+  the arrival at the Landing, the station change, the drag on the
+  Landing's sky, a slow sway away from the Landing, a small turn toward
+  the cursor on the Landing, the camera's tilt down in the arrival, and
   the spin of a highlighted body.
+- **Reading.** When the Landing does not show and the page has not
+  scrolled for a moment, the camera's sway stops, and so does the spin of
+  the bodies and of the disk. The stars twinkle more slowly.
 - **Mouse wheel.** Each notch eases the page to its new offset. A
   trackpad moves the page directly. A wheel transaction (the wheel events
   of one gesture) that starts on the page stays on the page: while it goes
   on, an app demo takes no pointer events, so a device that slides under
   the pointer does not catch the page's scroll.
-- **Softness.** A crossfade turns the scene soft: it is drawn small,
-  blurred and scaled up. A build with `SOFT_SECTIONS` also turns it soft as
-  the camera leaves the Landing. That costs far less, and the text stands
-  out. In WebKit the scene stays sharp, also in a crossfade: each new size
-  of blur or scale makes a new GPU program, and there each one stops the
-  page for over 100 ms.
 
 ## App demos
 
@@ -388,7 +404,7 @@ almost none of the site's words.
   version, because an old recording compiles programs that the app does
   not use.
 
-## Accessibility, motion and quality
+## Accessibility and motion
 
 - **Reduced motion** (`MediaQuery.disableAnimations`): no arrival, no
   drift, no sway and no highlight spin, and every station change is a
@@ -402,9 +418,6 @@ almost none of the site's words.
   nowhere. While the Landing shows, a layer over the reading screen takes
   the pointer, so a click on the peek goes to About and a drag selects
   nothing.
-- **Quality tiers,** picked at start-up from the device and a short timing
-  of the first frames: render resolution, frame rate, and lensing or a
-  cheaper shader.
 
 ## Credits
 
@@ -414,20 +427,18 @@ The site uses these works by other authors. Each one's license text is in
 `lib/content/site_content.dart`, and a test keeps that list and
 `LICENSES/` in agreement.
 
-- **Star Nest** by Pablo Román Andrioli (Kali), with a noise clamp by
-  Beibei Wang and Huw Bowles: the sky.
-  <https://www.shadertoy.com/view/XlfGRj> and
-  <https://www.shadertoy.com/view/XllGzN>, MIT.
 - **Planet Shader** by mrange: the ringed planets.
   <https://www.shadertoy.com/view/3d2fDw>, CC0.
 - **Kepler 256o** by otaviogood: the planets with land and oceans.
   <https://www.shadertoy.com/view/XsjGRd>, CC0.
 - **Hash without Sine** by Dave Hoskins: the noise in the planets'
   textures. <https://www.shadertoy.com/view/4djSRW>, MIT.
-- **Black Hole** by nethe550: the hole, its disk and its jets.
+- **Black Hole** by nethe550: the hole and its disk.
   <https://www.shadertoy.com/view/tXsGR2>, MIT.
 - **webgl-noise** by Ian McEwan (Ashima Arts): the noise in the disk's
   pattern. <https://github.com/ashima/webgl-noise>, MIT.
+- **Pixel Planet Generator** by Deep-Fold: the site's icon.
+  <https://deep-fold.itch.io/pixel-planet-generator>, MIT.
 - **Saira** by the Saira Project Authors (Omnibus-Type): names and
   labels. <https://github.com/Omnibus-Type/Saira>, SIL OFL 1.1.
 - **Atkinson Hyperlegible Next** by the Atkinson Hyperlegible Next

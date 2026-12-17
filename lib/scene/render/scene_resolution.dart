@@ -1,34 +1,31 @@
 import 'dart:ui';
 
+import '../pixel_art/art_pixel_grid.dart';
+
 /// How finely the scene is drawn.
 class SceneResolution {
-  const SceneResolution({
-    required this.pixelRatio,
-    required this.skyFocalLength,
-    required this.scale,
-    required this.border,
-  });
+  const SceneResolution({required this.skyFocalLength, required this.grid});
 
-  const SceneResolution.sharp({
-    required this.pixelRatio,
-    required this.skyFocalLength,
-  }) : scale = 1,
-       border = 0;
-
-  /// The screen's device pixels for each logical pixel.
-  final double pixelRatio;
-
-  /// The sky's lattice is made for it (see `FocalLengths.sky`).
+  /// The focal length that the stars are placed for. It stays the same
+  /// between framings.
   final double skyFocalLength;
 
-  /// How large the scene is drawn, compared with the screen, on each axis:
-  /// 1 is full size, 0.5 is half the width and half the height.
-  final double scale;
+  final ArtPixelGrid grid;
 
-  /// The drawn scene's logical pixels outside the screen, on each side.
-  final double border;
+  double get scale => grid.scale;
+
+  /// For a frame that a crossfade shows at [opacity]. Keeps the frame's layers
+  /// on the screen's grid of art pixels until most of the frame shows. Without
+  /// this, the crossfade would cut their art pixels.
+  SceneResolution inCrossfade(double opacity) => SceneResolution(
+    skyFocalLength: skyFocalLength,
+    grid: grid.withOffGridShare(
+      ((opacity - _maxOpacityOnGrid) / (1 - _maxOpacityOnGrid)).clamp(0.0, 1.0),
+    ),
+  );
+
+  static const _maxOpacityOnGrid = 0.75;
 
   /// Maps [rect] from the screen's logical pixels to the drawn scene's.
-  Rect toDrawn(Rect rect) =>
-      (rect.topLeft * scale & rect.size * scale).shift(Offset(border, border));
+  Rect toDrawn(Rect rect) => rect.topLeft * scale & rect.size * scale;
 }
