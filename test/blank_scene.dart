@@ -2,8 +2,8 @@ import 'dart:ui';
 
 import 'package:spacetime_portfolio/scene/pixel_art/dissolve.dart';
 import 'package:spacetime_portfolio/scene/pixel_art/held_body_views.dart';
-import 'package:spacetime_portfolio/scene/pixel_art/palette.dart';
 import 'package:spacetime_portfolio/scene/pixel_art/pixel_art_table.dart';
+import 'package:spacetime_portfolio/scene/pixel_art/tone.dart';
 import 'package:spacetime_portfolio/scene/render/bodies/gas_textures.dart';
 import 'package:spacetime_portfolio/scene/render/bodies/kepler_textures.dart';
 import 'package:spacetime_portfolio/scene/render/hole/hole_textures.dart';

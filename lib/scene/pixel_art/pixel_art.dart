@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
 import '../../space/rgb.dart';
-import 'palette.dart';
 import 'ramps.dart';
+import 'tone.dart';
 
 /// The size of an art pixel, in logical pixels. The scene draws each of its
 /// layers small, with one pixel for each art pixel, and grades each art pixel
@@ -41,11 +41,11 @@ abstract final class ArtGrading {
 int Function(Rgb color) artColorsOf(List<Ramp> ramps) {
   final tones = [
     for (final ramp in ramps)
-      [for (final color in ramp) PaletteColor(Rgb(color.r, color.g, color.b))],
+      [for (final color in ramp) Tone(Rgb(color.r, color.g, color.b))],
   ];
   return (color) {
     final lab = ArtGrading._apply(color).okLab;
-    ({PaletteColor darker, PaletteColor lighter, double share})? nearest;
+    ({Tone darker, Tone lighter, double share})? nearest;
     var smallestError = double.infinity;
     for (final ramp in tones) {
       var index = 0;

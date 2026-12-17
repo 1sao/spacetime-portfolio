@@ -5,9 +5,9 @@ import '../../space/rgb.dart';
 
 typedef OkLab = (double lightness, double greenRed, double blueYellow);
 
-/// A tone of a ramp, with what the art colors compare.
-class PaletteColor {
-  PaletteColor(Rgb color) : bytes = color.toBytes(), okLab = color.okLab;
+/// A tone of a ramp, with its OKLab color to compare colors against.
+class Tone {
+  Tone(Rgb color) : bytes = color.toBytes(), okLab = color.okLab;
 
   final int bytes;
   final OkLab okLab;
