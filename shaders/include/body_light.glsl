@@ -16,11 +16,6 @@ uniform float uNightSideReach;
 uniform float uFillLightStrength;
 // The direction to the fill light, of length 1.
 uniform vec3 uToFillLight;
-// The shading of pixel art, 0 in each part for the sharp scene. x: how much
-// the edges of a Kepler planet's land tilt the surface toward or away from the
-// light. y: 1 for flat colors. z: how far toward the light the edges are read,
-// in planet radii.
-uniform vec3 uDrawnShading;
 
 // The light on a body. hole and mainLight are positions in the body's space,
 // and toFillLight is a direction in it.
