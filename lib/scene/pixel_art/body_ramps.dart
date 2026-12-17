@@ -5,12 +5,13 @@ import '../../space/system/body_look.dart';
 import '../../space/system/system.dart';
 import 'ramps.dart';
 
-/// The ramps of each body's art colors. Its materials (sea, land, cloud) have
-/// hues that are far apart, and each has a ramp, so that they still differ
-/// where the light is the same.
+/// The ramps of each body's art colors, one for each of its materials, such
+/// as sea and land, or gas and rings. The materials' hues are far apart, so
+/// that they still differ where the light is the same.
 ///
-/// By the look of the system's own body, because in a debug build two equal
-/// constants of a look can be two objects.
+/// Keyed by the look of each body in [bodies], not by a new constant: the map
+/// compares looks by identity, and in a debug build two equal constant looks
+/// can be two objects.
 final bodyRamps = <BodyLook, List<Ramp>>{
   bodies[SectionId.about]!.look: const [
     [

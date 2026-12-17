@@ -7,12 +7,13 @@ import '../render/shader/blank_image.dart';
 import '../render/shader/image_of_pixels.dart';
 
 /// Fades a frame out pixel by pixel, in the order of a Bayer matrix. An opacity
-/// would mix the colors of two frames, and the mixed ones are not in any
-/// palette.
+/// would mix the colors of two frames, and the mixed colors are not art
+/// colors.
 class Dissolve {
   const Dissolve._(this._masks);
 
-  /// A dissolve that shows all of the outgoing frame until the crossfade ends.
+  /// A dissolve that shows all of the outgoing frame until the crossfade ends,
+  /// for tests that do not check the dissolve.
   Dissolve.blank() : this._([blankImage()]);
 
   /// The art pixels across one tile.

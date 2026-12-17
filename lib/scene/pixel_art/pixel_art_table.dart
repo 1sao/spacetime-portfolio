@@ -12,12 +12,13 @@ import 'dissolve.dart';
 import 'pixel_art.dart';
 import 'ramps.dart';
 
-/// The art colors of the scene and of each body, and the dissolve between two
-/// frames.
+/// The images that turn the scene's colors into art colors, and fade frames
+/// out pixel by pixel.
 class PixelArtTables {
   const PixelArtTables(this.scene, this._bodies, this.dissolve);
 
-  /// Tables that make every art color black, for a scene that draws no art.
+  /// Tables that turn every color black, for tests that do not check the
+  /// scene's colors.
   PixelArtTables.blank()
     : this(PixelArtTable._(blankImage()), const {}, Dissolve.blank());
 
@@ -47,6 +48,8 @@ class PixelArtTables {
   final Map<BodyLook, PixelArtTable> _bodies;
   final Dissolve dissolve;
 
+  /// The table of the body with [look], or [scene] for a look with no ramps
+  /// of its own.
   PixelArtTable ofBody(BodyLook look) => _bodies[look] ?? scene;
 
   void dispose() {
@@ -72,7 +75,8 @@ class PixelArtTable {
   static Future<PixelArtTable> compute(List<Ramp> ramps) =>
       of(artColorsOf(ramps));
 
-  /// The table that gives each color [artColorOf] it, as RGBA bytes.
+  /// The table that gives each color the art color that [artColorOf] picks
+  /// for it.
   static Future<PixelArtTable> of(int Function(Rgb color) artColorOf) async {
     const width = _steps * _steps;
     const height = _steps;
