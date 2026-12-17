@@ -15,6 +15,7 @@ import '../viewport/reading_panel.dart';
 import '../viewport/window_size.dart';
 import 'colors.dart';
 import 'corners.dart';
+import 'disk_light.dart';
 import 'enamel.dart';
 import 'hooks.dart';
 import 'previews.dart';
@@ -262,9 +263,14 @@ class _EnamelSurface extends StatelessWidget {
     borderRadius: borderRadius,
     child: Container(
       width: width,
-      padding: padding,
       decoration: EnamelDecoration.panel(borderRadius: borderRadius),
-      child: child,
+      child: Stack(
+        fit: .passthrough,
+        children: [
+          Positioned.fill(child: DiskLight(borderRadius: borderRadius)),
+          Padding(padding: padding, child: child),
+        ],
+      ),
     ),
   );
 }

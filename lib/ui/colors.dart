@@ -30,7 +30,7 @@ abstract final class SiteColors {
   static const dialGray = Color(0xFFA99D84);
 
   /// The drag hint and the lines under app demos: the lowest text tone.
-  static const fadedPrint = Color(0xFF8D836D);
+  static const fadedPrint = Color(0xFF9C917A);
 
   /// Everything that points at the sky, links or measures: titles,
   /// leaders, links, the focus ring and the moving pointers on scales.
