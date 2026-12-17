@@ -2,6 +2,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../content/content.dart';
+import '../../scene/pixel_art/pixel_text.dart';
 import '../colors.dart';
 import '../corners.dart';
 import '../keyboard_focus_painter.dart';
@@ -9,7 +10,6 @@ import '../previews.dart';
 import '../spacing.dart';
 import '../type.dart';
 import 'leader.dart';
-import 'leader_painter.dart';
 import 'title_reveal.dart';
 
 /// A link to [section] displayed for each body.
@@ -34,6 +34,7 @@ class BodyTitle extends HookWidget {
   static const hitPadding = SiteSpacing.xs;
   static const _textToUnderlinePadding = 5.0;
   static const _underlineToDescriptorPadding = 6.0;
+  static const _underlineWidth = 1.5;
 
   @override
   Widget build(BuildContext context) {
@@ -90,19 +91,27 @@ class BodyTitle extends HookWidget {
                             border: Border(
                               bottom: BorderSide(
                                 color: SiteColors.signalAmber,
-                                width: LeaderPainter.strokeWidth,
+                                width: _underlineWidth,
                               ),
                             ),
                           ),
-                          child: Text(
-                            section.title.toUpperCase(),
-                            softWrap: false,
-                            style: isHighlighted
-                                ? type.bodyTitle.copyWith(
-                                    color: SiteColors.lampWhite,
-                                  )
-                                : type.bodyTitle,
-                          ),
+                          child: PixelText.canShow(title.toUpperCase())
+                              ? PixelText(
+                                  title.toUpperCase(),
+                                  color: isHighlighted
+                                      ? SiteColors.lampWhite
+                                      : SiteColors.signalAmber,
+                                  height: textHeightOf(context),
+                                )
+                              : Text(
+                                  title.toUpperCase(),
+                                  softWrap: false,
+                                  style: isHighlighted
+                                      ? type.bodyTitle.copyWith(
+                                          color: SiteColors.lampWhite,
+                                        )
+                                      : type.bodyTitle,
+                                ),
                         ),
                       ),
                       // TODO: Hide the descriptors that do not fit, without
@@ -138,16 +147,10 @@ class BodyTitle extends HookWidget {
     Size size,
     LeaderLean lean, {
     required double textHeight,
-  }) => Offset(
-    switch (lean) {
-      LeaderLean.left => size.width - hitPadding,
-      LeaderLean.right => hitPadding,
-    },
-    hitPadding +
-        textHeight +
-        _textToUnderlinePadding +
-        LeaderPainter.strokeWidth / 2,
-  );
+  }) => Offset(switch (lean) {
+    LeaderLean.left => size.width - hitPadding,
+    LeaderLean.right => hitPadding,
+  }, hitPadding + textHeight + _textToUnderlinePadding + _underlineWidth / 2);
 
   /// The height of the title's text.
   static double textHeightOf(BuildContext context) =>
