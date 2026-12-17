@@ -50,15 +50,13 @@ uniform sampler2D uDetail;
 // one texel on each side (kepler_textures.frag).
 uniform vec3 uTextureSizes;
 
-// How thick each cloud is, from 0 to about 0.5.
+// The least value of the clouds' pattern, from 0 to about 0.5, where a cloud
+// shows.
+const float minCloudPattern = 0.1;
+// The thickness of every cloud, so that each cloud has one flat color.
 const float cloudThickness = 0.12;
-// The least cover of the clouds' smooth pattern where a cloud shows, from 0 to
-// about 0.5. Less cover shows no cloud.
-const float minCloudCover = 0.1;
-// How much the edges of the land tilt the surface toward or away from the
-// light.
-const float landRelief = 1.0;
-// How far toward the light the land's edges are read, in planet radii.
+// How far toward the light the land's height is read again, to find a rise
+// or a fall, in planet radii.
 const float landReliefDistance = 0.04;
 
 // The point of a texture of size texels for uv, inside its border.
@@ -123,7 +121,7 @@ float landHeightAt(Kepler look, vec2 polar) {
   return surface(polar * 0.25).g - look.seaLevel;
 }
 
-// How high the land of height is: 0 for the sea, 1 for land.
+// 0 for the sea and 1 for land, with a short slope at the coast.
 float landShape(float height) {
   return smoothstep(-0.02, 0.02, height);
 }
@@ -190,25 +188,26 @@ vec4 keplerRay(Kepler look, vec3 origin, vec3 direction, BodyLight light) {
     cloudTex *= cloudTex;
     float cloudTexFlip = surface(1.0 - cloudPolar * 0.5).r;
     cloudTexFlip *= cloudTexFlip;
-    float cloudCover =
-      pow(cloudTexFlip * cloudTex, 0.7) > minCloudCover ? cloudThickness : 0.0;
+    float cloudPattern = pow(cloudTexFlip * cloudTex, 0.7);
+    float cloudThicknessHere =
+      cloudPattern > minCloudPattern ? cloudThickness : 0.0;
 
     // Thicker toward the edge.
     float airDensity = 1.45 + dot(normal, direction);
-    vec3 cloudDensity = max(vec3(0.0), cloudCover * look.clouds);
+    vec3 cloudDensity = max(vec3(0.0), cloudThicknessHere * look.clouds);
     c = look.air * airDensity + cloudDensity;
 
-    // Give the land one tone, and the dark patches a second one.
+    // Give the land one tone, and the dark patches a second one, so that the
+    // land has two flat colors.
     float landHeight = landHeightAt(look, polar);
     float land = landHeight > 0.0 ? 0.5 : 0.0;
-    vec3 detailMap =
-      min(detail(polar * 2.0).x, 0.25) * 4.0 < 0.7 ? vec3(0.6) : vec3(1.0);
+    float patchShade = min(detail(polar * 2.0).x, 0.25) * 4.0 < 0.7 ? 0.6 : 1.0;
     float dryShare = max(0.0, land * blurriness * look.dryness);
-    land *= detailMap.x;
+    land *= patchShade;
     float iceFactor = normal.y * normal.y;
     vec3 mixedLand = (max(vec3(0.0), look.greenLand * land) +
       max(vec3(0.0), look.dryLand * dryShare)) * 0.5;
-    mixedLand *= (detailMap.zyx + 2.0) * 0.333;
+    mixedLand *= (patchShade + 2.0) * 0.333;
     vec3 finalLand = mix(mixedLand, look.ice * land, iceFactor);
     finalLand = mix(
       look.air * 0.05,
@@ -237,7 +236,7 @@ vec4 keplerRay(Kepler look, vec3 origin, vec3 direction, BodyLight light) {
         landReliefDistance;
       float rise = landShape(landHeightAt(look, polar + towardLight)) -
         landShape(landHeight);
-      bumpedNormal = normalize(bumpedNormal - landRelief * rise * along);
+      bumpedNormal = normalize(bumpedNormal - rise * along);
     }
     vec3 reflected = normalize(reflect(direction, bumpedNormal));
     reflectionNoise = reflectionNoise * 0.25 + 0.75;
