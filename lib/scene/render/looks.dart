@@ -103,7 +103,8 @@ class HoleLook {
   final Rgb diskInnerColor;
   final Rgb diskOuterColor;
 
-  /// Low enough that the brightest gas keeps its tones.
+  /// Low enough that the brightest gas keeps its pattern, and does not show as
+  /// one flat color.
   final double diskBrightness;
 
   /// The color of the glow around the hole. Its brightness comes from the
