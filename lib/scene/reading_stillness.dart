@@ -35,7 +35,7 @@ class ReadingStillness {
   final _isHeld = ValueNotifier(false);
   Timer? _timer;
 
-  /// Whether the camera's sway and the bodies' spin stay as they are.
+  /// True while the camera's sway and the bodies' spin are stopped.
   ValueListenable<bool> get isHeld => _isHeld;
 
   /// Lets the scene move, and waits for the page to be still again.
