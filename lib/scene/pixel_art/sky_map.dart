@@ -3,8 +3,9 @@ import 'dart:typed_data';
 
 import 'package:vector_math/vector_math_64.dart';
 
-/// One number for each cell of the sky's lattice (`shaders/include/sky.glsl`):
-/// the faces of a cube around the camera, each of [cells] by [cells].
+/// One number for each cell of the sky's lattice
+/// (`shaders/include/sky_lattice.glsl`): the faces of a cube around the
+/// camera, each of [cells] by [cells].
 class SkyMap {
   SkyMap(this.cells) : values = Float32List(6 * cells * cells);
 
@@ -186,8 +187,8 @@ class SkyMap {
   }
 }
 
-/// `faceBasis` in `shaders/include/sky.glsl`: each face's normal, across and
-/// along.
+/// `faceBasis` in `shaders/include/sky_lattice.glsl`: each face's normal,
+/// across and along.
 final _faces = <(Vector3, Vector3, Vector3)>[
   (Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)),
   (Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0)),

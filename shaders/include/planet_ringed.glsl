@@ -13,10 +13,6 @@
 // The planet's space: the planet's center is at 0, its radius is
 // ringedRadius, and y is its axis. The rings are in the plane y = 0.
 //
-// Two shortcuts: the rings are shaded once for each pixel, averaged over it
-// (ringsAlong), and a pixel takes one sample where four would be the same
-// (isRingedSmooth).
-//
 // The names here are the original's as follows: planetRadii =
 // ringedRadius, uBeer = absorption, sf = thickness, sl = thinness, sbeer =
 // throughEdge, srayl = edgeness, slat = latitude, pl = ringRadius, pdf =
@@ -43,9 +39,12 @@ struct Ringed {
 
 const float ringedRadius = 10.0;
 
-// With flat colors (uDrawnShading.y), x: the weight from which a band shows,
-// from 0 to 1. y: the steps of the gas's shade on each side of 0.
-uniform vec2 uDrawnGas;
+// The least strength of a band, from 0 to 1, at which it covers the colors
+// before it. A weaker band does not show, so that each band has one flat color.
+const float minBandStrength = 0.05;
+// The steps of the gas's shade on each side of 0, so that the shade has a few
+// flat tones.
+const float gasShadeSteps = 4.0;
 
 // How far the rings reach either side of their middle radius: the sum of
 // their three widths (see Ringed.ringLayout).
@@ -175,13 +174,10 @@ vec3 gasColor(Ringed look, vec3 normal) {
   float thin = pow(positiveCos(f.y * latitude), 20.0);
   float dark =
     pow(positiveCos(f.z * latitude) * positiveCos(f.w * latitude + 1.0), 15.0);
-  float shade = gas.shade;
-  if (uDrawnShading.y > 0.0) {
-    wide = step(uDrawnGas.x, wide);
-    thin = step(uDrawnGas.x, thin);
-    dark = step(uDrawnGas.x, dark);
-    shade = floor(shade * uDrawnGas.y + 0.5) / max(uDrawnGas.y, 1.0);
-  }
+  wide = step(minBandStrength, wide);
+  thin = step(minBandStrength, thin);
+  dark = step(minBandStrength, dark);
+  float shade = floor(gas.shade * gasShadeSteps + 0.5) / gasShadeSteps;
   vec3 c = mix(look.base, look.wideBand, wide);
   c = mix(c, look.thinBand, thin);
   c = mix(c, look.darkBand, dark);
@@ -290,32 +286,4 @@ vec3 ringedPostProcess(vec3 c) {
   c = c * 0.6 + 0.4 * c * c * (3.0 - 2.0 * c);
   c = mix(c, vec3(dot(c, vec3(0.33))), -0.4);
   return c;
-}
-
-// True where one sample gives the same color as four: the ray hits the
-// planet well inside its edge, no ring is in front of it, its gas does not
-// bend or shade the bands, and the fastest band turns by less than a third of
-// a radian per pixel. pixelSlope is the angle of one drawn pixel, in rad.
-bool isRingedSmooth(
-  Ringed look,
-  vec3 origin,
-  vec3 direction,
-  float pixelSlope
-) {
-  if (look.gas.maxBandShift > 0.0 || look.gas.contrast > 0.0) return false;
-  vec2 planetSpan = ringedSphereSpan(origin, direction, ringedRadius);
-  if (!(planetSpan.x < planetSpan.y && planetSpan.x > 0.0)) return false;
-  vec3 normal = (origin + direction * planetSpan.x) / ringedRadius;
-  float facing = -dot(direction, normal);
-  // The size of a pixel on the planet, longer where the surface slants.
-  float pixel = pixelSlope * planetSpan.x / max(facing, 1e-3);
-  vec4 f = look.bandFrequencies;
-  float fastest = ringedPi / ringedRadius * max(max(f.x, f.y), max(f.z, f.w));
-  float toRingPlane = -origin.y / direction.y;
-  float ringRadius = length((origin + direction * toRingPlane).xz);
-  float reach = ringHalfWidth(look.ringLayout) + pixel * 4.0;
-  bool isRingInFront = toRingPlane > 0.0 &&
-    toRingPlane < planetSpan.x + pixel * 4.0 &&
-    abs(ringRadius - look.ringLayout.x) < reach;
-  return facing > 0.15 && fastest * pixel < 0.33 && !isRingInFront;
 }

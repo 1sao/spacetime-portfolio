@@ -1,88 +1,55 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import '../../space/rgb.dart';
 import '../../space/system/body_look.dart';
+import '../render/shader/blank_image.dart';
+import '../render/shader/image_of_pixels.dart';
+import 'body_ramps.dart';
 import 'dissolve.dart';
-import 'drawn_bodies.dart';
 import 'pixel_art.dart';
 import 'ramps.dart';
 
-/// The tables of the look in [pixelArtProvider]. Null until they are ready.
-/// While those of a new look are computed, they are the last ones.
-final pixelArtTablesProvider =
-    NotifierProvider<PixelArtTablesNotifier, PixelArtTables?>(
-      PixelArtTablesNotifier.new,
-    );
-
-class PixelArtTablesNotifier extends Notifier<PixelArtTables?> {
-  PixelArtTables? _tables;
-
-  @override
-  PixelArtTables? build() {
-    ref
-      ..listen(
-        pixelArtProvider.select((pixelArt) => pixelArt?.look),
-        (_, look) => look == null ? null : _compute(look),
-        fireImmediately: true,
-      )
-      ..onDispose(() => _tables?.dispose());
-    return null;
-  }
-
-  Future<void> _compute(PixelArtLook look) async {
-    final tables = await PixelArtTables.compute(look);
-    if (!ref.mounted || ref.read(pixelArtProvider)?.look != look) {
-      tables.dispose();
-      return;
-    }
-    final lastTables = _tables;
-    state = _tables = tables;
-    lastTables?.dispose();
-  }
-}
-
-extension on PixelArtLook {
-  PixelArtLook get forScene => !hasOwnPalettes
-      ? this
-      : withColors(
-          RampColors(
-            sceneRampsAt(skyColorfulness, skyPalette),
-            firstRampError: skyPalette.diskRampError,
-          ),
-        );
-
-  PixelArtLook withColors(PixelArtColors colors) => (
-    hasOwnPalettes: hasOwnPalettes,
-    colors: colors,
-    skyColorfulness: skyColorfulness,
-    skyPalette: skyPalette,
-    contrast: contrast,
-    saturation: saturation,
-    gamma: gamma,
-  );
-}
-
+/// The images that turn the scene's colors into art colors, and fade frames
+/// out pixel by pixel.
 class PixelArtTables {
-  const PixelArtTables._(this.look, this.scene, this._bodies, this.dissolve);
+  const PixelArtTables(this.scene, this._bodies, this.dissolve);
 
-  static Future<PixelArtTables> compute(PixelArtLook look) async =>
-      PixelArtTables._(look, await PixelArtTable.compute(look.forScene), {
-        if (look.hasOwnPalettes)
-          for (final MapEntry(key: body, value: drawn) in drawnBodies.entries)
-            body: await PixelArtTable.compute(
-              look.withColors(RampColors(drawn.ramps)),
-            ),
+  /// Tables that turn every color black, for tests that do not check the
+  /// scene's colors.
+  PixelArtTables.blank()
+    : this(PixelArtTable._(blankImage()), const {}, Dissolve.blank());
+
+  static Future<PixelArtTables> compute() async {
+    final tables = <PixelArtTable>[];
+    Future<PixelArtTable> tableOf(List<Ramp> ramps) async {
+      final table = await PixelArtTable.compute(ramps);
+      tables.add(table);
+      return table;
+    }
+
+    try {
+      return PixelArtTables(await tableOf(sceneRamps), {
+        for (final MapEntry(key: look, value: ramps) in bodyRamps.entries)
+          look: await tableOf(ramps),
       }, await Dissolve.compute());
+    } catch (_) {
+      // Dispose the tables made before the error, because nothing owns them.
+      for (final table in tables) {
+        table.dispose();
+      }
+      rethrow;
+    }
+  }
 
-  final PixelArtLook look;
   final PixelArtTable scene;
   final Map<BodyLook, PixelArtTable> _bodies;
   final Dissolve dissolve;
 
+  /// The table of the body with [look], or [scene] for a look with no ramps
+  /// of its own.
   PixelArtTable ofBody(BodyLook look) => _bodies[look] ?? scene;
 
   void dispose() {
@@ -105,8 +72,12 @@ class PixelArtTable {
 
   final Image image;
 
-  static Future<PixelArtTable> compute(PixelArtLook look) async {
-    final artColorOf = look.matcher;
+  static Future<PixelArtTable> compute(List<Ramp> ramps) =>
+      of(artColorsOf(ramps));
+
+  /// The table that gives each color the art color that [artColorOf] picks
+  /// for it.
+  static Future<PixelArtTable> of(int Function(Rgb color) artColorOf) async {
     const width = _steps * _steps;
     const height = _steps;
     final pixels = Uint32List(width * height);
@@ -123,21 +94,9 @@ class PixelArtTable {
         }
       }
     }
-    final buffer = await ImmutableBuffer.fromUint8List(
-      pixels.buffer.asUint8List(),
+    return PixelArtTable._(
+      await imageOfPixels(pixels, width: width, height: height),
     );
-    final descriptor = ImageDescriptor.raw(
-      buffer,
-      width: width,
-      height: height,
-      pixelFormat: PixelFormat.rgba8888,
-    );
-    final codec = await descriptor.instantiateCodec();
-    final image = (await codec.getNextFrame()).image;
-    codec.dispose();
-    descriptor.dispose();
-    buffer.dispose();
-    return PixelArtTable._(image);
   }
 
   void dispose() => image.dispose();

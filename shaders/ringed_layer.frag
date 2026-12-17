@@ -3,10 +3,6 @@
 
 // One body with the look of a ringed planet, drawn over the hole and the sky
 // (hole_layer.frag).
-//
-// TODO: Bind only the textures of the look's gas flow (2 samplers, not 4),
-// and remove isRingedSmooth. On Direct3D, the compile then takes about 0.97 s,
-// not 1.1 s.
 
 #include "include/hole.glsl"
 #include "include/camera.glsl"

@@ -25,14 +25,14 @@ final looksProvider = Provider<Looks>((ref) => siteLooks);
 class Lighting {
   const Lighting({
     this.direct = const Rgb(1, 0.9, 0.8),
-    this.ambient = const Rgb(0.022, 0.026, 0.04),
-    this.rim = 1,
+    this.ambient = const Rgb(0.055, 0.065, 0.1),
+    this.rim = 0.4,
     this.mainLightAngles = const Range(1.32, 1.43),
     this.eclipsePhases = const Range(math.pi * 5 / 6, math.pi),
     this.backlitPhases = const Range(1.47, 2.42),
-    this.maxNightSideReach = 0.35,
-    this.backlitFillLightStrength = 0.1,
-    this.eclipseFillLightStrength = 0.22,
+    this.maxNightSideReach = 0.6,
+    this.backlitFillLightStrength = 0.26,
+    this.eclipseFillLightStrength = 0.3,
     this.fillLightHeight = 0.6,
     this.glintRim = 0.6,
   });

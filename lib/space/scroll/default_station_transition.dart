@@ -3,10 +3,7 @@ import 'station_flight.dart';
 import 'station_view.dart';
 
 /// [StationFlight] from the Landing, [StationCrossfade] otherwise.
-StationTransition defaultStationTransition(
-  StationChange change, {
-  required CrossfadeSoftening softening,
-}) {
+StationTransition defaultStationTransition(StationChange change) {
   final (:from, :toIndex, :isMotionReduced) = change;
 
   final isLandingTransition = change.isFromStillLanding || change.isToLanding;
@@ -15,5 +12,5 @@ StationTransition defaultStationTransition(
       when isLandingTransition && !isMotionReduced) {
     return StationFlight(fromIndex: index, toIndex: toIndex);
   }
-  return StationCrossfade(from: from, toIndex: toIndex, softening: softening);
+  return StationCrossfade(from: from, toIndex: toIndex);
 }

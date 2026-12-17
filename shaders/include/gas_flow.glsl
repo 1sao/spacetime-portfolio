@@ -2,13 +2,9 @@
 // lib/space/system/turbulence.dart hold its values, and gas_textures.frag bakes
 // the textures.
 
-uniform sampler2D uStreaksPattern;
-uniform sampler2D uStreaksVelocity;
-uniform sampler2D uVorticesPattern;
-uniform sampler2D uVorticesVelocity;
-
-const float streaksFlow = 0.0;
-const float vorticesFlow = 1.0;
+// The textures of the look's flow: streaks or vortices.
+uniform sampler2D uGasPattern;
+uniform sampler2D uGasVelocity;
 
 // The texels across a pattern and a velocity texture, each with its border of
 // one texel on the left and right.
@@ -17,8 +13,6 @@ uniform vec2 uGasTextureWidths;
 const float gasPi = 3.14159265;
 
 struct Gas {
-  // streaksFlow or vorticesFlow.
-  float flow;
   // In planet radii.
   float maxBandShift;
   float contrast;
@@ -47,20 +41,16 @@ vec2 gasTexturePoint(vec3 point, float width) {
   );
 }
 
-GasPattern gasPatternAt(float flow, vec3 point) {
-  vec2 texturePoint = gasTexturePoint(point, uGasTextureWidths.x);
-  vec4 texel = flow == streaksFlow
-    ? texture(uStreaksPattern, texturePoint)
-    : texture(uVorticesPattern, texturePoint);
+GasPattern gasPatternAt(vec3 point) {
+  vec4 texel =
+    texture(uGasPattern, gasTexturePoint(point, uGasTextureWidths.x));
   return GasPattern(texel.r * 2.0 - 1.0, texel.g * 2.0 - 1.0);
 }
 
 // The gas's velocity at point. The fastest gas has a length of about 1.
-vec3 gasVelocityAt(float flow, vec3 point) {
-  vec2 texturePoint = gasTexturePoint(point, uGasTextureWidths.y);
-  vec4 texel = flow == streaksFlow
-    ? texture(uStreaksVelocity, texturePoint)
-    : texture(uVorticesVelocity, texturePoint);
+vec3 gasVelocityAt(vec3 point) {
+  vec4 texel =
+    texture(uGasVelocity, gasTexturePoint(point, uGasTextureWidths.y));
   return texel.rgb * 2.0 - 1.0;
 }
 
@@ -76,16 +66,16 @@ GasPattern flowingGasPatternAt(Gas gas, vec3 normal) {
     normal.y,
     normal.x * sin(turn) + normal.z * cos(turn)
   );
-  vec3 flowVector = gasVelocityAt(gas.flow, point) * gas.maxFlowLength;
+  vec3 flowVector = gasVelocityAt(point) * gas.maxFlowLength;
 
   float phase1 = gas.flowPhase;
   float phase2 = fract(gas.flowPhase + 0.5);
   // Half a cycle back and half a cycle on, so that the gas moves less far from
   // its place in the texture.
   GasPattern pattern1 =
-    gasPatternAt(gas.flow, normalize(point - flowVector * (phase1 - 0.5)));
+    gasPatternAt(normalize(point - flowVector * (phase1 - 0.5)));
   GasPattern pattern2 =
-    gasPatternAt(gas.flow, normalize(point - flowVector * (phase2 - 0.5)));
+    gasPatternAt(normalize(point - flowVector * (phase2 - 0.5)));
   float share2 = abs(2.0 * phase1 - 1.0);
   return GasPattern(
     mix(pattern1.shift, pattern2.shift, share2),

@@ -1,17 +1,22 @@
 import 'dart:ui';
 
 import '../../space/frame_snapshot.dart';
-import '../pixel_art/pixel_art.dart';
+import '../pixel_art/dissolve.dart';
 import 'scene_renderer.dart';
 import 'scene_resolution.dart';
 
 /// Draws a frame with [current]. During a crossfade, it then draws the frame
 /// that fades out ([FrameSnapshot.outgoingFrame]) over it with [outgoing].
 class CrossfadeSceneRenderer implements SceneRenderer {
-  const CrossfadeSceneRenderer({required this.current, required this.outgoing});
+  const CrossfadeSceneRenderer({
+    required this.current,
+    required this.outgoing,
+    required this.dissolve,
+  });
 
   final SceneRenderer current;
   final SceneRenderer outgoing;
+  final Dissolve dissolve;
 
   @override
   void paint(
@@ -26,19 +31,22 @@ class CrossfadeSceneRenderer implements SceneRenderer {
       return;
     }
     final (frame: fadingFrame, :opacity) = outgoingFrame;
-    final dissolve = resolution.hasEffect(PixelArtEffect.dissolve)
-        ? resolution.pixelArt?.tables.dissolve
-        : null;
-    SceneResolution resolutionAt(double opacity) =>
-        dissolve == null ? resolution : resolution.inDissolve(opacity);
-    current.paint(canvas, frame, resolutionAt(1 - opacity), parts: parts);
-    // In a layer, so that the frame fades as one image, not layer by layer.
-    canvas.saveLayer(
-      null,
-      Paint()..color = Color.fromRGBO(0, 0, 0, dissolve == null ? opacity : 1),
+    current.paint(
+      canvas,
+      frame,
+      resolution.inDissolve(1 - opacity),
+      parts: parts,
     );
-    outgoing.paint(canvas, fadingFrame, resolutionAt(opacity), parts: parts);
-    dissolve?.apply(
+    // Draw the outgoing frame in a layer, so that the dissolve removes the
+    // same pixels from all its layers.
+    canvas.saveLayer(null, Paint());
+    outgoing.paint(
+      canvas,
+      fadingFrame,
+      resolution.inDissolve(opacity),
+      parts: parts,
+    );
+    dissolve.apply(
       canvas,
       opacity,
       artPixel: resolution.enlargement == null ? 1 : 1 / resolution.scale,

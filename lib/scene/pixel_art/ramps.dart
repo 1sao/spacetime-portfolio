@@ -1,10 +1,8 @@
-import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/painting.dart' show HSVColor;
 
 import '../../space/rgb.dart';
-import 'sky_palette.dart';
 
 /// The colors of one material, from its shadow to its brightest light. The hue
 /// turns as they get lighter: shadows are cold and lights are warm.
@@ -22,59 +20,57 @@ const _fire = [
 ];
 
 /// The hole and its disk, and then the sky.
-List<Ramp> sceneRampsAt(double skyColorfulness, SkyPalette skyPalette) {
-  final nebula = nebulaRampsAt(skyColorfulness, skyPalette);
-  return [
-    // Start the disk at the darkest sky. Without this, a color a little darker
-    // than the sky takes the disk's darkest tone, and outlines clouds.
-    [nebula.first.first, ..._fire.skip(1)],
-    ...nebula,
-  ];
-}
-
-/// The cold ramp and the warm one: [skyPalette] turned to blue, and
-/// [skyPalette]. At a [skyColorfulness] of 0, they have no hues.
-List<Ramp> nebulaRampsAt(double skyColorfulness, SkyPalette skyPalette) => [
-  for (final coldTurn in const [_coldPuffTurn, 0.0])
-    [
-      for (final color in skyPalette.puffRamp(coldTurn: coldTurn))
-        Color.lerp(color.grayed, color, skyColorfulness)!,
-    ],
+final List<Ramp> sceneRamps = [
+  // Start the disk at the darkest sky. Without this, a color a little darker
+  // than the sky takes the disk's darkest tone, and outlines clouds.
+  [_puffColors.first, ..._fire.skip(1)],
+  ...nebulaRamps,
 ];
 
-/// The hue that shadows and cold puffs of the sky turn to: a blue
-/// violet. In degrees, as [HSVColor.hue] gives it.
+/// The cold ramp, then the warm one.
+final List<Ramp> nebulaRamps = [
+  for (final coldTurn in const [_coldPuffTurn, 0.0])
+    _puffRamp(coldTurn: coldTurn),
+];
+
+/// From the empty sky to the lit side of the lightest puffs.
+const _puffColors = [
+  Color(0xFF120A1C),
+  Color(0xFF2A1A36),
+  Color(0xFF452A55),
+  Color(0xFF6A4174),
+  Color(0xFF956394),
+];
+
+/// The hue that shadows and cold puffs of the sky turn to: a blue violet. In
+/// degrees, as [HSVColor.hue] gives it.
 const _coldHue = 250.0;
 
-/// The hue that the lights of the sky's puffs turn to: an orange. In
-/// degrees, as [HSVColor.hue] gives it.
+/// The hue that the lights of the sky's puffs turn to: an orange. In degrees,
+/// as [HSVColor.hue] gives it.
 const _warmHue = 40.0;
 
-/// How far each tone of the sky's puffs turns from its palette's hue, in
+/// How far each tone of the sky's puffs turns from its own hue, in
 /// degrees for each tone from the middle tone.
 const _hueTurnPerTone = 12.0;
 
-/// How far the colors of the sky's cold puffs turn to
-/// [_coldHue], in degrees.
+/// How far the colors of the sky's cold puffs turn to [_coldHue], in degrees.
 const _coldPuffTurn = 30.0;
 
-extension on SkyPalette {
-  /// [colors] with their shadows turned to [_coldHue] and their lights to
-  /// [_warmHue], and then all turned by [coldTurn] degrees to [_coldHue]. The
-  /// darkest color stays, because it is the empty sky.
-  Ramp puffRamp({required double coldTurn}) {
-    final middleTone = colors.length / 2;
-    return [
-      colors.first,
-      for (final (tone, color) in colors.indexed.skip(1))
-        color
-            .turnedTo(
-              tone < middleTone ? _coldHue : _warmHue,
-              maxDegrees: ((tone - middleTone) * _hueTurnPerTone).abs(),
-            )
-            .turnedTo(_coldHue, maxDegrees: coldTurn),
-    ];
-  }
+/// [_puffColors], with colder shadows and warmer lights.
+Ramp _puffRamp({required double coldTurn}) {
+  final middleTone = _puffColors.length / 2;
+  return [
+    // Keep the darkest color, because it is the empty sky.
+    _puffColors.first,
+    for (final (tone, color) in _puffColors.indexed.skip(1))
+      color
+          .turnedTo(
+            tone < middleTone ? _coldHue : _warmHue,
+            maxDegrees: ((tone - middleTone) * _hueTurnPerTone).abs(),
+          )
+          .turnedTo(_coldHue, maxDegrees: coldTurn),
+  ];
 }
 
 extension BlendedRamp on Ramp {
@@ -97,17 +93,5 @@ extension on Color {
     final toHue = (hue - hsv.hue + 540) % 360 - 180;
     final turn = toHue.clamp(-maxDegrees, maxDegrees);
     return hsv.withHue((hsv.hue + turn) % 360).toColor();
-  }
-
-  /// A blue gray of about the same lightness.
-  Color get grayed {
-    final luminance = 0.2126 * r * r + 0.7152 * g * g + 0.0722 * b * b;
-    final gray = math.sqrt(luminance);
-    return Color.from(
-      alpha: 1,
-      red: gray * 0.92,
-      green: gray * 0.97,
-      blue: gray * 1.1,
-    );
   }
 }
