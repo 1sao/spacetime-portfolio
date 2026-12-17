@@ -21,12 +21,25 @@ fragments do not yet move the scene.
 
 ## Rendering
 
-- **Layers draw the scene:** one shader draws the hole and its disk over the
-  sky. Then another draws each body over them, the farthest first. The shaders
-  are small, so they compile fast. One shader for everything takes many times
-  longer to compile on Direct3D.
+- **Layers draw the scene:** one shader draws the stars. A second draws the
+  hole, its disk and the nebula over them. Only the hole's shadow and its
+  bright gas hide the stars. Then another shader draws each body, the
+  farthest first. The shaders are small, so they compile fast. One shader
+  for everything takes many times longer to compile on Direct3D.
+- **Pixel art:** the scene is drawn as pixel art. An art pixel is a square
+  of one color, a few logical pixels across. Each layer has a few colors
+  of its own, its art colors. Each layer is drawn small, with one pixel for
+  each art pixel, and then grows to the screen (`scene/pixel_art/`). A
+  table for the hole's layer and one for each body, computed at load, give
+  a shader the art color of any color in one read. While the Landing
+  shows, a body is drawn from an earlier frame until its picture changes
+  by about an art pixel, and moved to its place in the current frame.
+  Without this, each small turn changes a few of its art pixels.
 - **A crossfade draws two frames,** each with its own shaders: Skwasm
-  changes the uniforms of a shader that has already drawn.
+  changes the uniforms of a shader that has already drawn. The crossfade is
+  a dissolve: the new frame's art pixels replace the old frame's, a few at
+  a time. It does not mix the two frames, because a mix of two art colors
+  is not an art color.
 - **The hole bends the light:** the bending shows only near the hole. Inside
   a sphere around it, a ray follows a path baked once at load into a table,
   by how far from the hole the ray would pass. A body's shader looks for the
@@ -44,21 +57,16 @@ fragments do not yet move the scene.
   browser's cache then gives them to the app. The scene starts with the hole
   alone, and adds the bodies when their shaders are compiled. The arrival
   waits for them.
-- **Pixel art:** each layer is drawn small, with one pixel for each art
-  pixel, in its art colors, and grows to the screen with each art pixel as
-  a square of one color (`scene/pixel_art/`). A table of art colors for
-  each object, computed at load, lets a shader find a color's art color
-  with one read.
-- **The sky is made at load:** its nebula depends only on the direction.
-  So the CPU works it out once at a fixed set of directions, and the hole's
-  layer reads it from that image. The stars have a layer of their own,
-  under the hole's layer.
+- **The nebula is made at load:** it depends only on the direction. So the
+  CPU works it out once, into an image with one pixel for each of a fixed
+  set of directions. The hole's layer reads the nebula from that image.
 - **The scene is not drawn under the reading screen:** each opaque
   surface of the page (`OpaqueSurface`) gives its rectangle, without the
-  rounded corners. The scene reads them each time it paints, after layout,
-  and draws only the parts of the screen outside them. While the scene
-  stands still, the page can move over it with no new frame, so the scene
-  is then drawn in full.
+  rounded corners. The scene reads them each time it paints, after layout.
+  It draws the parts of the screen outside them, and one art pixel into
+  each, so that no gap shows at their edges. While the window has no focus
+  or the tab is hidden, the scene stands still, and the page can move over
+  it with no new frame. So the scene is then drawn in full.
 - **Framing:** in addition to its position and target, a camera has the
   point of the screen where its target lands, a roll and a focal length.
   `scene/framing/` gives these three for the scene's size. Material 3's
@@ -67,11 +75,11 @@ fragments do not yet move the scene.
   in a panel or on cards. Under 840 px wide, the Landing's line of bodies
   stands upright, with a quarter turn of roll.
   The page gives the Landing a floor a little above the top of the
-  intro. The Landing's line moves up until
-  the hole and the bodies are above the floor, but no higher than the top
-  of the screen. The stars are placed for the shortest focal length of
-  the framings, so that the sky keeps its stars when the camera moves
-  between framings.
+  intro. The Landing's line moves up until the hole and the bodies are
+  above the floor, but no higher than the top of the screen. Where the
+  stars are, and how many there are, depend on one focal length for all
+  framings. So no star comes or goes when the camera moves between
+  framings.
 - **Overlays are Flutter widgets,** such as the body titles and their
   leaders, placed by the CPU projection. It does not bend rays: the design
   keeps the bodies that have titles out of the region where the hole's
@@ -114,7 +122,9 @@ lib/
                screen's size and the page's measurements, one file
                each, with the framings they use
     pixel_art/ the art colors, the drawing of each layer small and its
-               growth to the screen, the stars and the nebula
+               growth to the screen, the dissolve, the stars, the nebula,
+               the hold while the visitor reads, and the letters of the
+               body titles
     render/    the renderers, the look of the hole and the light on the
                bodies, and the parts of the screen that the page hides
       loading/ the scene's detail, its textures, the compiling of its
@@ -292,10 +302,14 @@ range of the scroll, and the ranges meet end to end.
   flies around the hole. Every other change, and every change with
   reduced motion, is a crossfade. Both turn back if the visitor does.
 - **Shot decorators.** The script gives a shot for each scroll offset.
-  Each frame, decorators change it in order: the arrival at the Landing,
-  the station change, the drag on the Landing's sky, a slow sway away
-  from the Landing, a small turn toward the cursor on the Landing, and
+  Each frame, decorators change it in order: the line-up of the bodies in
+  the arrival at the Landing, the station change, the drag on the
+  Landing's sky, a slow sway away from the Landing, a small turn toward
+  the cursor on the Landing, the camera's tilt down in the arrival, and
   the spin of a highlighted body.
+- **Reading.** When the Landing does not show and the page has not
+  scrolled for a moment, the camera's sway stops, and so does the spin of
+  the bodies and of the disk. The stars twinkle more slowly.
 - **Mouse wheel.** Each notch eases the page to its new offset. A
   trackpad moves the page directly. A wheel transaction (the wheel events
   of one gesture) that starts on the page stays on the page: while it goes
@@ -341,7 +355,7 @@ almost none of the site's words.
   find-in-page. Any such text says only what the site says, for every
   visitor alike, as Google's spam policies require.
 
-## Accessibility, motion and quality
+## Accessibility and motion
 
 - **Reduced motion** (`MediaQuery.disableAnimations`): no arrival, no
   drift, no sway and no highlight spin, and every station change is a
@@ -355,9 +369,6 @@ almost none of the site's words.
   nowhere. While the Landing shows, a layer over the reading screen takes
   the pointer, so a click on the peek goes to About and a drag selects
   nothing.
-- **Quality tiers,** picked at start-up from the device and a short timing
-  of the first frames: render resolution, frame rate, and lensing or a
-  cheaper shader.
 
 ## Credits
 
