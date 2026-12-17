@@ -14,7 +14,8 @@ class SceneResolution {
   /// between framings.
   final double skyFocalLength;
 
-  /// How each layer grows to the screen on its own.
+  /// Scales each layer up from its art pixels to the screen on its own, so
+  /// that each layer can move by less than an art pixel.
   final LayerEnlargement enlargement;
 
   /// How large the scene is drawn, compared with the screen, on each axis:

@@ -59,7 +59,7 @@ class StarLayer {
   final PanoramaUniforms _panorama;
   final Samplers _samplers;
 
-  /// Draws the stars in [parts] of the screen.
+  /// Draws the stars in [parts] of the screen, in art pixels.
   void paint(
     Canvas canvas,
     FrameSnapshot frame,

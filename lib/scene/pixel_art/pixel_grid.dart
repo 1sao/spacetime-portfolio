@@ -153,7 +153,9 @@ extension PixelGrid on SceneResolution {
     ];
   }
 
-  /// Draws [layerParts], moved by [move], in logical pixels.
+  /// Draws [layerParts], in art pixels. Moves them by the whole art pixels of
+  /// [move], in logical pixels, and by the rest as far as
+  /// [LayerEnlargement.glide] goes.
   void drawLayer(
     Canvas canvas,
     List<Rect> layerParts,
