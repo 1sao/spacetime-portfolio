@@ -5,7 +5,6 @@ import 'package:vector_math/vector_math_64.dart' show Vector3;
 
 import '../../space/frame_snapshot.dart';
 import '../pixel_art/pixel_grid.dart';
-import '../pixel_art/plain_shapes.dart';
 import '../pixel_art/star_layer.dart';
 import 'bodies/body_layer.dart';
 import 'bodies/body_layers_factory.dart';
@@ -20,9 +19,9 @@ import 'scene_resolution.dart';
 final layeredSceneRendererProvider = FutureProvider.autoDispose
     .family<SceneRenderer, SceneDetail>(
       (ref, detail) async {
-        final siteLook = ref.watch(looksProvider.select((looks) => looks.hole));
-        final hasPlainShapes = ref.watch(hasPlainShapesProvider);
-        final look = hasPlainShapes ? siteLook.plain : siteLook;
+        final look = ref.watch(
+          looksProvider.select((looks) => looks.hole.dimmed),
+        );
         final (program, starProgram, textures, createBodyLayers) = await (
           FragmentProgram.fromAsset(holeLayerAsset),
           FragmentProgram.fromAsset(starLayerAsset),
@@ -38,7 +37,6 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
             look,
             starProgram: starProgram,
             textures: textures,
-            drawnDisk: hasPlainShapes ? .plain : .none,
           );
           final bodyLayers = createBodyLayers();
           ref.onDispose(() {
@@ -55,14 +53,15 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
         return CrossfadeSceneRenderer(
           current: makeRenderer(),
           outgoing: makeRenderer(),
+          dissolve: textures.art.dissolve,
         );
       },
       // A shader that fails to load fails again, and a retry delays the scene.
       retry: (_, _) => null,
     );
 
-/// Draws the hole and the sky, then each body over them, the farthest first.
-/// Each layer has its own shader.
+/// Draws the stars, then the hole and the sky, then each body over them, the
+/// farthest first. Each layer has its own shader.
 class LayeredSceneRenderer implements SceneRenderer {
   /// [_bodyLayers] has a layer for each of [FrameSnapshot.bodies], or is empty
   /// if the bodies are not drawn.
@@ -152,4 +151,22 @@ class LayeredSceneRenderer implements SceneRenderer {
         );
     }
   }
+}
+
+extension on HoleLook {
+  static const _diskDimming = 0.9;
+
+  // TODO: Give the bodies' layers the dimmer disk too. Until then, the hole's
+  //  light in front of a body is a little brighter than the disk around it.
+
+  /// This look with a dimmer disk, so that the brightest gas keeps its tones.
+  HoleLook get dimmed => HoleLook(
+    pull: pull,
+    diskInnerColor: diskInnerColor,
+    diskOuterColor: diskOuterColor,
+    diskBrightness: diskBrightness * _diskDimming,
+    glowColor: glowColor,
+    tint: tint,
+    contrast: contrast,
+  );
 }
