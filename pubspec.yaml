@@ -38,13 +38,13 @@ flutter:
   uses-material-design: true
   shaders:
     - shaders/hole_layer.frag
+    - shaders/star_layer.frag
     - shaders/kepler_layer.frag
     - shaders/ringed_layer.frag
     - shaders/flat_layer.frag
     - shaders/kepler_textures.frag
     - shaders/gas_textures.frag
     - shaders/hole_textures.frag
-    - shaders/sky_cache.frag
   assets:
     - LICENSES/
     # Only for flutter test, which compiles the shaders again only when a listed
