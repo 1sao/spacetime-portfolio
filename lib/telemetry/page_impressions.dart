@@ -1,10 +1,52 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../providers.dart';
+import '../scene/framing/scroll_script_provider.dart';
+import '../scene/page_scroll.dart';
+import '../space/scroll/scroll_script.dart';
+import 'analytics.dart';
 import 'analytics_event.dart';
 
+final pageImpressionsProvider = Provider<PageImpressions>((ref) {
+  final scroll = ref.watch(pageScrollControllerProvider);
+  final stopwatch = Stopwatch()..start();
+
+  // Listen to the script, not watch it, so that one PageImpressions keeps
+  // counting when the script changes.
+  var script = ref.read(scrollScriptProvider);
+  PagePart shownPart() {
+    final index = script.stationIndexAt(scroll.pageOffset.value);
+    if (index == ScrollScript.landingIndex) return const LandingPart();
+    // The stations after the Landing show the sections in order.
+    return SectionPart(ref.read(sectionsProvider)[index - 1].id);
+  }
+
+  final impressions = PageImpressions(
+    report: ref.read(analyticsProvider).report,
+    elapsed: () => stopwatch.elapsed,
+    part: shownPart(),
+    // SitePage sets it after it builds.
+    isPageVisible: false,
+  );
+  void showPart() => impressions.part = shownPart();
+  scroll.pageOffset.addListener(showPart);
+  ref.listen(scrollScriptProvider, (_, next) {
+    script = next;
+    showPart();
+  });
+  ref.onDispose(() {
+    scroll.pageOffset.removeListener(showPart);
+    impressions.reportAndDispose();
+  });
+  return impressions;
+});
+
+
 /// Reports which part of the page the visitor sees, and for how long.
-class PartVisits {
-  PartVisits({
+class PageImpressions {
+  PageImpressions({
     required this.report,
     required this._elapsed,
     required this._part,

@@ -1,5 +1,5 @@
 /// @docImport '../demos/app_demo.dart';
-/// @docImport 'part_visits.dart';
+/// @docImport 'page_impressions.dart';
 library;
 
 import '../content/content.dart';
@@ -43,7 +43,8 @@ extension on PagePart {
   };
 }
 
-/// The visitor stayed on a part of the page for [PartVisits.minSeenTime].
+/// The visitor stayed on a part of the page for
+/// [PageImpressions.minSeenTime].
 final class PartSeen extends AnalyticsEvent {
   const PartSeen(this.part);
 

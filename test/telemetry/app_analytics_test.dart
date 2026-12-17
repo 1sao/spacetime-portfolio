@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:spacetime_portfolio/router.dart';
 import 'package:spacetime_portfolio/telemetry/analytics.dart';
-import 'package:spacetime_portfolio/telemetry/part_visits.dart';
+import 'package:spacetime_portfolio/telemetry/page_impressions.dart';
 import 'package:spacetime_portfolio/ui/site_privacy_page.dart';
 
 import '../pump_app.dart';
@@ -35,7 +35,7 @@ void main() {
 
   testWidgets('the Landing counts as seen after minSeenTime', (tester) async {
     await pumpSite(tester);
-    await tester.pump(PartVisits.minSeenTime);
+    await tester.pump(PageImpressions.minSeenTime);
     expect(analytics.shown, [
       {'event': 'section', 'id': 'landing'},
     ]);
@@ -83,9 +83,9 @@ void main() {
   testWidgets('a scroll to a section reports it, and the time of the part '
       'left', (tester) async {
     await pumpSite(tester);
-    await tester.pump(PartVisits.minSeenTime);
+    await tester.pump(PageImpressions.minSeenTime);
     scrollToEnd(tester);
-    await tester.pump(PartVisits.minSeenTime);
+    await tester.pump(PageImpressions.minSeenTime);
     expect(analytics.shown.map((e) => (e['event'], e['id'])), [
       ('section', 'landing'),
       ('section-time', 'landing'),
@@ -98,7 +98,7 @@ void main() {
   ) async {
     await pumpSite(tester);
     scrollToEnd(tester);
-    await tester.pump(PartVisits.minSeenTime);
+    await tester.pump(PageImpressions.minSeenTime);
     analytics.events.clear();
 
     tester.container().read(routerProvider).go(SitePrivacyPage.uri.toString());
