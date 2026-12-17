@@ -7,7 +7,6 @@ import '../space/frame_snapshot.dart';
 import '../viewport/lifecycle_resumed.dart';
 import 'frame_loop.dart';
 import 'framing/focal_lengths.dart';
-import 'is_reading.dart';
 import 'pixel_art/pixel_art_renderer.dart';
 import 'remove_loading_notice.dart'
     if (dart.library.js_interop) 'remove_loading_notice_web.dart';
@@ -56,7 +55,6 @@ class SceneView extends HookConsumerWidget {
             isResumed ? opaqueSurfaces : null,
             context,
             ref.watch(pixelArtRendererProvider),
-            ref.watch(isReadingProvider),
           ),
         ),
       ),
@@ -78,7 +76,6 @@ class _ScenePainter extends CustomPainter {
     this.opaqueSurfaces,
     this.sceneContext,
     this.pixelArtRenderer,
-    this.isHeldForReading,
   ) : super(repaint: currentFrame);
 
   final SceneRenderer renderer;
@@ -88,7 +85,6 @@ class _ScenePainter extends CustomPainter {
   final OpaqueSurfaceRegistry? opaqueSurfaces;
   final BuildContext sceneContext;
   final PixelArtRenderer pixelArtRenderer;
-  final ValueListenable<bool> isHeldForReading;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -108,7 +104,6 @@ class _ScenePainter extends CustomPainter {
       hiddenRects:
           opaqueSurfaces?.rectsIn(sceneContext.findRenderObject()!).toList() ??
           [],
-      isHeldForReading: isHeldForReading.value,
     );
   }
 
@@ -119,6 +114,5 @@ class _ScenePainter extends CustomPainter {
       oldDelegate.pixelRatio != pixelRatio ||
       oldDelegate.skyFocalLength != skyFocalLength ||
       oldDelegate.opaqueSurfaces != opaqueSurfaces ||
-      oldDelegate.pixelArtRenderer != pixelArtRenderer ||
-      oldDelegate.isHeldForReading != isHeldForReading;
+      oldDelegate.pixelArtRenderer != pixelArtRenderer;
 }

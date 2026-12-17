@@ -19,7 +19,6 @@ void main() {
       skyFocalLength: 1,
       scale: 0.5,
       heldBodyViews: HeldBodyViews(),
-      twinklesPerSecond: 0,
     );
     expect(resolution.toDrawn(rect), const Rect.fromLTWH(20, 200, 400, 600));
   });

@@ -8,6 +8,7 @@ import '../space/scroll/scroll_script.dart';
 import '../space/system/body.dart';
 import 'framing/scene_screen.dart';
 import 'framing/scroll_script_provider.dart';
+import 'is_reading.dart';
 import 'page_scroll.dart';
 import 'scene_clock.dart';
 import 'shots/shot_decorators_provider.dart';
@@ -21,6 +22,7 @@ final frameSnapshotListenableProvider =
       final script = ref.watch(scrollScriptProvider);
       final shotDecorators = ref.watch(shotDecoratorsProvider);
       final screen = ref.watch(sceneScreenProvider);
+      final isReading = ref.watch(isReadingProvider);
       final bodiesInPageOrder = ref
           .watch(bodiesBySectionProvider)
           .values
@@ -46,14 +48,17 @@ final frameSnapshotListenableProvider =
           bodiesInPageOrder,
           elapsedSeconds: elapsedSeconds,
           screen: screen,
-          config: FrameConfig(isSnappingBodies: isLandingShown),
+          config: FrameConfig(
+            isSnappingBodies: isLandingShown,
+            isReading: isReading.value,
+          ),
         );
       }
 
       final currentFrame = ValueNotifier(currentSnapshot());
       void showNewFrame() => currentFrame.value = currentSnapshot();
 
-      final changes = Listenable.merge([clock, scroll]);
+      final changes = Listenable.merge([clock, scroll, isReading]);
       changes.addListener(showNewFrame);
       for (final decorator in shotDecorators) {
         clock.addTickReason(decorator.isTickNeeded);

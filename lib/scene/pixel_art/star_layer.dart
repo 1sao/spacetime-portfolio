@@ -59,6 +59,12 @@ class StarLayer {
   final PanoramaUniforms _panorama;
   final Samplers _samplers;
 
+  /// How often the stars change.
+  static const _twinklesPerSecond = 6.0;
+
+  /// How often the stars change while the visitor reads.
+  static const _readingTwinklesPerSecond = 1.5;
+
   /// The twinkles since the start, at the rate of each frame. A whole number
   /// more is the next twinkle.
   var _twinkles = 0.0;
@@ -82,12 +88,7 @@ class StarLayer {
     );
     final move = place.move;
     _panorama.set(frame.camera, panoramaTurn);
-    _set(
-      frame,
-      resolution,
-      place: place,
-      twinkleStep: _twinkleStepOf(frame, resolution),
-    );
+    _set(frame, resolution, place: place, twinkleStep: _twinkleStepOf(frame));
     resolution.drawLayer(
       canvas,
       resolution.layerParts(const [Rect.largest], parts: parts, move: move),
@@ -96,13 +97,15 @@ class StarLayer {
     );
   }
 
-  int _twinkleStepOf(FrameSnapshot frame, SceneResolution resolution) {
+  int _twinkleStepOf(FrameSnapshot frame) {
     // Add up the twinkles frame by frame, because the rate changes when the
     // visitor starts or stops reading. A step from the time alone would jump.
     final seconds = frame.elapsedSeconds;
     final lastSeconds = _twinkledSeconds ?? seconds;
-    _twinkles +=
-        math.max(seconds - lastSeconds, 0) * resolution.twinklesPerSecond;
+    final twinklesPerSecond = frame.config.isReading
+        ? _readingTwinklesPerSecond
+        : _twinklesPerSecond;
+    _twinkles += math.max(seconds - lastSeconds, 0) * twinklesPerSecond;
     _twinkledSeconds = math.max(seconds, lastSeconds);
     return _twinkles.floor();
   }

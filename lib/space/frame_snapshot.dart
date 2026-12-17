@@ -60,9 +60,12 @@ class FrameSnapshot {
 
 /// How the scene draws a frame, apart from what the frame shows.
 class FrameConfig {
-  const FrameConfig({this.isSnappingBodies = false});
+  const FrameConfig({this.isSnappingBodies = false, this.isReading = false});
 
   /// Whether the scene keeps the pixels of the hole and the bodies the same as
   /// the camera moves. True while the Landing shows.
   final bool isSnappingBodies;
+
+  /// Whether the visitor reads a section. The stars twinkle slower then.
+  final bool isReading;
 }

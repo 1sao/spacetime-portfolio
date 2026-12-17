@@ -10,7 +10,6 @@ class SceneResolution {
     required this.skyFocalLength,
     required this.scale,
     required this.heldBodyViews,
-    required this.twinklesPerSecond,
     this.enlargement,
   });
 
@@ -22,8 +21,6 @@ class SceneResolution {
   final double skyFocalLength;
 
   final HeldBodyViews heldBodyViews;
-
-  final double twinklesPerSecond;
 
   /// How each layer grows to the screen on its own. Null if the scene is one
   /// picture.
@@ -41,7 +38,6 @@ class SceneResolution {
     skyFocalLength: skyFocalLength,
     scale: scale,
     heldBodyViews: heldBodyViews,
-    twinklesPerSecond: twinklesPerSecond,
     enlargement: enlargement?.withGlide(
       ((opacity - _maxOpacityOnGrid) / (1 - _maxOpacityOnGrid)).clamp(0.0, 1.0),
     ),

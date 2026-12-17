@@ -17,12 +17,6 @@ final pixelArtRendererProvider = Provider<PixelArtRenderer>(
 /// Draws each layer of the scene small, in its art colors, and grows it to
 /// the screen with each art pixel as a square of one color.
 class PixelArtRenderer {
-  /// How often the stars change.
-  static const _twinklesPerSecond = 6.0;
-
-  /// How often the stars change while the scene holds still for reading.
-  static const _readingTwinklesPerSecond = 1.5;
-
   final _heldBodyViews = HeldBodyViews();
 
   void paint(
@@ -33,7 +27,6 @@ class PixelArtRenderer {
     required double pixelRatio,
     required double skyFocalLength,
     required List<Rect> hiddenRects,
-    required bool isHeldForReading,
   }) {
     // Whole device pixels, or the art pixels differ in size.
     final pixelSize =
@@ -43,9 +36,6 @@ class PixelArtRenderer {
       skyFocalLength: skyFocalLength,
       scale: 1 / pixelSize,
       heldBodyViews: _heldBodyViews,
-      twinklesPerSecond: isHeldForReading
-          ? _readingTwinklesPerSecond
-          : _twinklesPerSecond,
       enlargement: LayerEnlargement(
         pixelRatio: pixelRatio,
         factor: pixelSize * pixelRatio,

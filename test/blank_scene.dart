@@ -50,7 +50,6 @@ SceneResolution fullSizeResolution({required double skyFocalLength}) =>
       skyFocalLength: skyFocalLength,
       scale: 1,
       heldBodyViews: HeldBodyViews(),
-      twinklesPerSecond: 0,
     );
 
 class BlankHoleTextures implements HoleTextures {
