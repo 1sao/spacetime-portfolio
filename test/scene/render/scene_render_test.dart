@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spacetime_portfolio/content/content.dart';
 import 'package:spacetime_portfolio/providers.dart';
+import 'package:spacetime_portfolio/scene/pixel_art/pixel_art.dart';
+import 'package:spacetime_portfolio/scene/pixel_art/pixel_art_painting.dart';
 import 'package:spacetime_portfolio/scene/render/bodies/gas_textures.dart';
 import 'package:spacetime_portfolio/scene/render/hole/hole_textures.dart';
 import 'package:spacetime_portfolio/scene/render/layered_scene_renderer.dart';
@@ -105,25 +107,68 @@ void main() {
       for (final MapEntry(key: name, value: camera) in cameras.entries) {
         final frame = _frame(camera, bodies);
         final pixels = await _render(renderer, frame);
+        _expectDisksAtProjection(
+          pixels,
+          camera,
+          disks,
+          tolerance: 0.25,
+          reason: name,
+        );
+      }
+    });
+  });
 
-        for (final (disk, sphere, color) in disks) {
-          final drawn = _centroid(
-            pixels,
-            _screen,
-            color,
-            // The hole is drawn inside the lensing sphere.
-            straightTo: disk == 'the hole' ? null : (camera, sphere),
+  for (final isSnappingBodies in [false, true]) {
+    final snapping = isSnappingBodies ? ', with the bodies snapped' : '';
+    testWidgets('in pixel art$snapping, the hole and the bodies are within an '
+        'art pixel of the CPU projection', (tester) async {
+      await tester.runAsync(() async {
+        final renderer = await flatScene();
+        for (final MapEntry(key: name, value: camera) in cameras.entries) {
+          final frame = _frame(
+            camera,
+            bodies,
+            config: FrameConfig(isSnappingBodies: isSnappingBodies),
           );
-          final expected = _diskCenter(camera, sphere, _screen);
-          expect(drawn, isNotNull, reason: '$name: $disk is drawn');
-          expect(expected, isNotNull, reason: '$name: $disk is in front');
-          expect(
-            drawn!.distanceTo(expected!),
-            lessThan(0.25),
-            reason: '$name: $disk at $drawn, expected at $expected',
+          final pixels = await _renderPixelArt(renderer, frame);
+          _expectDisksAtProjection(
+            pixels,
+            camera,
+            disks,
+            tolerance: artPixelSize,
+            reason: name,
           );
         }
-      }
+      });
+    });
+  }
+
+  testWidgets('in pixel art, a body held from the last frame is drawn where '
+      'the camera moved it', (tester) async {
+    await tester.runAsync(() async {
+      final renderer = await flatScene();
+      const config = FrameConfig(isSnappingBodies: true);
+      final camera = cameras['aimed at the hole']!;
+      // The picture moves, and the camera looks the same way, so the bodies
+      // keep their pixels from the first frame.
+      final moved = Camera(
+        target: camera.target,
+        fromTarget: camera.fromTarget,
+        focalLength: camera.focalLength,
+        screenPoint: Vector2(0.5 + 3.5 * artPixelSize / _screen.width, 0.5),
+      );
+      await _renderPixelArt(renderer, _frame(camera, bodies, config: config));
+      final pixels = await _renderPixelArt(
+        renderer,
+        _frame(moved, bodies, config: config),
+      );
+      _expectDisksAtProjection(
+        pixels,
+        moved,
+        disks,
+        tolerance: artPixelSize,
+        reason: 'moved',
+      );
     });
   });
 
@@ -423,11 +468,13 @@ FrameSnapshot _frame(
   Camera camera,
   List<Sphere> bodies, {
   double spinAngle = 0,
+  FrameConfig config = const FrameConfig(),
 }) => FrameSnapshot(
   elapsedSeconds: 0,
   clocks: const Clocks(scrollTime: 0),
   screen: _screen,
   camera: camera,
+  config: config,
   bodies: [
     for (final sphere in bodies)
       BodyPose(
@@ -438,6 +485,61 @@ FrameSnapshot _frame(
       ),
   ],
 );
+
+/// Expects each of [disks] drawn within [tolerance] pixels of its projection
+/// by [camera].
+void _expectDisksAtProjection(
+  ByteData pixels,
+  Camera camera,
+  List<(String, Sphere, Color)> disks, {
+  required double tolerance,
+  required String reason,
+}) {
+  for (final (disk, sphere, color) in disks) {
+    final drawn = _centroid(
+      pixels,
+      _screen,
+      color,
+      // The hole is drawn inside the lensing sphere.
+      straightTo: disk == 'the hole' ? null : (camera, sphere),
+    );
+    final expected = _diskCenter(camera, sphere, _screen);
+    expect(drawn, isNotNull, reason: '$reason: $disk is drawn');
+    expect(expected, isNotNull, reason: '$reason: $disk is in front');
+    expect(
+      drawn!.distanceTo(expected!),
+      lessThan(tolerance),
+      reason: '$reason: $disk at $drawn, expected at $expected',
+    );
+  }
+}
+
+/// [frame] drawn as the site draws it, at a pixel ratio of 1.
+Future<ByteData> _renderPixelArt(
+  SceneRenderer renderer,
+  FrameSnapshot frame,
+) async {
+  final screen = frame.screen;
+  final size = Size(screen.width, screen.height);
+  final recorder = PictureRecorder();
+  renderer.paintPixelArt(
+    Canvas(recorder),
+    size,
+    frame,
+    pixelRatio: 1,
+    skyFocalLength: frame.camera.focalLength,
+    hiddenRects: const [],
+  );
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(
+    screen.width.toInt(),
+    screen.height.toInt(),
+  );
+  picture.dispose();
+  final pixels = await image.toByteData();
+  image.dispose();
+  return pixels!;
+}
 
 Future<ByteData> _render(SceneRenderer renderer, FrameSnapshot frame) async {
   final screen = frame.screen;
