@@ -386,7 +386,8 @@ Future<SceneRenderer> _renderer(
       bodiesProvider.overrideWithValue({
         for (final (i, look) in bodies.indexed) ids[i]: _bodyWith(look),
       }),
-      // No test looks at the sky's stars, so baking them would be wasted.
+      // Give a sky of one color, and art colors that keep each color, so that
+      // a test sees the scene's own colors.
       sceneTexturesProvider.overrideWith((ref) async {
         final textures = blankSceneTextures(
           gas: gasTextures,
@@ -394,7 +395,7 @@ Future<SceneRenderer> _renderer(
           skyColor: skyColor,
           art: await ownColorTables(),
         );
-        ref.onDispose(textures.dispose);
+        ref.onDispose(textures.disposeAll);
         return textures;
       }),
     ],

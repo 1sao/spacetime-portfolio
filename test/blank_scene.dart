@@ -25,6 +25,16 @@ SceneTextures blankSceneTextures({
   art: art ?? PixelArtTables.blank(),
 );
 
+extension SceneTexturesDisposal on SceneTextures {
+  /// Disposes [sky] and [art] too, which [SceneTextures.dispose] leaves to
+  /// the provider that made them.
+  void disposeAll() {
+    dispose();
+    sky.dispose();
+    art.dispose();
+  }
+}
+
 /// Art colors that keep each color as it is, up to the table's steps, so that
 /// a test sees the scene's own colors.
 Future<PixelArtTables> ownColorTables() async => PixelArtTables(
