@@ -5,7 +5,7 @@ import 'dart:ui';
 import 'package:vector_math/vector_math_64.dart' show Vector3;
 
 import '../../space/rgb.dart';
-import '../render/shader/pixels_image.dart';
+import '../render/shader/image_of_pixels.dart';
 import '../render/sky/sky_image.dart';
 import 'puffs.dart';
 import 'ramps.dart';

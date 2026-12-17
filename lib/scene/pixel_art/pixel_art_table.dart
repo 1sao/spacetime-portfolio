@@ -6,7 +6,7 @@ import 'dart:ui';
 import '../../space/rgb.dart';
 import '../../space/system/body_look.dart';
 import '../render/shader/blank_image.dart';
-import '../render/shader/pixels_image.dart';
+import '../render/shader/image_of_pixels.dart';
 import 'body_ramps.dart';
 import 'dissolve.dart';
 import 'pixel_art.dart';

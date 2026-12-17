@@ -4,7 +4,7 @@ import 'dart:ui';
 import 'package:flutter/widgets.dart' show Matrix4;
 
 import '../render/shader/blank_image.dart';
-import '../render/shader/pixels_image.dart';
+import '../render/shader/image_of_pixels.dart';
 
 /// Fades a frame out pixel by pixel, in the order of a Bayer matrix. An opacity
 /// would mix the colors of two frames, and the mixed ones are not in any
