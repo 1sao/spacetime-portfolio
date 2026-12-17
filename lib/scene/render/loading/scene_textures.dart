@@ -25,7 +25,7 @@ final sceneTexturesProvider = FutureProvider<SceneTextures>((ref) async {
   // so that the CPU works while the step compiles in the background.
   final sky = await Nebula.compute().toImage(
     ramps: nebulaRamps,
-    change: ungraded,
+    change: (color) => color.withoutPixelArtContrastAndSaturation,
   );
   ref.ownOrStop(sky.dispose);
   final art = await PixelArtTables.compute();
