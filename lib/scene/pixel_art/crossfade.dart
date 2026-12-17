@@ -9,12 +9,12 @@ import '../render/shader/image_of_pixels.dart';
 /// Fades a frame out pixel by pixel, in the order of a Bayer matrix. An opacity
 /// would mix the colors of two frames, and the mixed colors are not art
 /// colors.
-class Dissolve {
-  const Dissolve._(this._masks);
+class Crossfade {
+  const Crossfade._(this._masks);
 
-  /// A dissolve that shows all of the outgoing frame until the crossfade ends,
-  /// for tests that do not check the dissolve.
-  Dissolve.blank() : this._([blankImage()]);
+  /// A crossfade that shows all of the outgoing frame until the crossfade ends,
+  /// for tests that do not check the crossfade.
+  Crossfade.blank() : this._([blankImage()]);
 
   /// The art pixels across one tile.
   static const _tileSize = 4;
@@ -22,9 +22,9 @@ class Dissolve {
   /// One tile for each number of pixels that still show: none to all.
   final List<Image> _masks;
 
-  static Future<Dissolve> compute() async {
+  static Future<Crossfade> compute() async {
     const pixels = _tileSize * _tileSize;
-    return Dissolve._([
+    return Crossfade._([
       for (var shown = 0; shown <= pixels; shown++)
         await imageOfPixels(
           Uint32List.fromList([

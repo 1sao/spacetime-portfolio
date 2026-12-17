@@ -53,7 +53,7 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
         return CrossfadeSceneRenderer(
           current: makeRenderer(),
           outgoing: makeRenderer(),
-          dissolve: textures.art.dissolve,
+          crossfade: textures.art.crossfade,
         );
       },
       // A shader that fails to load fails again, and a retry delays the scene.

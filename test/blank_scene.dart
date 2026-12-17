@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:spacetime_portfolio/scene/pixel_art/dissolve.dart';
+import 'package:spacetime_portfolio/scene/pixel_art/crossfade.dart';
 import 'package:spacetime_portfolio/scene/pixel_art/held_body_views.dart';
 import 'package:spacetime_portfolio/scene/pixel_art/pixel_art_table.dart';
 import 'package:spacetime_portfolio/scene/pixel_art/tone.dart';
@@ -40,7 +40,7 @@ extension SceneTexturesDisposal on SceneTextures {
 Future<PixelArtTables> ownColorTables() async => PixelArtTables(
   await PixelArtTable.of((color) => color.toBytes()),
   const {},
-  Dissolve.blank(),
+  Crossfade.blank(),
 );
 
 /// The scene at full size, one pixel for each logical pixel.

@@ -1,7 +1,7 @@
 import 'dart:ui';
 
 import '../../space/frame_snapshot.dart';
-import '../pixel_art/dissolve.dart';
+import '../pixel_art/crossfade.dart';
 import 'scene_renderer.dart';
 import 'scene_resolution.dart';
 
@@ -11,12 +11,12 @@ class CrossfadeSceneRenderer implements SceneRenderer {
   const CrossfadeSceneRenderer({
     required this.current,
     required this.outgoing,
-    required this.dissolve,
+    required this.crossfade,
   });
 
   final SceneRenderer current;
   final SceneRenderer outgoing;
-  final Dissolve dissolve;
+  final Crossfade crossfade;
 
   @override
   void paint(
@@ -34,19 +34,19 @@ class CrossfadeSceneRenderer implements SceneRenderer {
     current.paint(
       canvas,
       frame,
-      resolution.inDissolve(1 - opacity),
+      resolution.inCrossfade(1 - opacity),
       parts: parts,
     );
-    // Draw the outgoing frame in a layer, so that the dissolve removes the
+    // Draw the outgoing frame in a layer, so that the crossfade removes the
     // same pixels from all its layers.
     canvas.saveLayer(null, Paint());
     outgoing.paint(
       canvas,
       fadingFrame,
-      resolution.inDissolve(opacity),
+      resolution.inCrossfade(opacity),
       parts: parts,
     );
-    dissolve.apply(
+    crossfade.apply(
       canvas,
       opacity,
       artPixel: resolution.enlargement == null ? 1 : 1 / resolution.scale,

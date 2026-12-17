@@ -36,10 +36,9 @@ fragments do not yet move the scene.
   by about an art pixel, and moved to its place in the current frame.
   Without this, each small turn changes a few of its art pixels.
 - **A crossfade draws two frames,** each with its own shaders: Skwasm
-  changes the uniforms of a shader that has already drawn. The crossfade is
-  a dissolve: the new frame's art pixels replace the old frame's, a few at
-  a time. It does not mix the two frames, because a mix of two art colors
-  is not an art color.
+  changes the uniforms of a shader that has already drawn. The new frame's
+  art pixels replace the old frame's, a few at a time. It does not mix the
+  two frames, because a mix of two art colors is not an art color.
 - **The hole bends the light:** the bending shows only near the hole. Inside
   a sphere around it, a ray follows a path baked once at load into a table,
   by how far from the hole the ray would pass. A body's shader looks for the
@@ -122,7 +121,7 @@ lib/
                screen's size and the page's measurements, one file
                each, with the framings they use
     pixel_art/ the art colors, the drawing of each layer small and its
-               growth to the screen, the dissolve, the stars, the nebula,
+               growth to the screen, the crossfade, the stars, the nebula,
                the hold while the visitor reads, and the letters of the
                body titles
     render/    the renderers, the look of the hole and the light on the

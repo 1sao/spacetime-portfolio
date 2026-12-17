@@ -8,19 +8,19 @@ import '../../space/system/body_look.dart';
 import '../render/shader/blank_image.dart';
 import '../render/shader/image_of_pixels.dart';
 import 'body_ramps.dart';
-import 'dissolve.dart';
+import 'crossfade.dart';
 import 'pixel_art.dart';
 import 'ramps.dart';
 
 /// The images that turn the scene's colors into art colors, and fade frames
 /// out pixel by pixel.
 class PixelArtTables {
-  const PixelArtTables(this.scene, this._bodies, this.dissolve);
+  const PixelArtTables(this.scene, this._bodies, this.crossfade);
 
   /// Tables that turn every color black, for tests that do not check the
   /// scene's colors.
   PixelArtTables.blank()
-    : this(PixelArtTable._(blankImage()), const {}, Dissolve.blank());
+    : this(PixelArtTable._(blankImage()), const {}, Crossfade.blank());
 
   static Future<PixelArtTables> compute() async {
     final tables = <PixelArtTable>[];
@@ -34,7 +34,7 @@ class PixelArtTables {
       return PixelArtTables(await tableOf(sceneRamps), {
         for (final MapEntry(key: look, value: ramps) in bodyRamps.entries)
           look: await tableOf(ramps),
-      }, await Dissolve.compute());
+      }, await Crossfade.compute());
     } catch (_) {
       // Dispose the tables made before the error, because nothing owns them.
       for (final table in tables) {
@@ -46,7 +46,7 @@ class PixelArtTables {
 
   final PixelArtTable scene;
   final Map<BodyLook, PixelArtTable> _bodies;
-  final Dissolve dissolve;
+  final Crossfade crossfade;
 
   /// The table of the body with [look], or [scene] for a look with no ramps
   /// of its own.
@@ -54,7 +54,7 @@ class PixelArtTables {
 
   void dispose() {
     scene.dispose();
-    dissolve.dispose();
+    crossfade.dispose();
     for (final table in _bodies.values) {
       table.dispose();
     }

@@ -33,10 +33,10 @@ class SceneResolution {
   /// 1 is full size, 0.5 is half the width and half the height.
   final double scale;
 
-  /// For a frame that a dissolve shows at [opacity]. Keeps the frame's layers
+  /// For a frame that a crossfade shows at [opacity]. Keeps the frame's layers
   /// on the screen's grid of art pixels until most of the frame shows. Without
-  /// this, the dissolve would cut their art pixels.
-  SceneResolution inDissolve(double opacity) => SceneResolution(
+  /// this, the crossfade would cut their art pixels.
+  SceneResolution inCrossfade(double opacity) => SceneResolution(
     pixelRatio: pixelRatio,
     skyFocalLength: skyFocalLength,
     scale: scale,
