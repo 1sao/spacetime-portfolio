@@ -18,9 +18,6 @@ class HoleUniforms {
     shader.getUniformVec3('uDiskInnerColor').setRgb(look.diskInnerColor);
     shader.getUniformVec3('uDiskOuterColor').setRgb(look.diskOuterColor);
     shader.getSingleUniformFloat('uDiskBrightness').set(look.diskBrightness);
-    shader.getUniformVec3('uJetColor').setRgb(look.jetColor);
-    shader.getSingleUniformFloat('uJetBrightness').set(look.jetBrightness);
-    shader.getSingleUniformFloat('uJetLength').set(look.jetLength);
     shader.getUniformVec3('uGlowColor').setRgb(look.glowColor);
     shader.getUniformVec3('uTint').setRgb(look.tint);
     shader.getUniformVec3('uContrast').setRgb(look.contrast);
