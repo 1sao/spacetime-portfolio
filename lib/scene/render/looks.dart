@@ -86,7 +86,7 @@ class HoleLook {
     this.pull = 0.00273,
     this.diskInnerColor = const Rgb(1, 0.8, 0.6),
     this.diskOuterColor = const Rgb(0.5, 0.46, 0.4),
-    this.diskBrightness = 0.75,
+    this.diskBrightness = 0.675,
     this.glowColor = const Rgb(1, 0.9, 0.85),
     this.tint = const Rgb(1, 0.9, 0.85),
     this.contrast = const Rgb(1.5, 1.6, 1.7),
@@ -103,6 +103,7 @@ class HoleLook {
   final Rgb diskInnerColor;
   final Rgb diskOuterColor;
 
+  /// Low enough that the brightest gas keeps its tones.
   final double diskBrightness;
 
   /// The color of the glow around the hole. Its brightness comes from the

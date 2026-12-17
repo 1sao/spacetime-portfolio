@@ -20,9 +20,7 @@ import 'scene_resolution.dart';
 final layeredSceneRendererProvider = FutureProvider.autoDispose
     .family<SceneRenderer, SceneDetail>(
       (ref, detail) async {
-        final look = ref.watch(
-          looksProvider.select((looks) => looks.hole.dimmed),
-        );
+        final look = ref.watch(looksProvider.select((looks) => looks.hole));
         final (program, starProgram, textures, createBodyLayers) = await (
           FragmentProgram.fromAsset(holeLayerAsset),
           FragmentProgram.fromAsset(starLayerAsset),
@@ -157,22 +155,4 @@ class LayeredSceneRenderer implements SceneRenderer {
         );
     }
   }
-}
-
-extension on HoleLook {
-  static const _diskDimming = 0.9;
-
-  // TODO: Give the bodies' layers the dimmer disk too. Until then, the hole's
-  //  light in front of a body is a little brighter than the disk around it.
-
-  /// This look with a dimmer disk, so that the brightest gas keeps its tones.
-  HoleLook get dimmed => HoleLook(
-    pull: pull,
-    diskInnerColor: diskInnerColor,
-    diskOuterColor: diskOuterColor,
-    diskBrightness: diskBrightness * _diskDimming,
-    glowColor: glowColor,
-    tint: tint,
-    contrast: contrast,
-  );
 }

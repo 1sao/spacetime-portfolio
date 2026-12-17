@@ -19,7 +19,7 @@ import 'package:spacetime_portfolio/space/station/station.dart';
 import 'package:spacetime_portfolio/space/system/body.dart';
 import 'package:spacetime_portfolio/space/system/body_look.dart';
 import 'package:spacetime_portfolio/space/system/system.dart';
-import 'package:vector_math/vector_math_64.dart' show Sphere, Vector3;
+import 'package:vector_math/vector_math_64.dart' show Sphere, Vector2, Vector3;
 
 import '../../blank_scene.dart';
 
@@ -124,18 +124,24 @@ void main() {
     testWidgets('the light of the disk is in front of a $look behind the '
         'disk', (tester) async {
       await tester.runAsync(() async {
+        final center = behindDisk();
         final renderer = await container.load(SceneDetail.full);
         final pixels = await _render(
           renderer.paint,
-          frameWith(_poseAt(behindDisk()), index: index()),
+          frameWith(_poseAt(center), index: index()),
         );
         final without = await _render(renderer.paint, frameWithoutBodies());
 
-        final litPixels = _pixels.where(
-          (pixel) =>
-              pixels.red(pixel) != without.red(pixel) &&
-              without.red(pixel) > _minLitRed,
-        );
+        // The pixels of the disk in front of the body, short of its edge. The
+        // body has a radius of 1.
+        final middle = camera.project(center, _screen)!;
+        final radius =
+            0.9 * camera.focalLength / camera.position.distanceTo(center);
+        final litPixels = _pixels.where((pixel) {
+          final (x, y) = pixel;
+          return (Vector2(x + 0.5, y + 0.5) - middle).length < radius &&
+              without.red(pixel) > _minLitRed;
+        });
         expect(litPixels.length, greaterThan(20));
         for (final pixel in litPixels) {
           expect(
