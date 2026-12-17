@@ -74,8 +74,8 @@ class SkyNoise {
     final across = _smoothed(x - left);
     final up = _smoothed(y - bottom);
     final deep = _smoothed(z - back);
-    // Written out, because closures and records here make it about twice as
-    // slow in JavaScript.
+    // Written out, because closures here make it about twice as slow in
+    // JavaScript.
     final leftColumn = _permutation[left & 255];
     final rightColumn = _permutation[(left + 1) & 255];
     final (bottomRow, topRow) = (bottom & 255, (bottom + 1) & 255);

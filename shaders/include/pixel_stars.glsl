@@ -72,8 +72,9 @@ CubeFace faceOf(vec3 direction) {
 }
 
 // Where direction is on face, from -1 to 1 on each axis, in equal angles.
-// Equal steps of the face's own units give cells near its corners a third of
-// the angle across, and so three times as many stars.
+// Equal steps of the face's own units give cells near its corners about a
+// fifth of the sky of a cell in its middle, and so about five times as many
+// stars.
 vec2 placeOn(CubeFace face, vec3 direction) {
   vec2 slope =
     vec2(dot(direction, face.across), dot(direction, face.up)) /

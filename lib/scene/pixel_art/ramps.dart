@@ -4,8 +4,8 @@ import 'package:flutter/painting.dart' show HSVColor;
 
 import '../../space/rgb.dart';
 
-/// The colors of one material, from its shadow to its brightest light. The hue
-/// turns as they get lighter: shadows are cold and lights are warm.
+/// The colors of one material, from its shadow to its brightest light. In most,
+/// the hue turns as they get lighter: shadows are cold and lights are warm.
 typedef Ramp = List<Color>;
 
 const _fire = [

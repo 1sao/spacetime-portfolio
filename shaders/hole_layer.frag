@@ -26,9 +26,9 @@ const float gasLiftExponent = 0.6;
 
 out vec4 fragColor;
 
-// color with more hue: farther from a gray of its brightest channel. A faint
-// color gets up to twice its hue, and a color at 1 keeps it.
-vec3 moreHue(vec3 color) {
+// color with more saturation: farther from a gray of its brightest channel. A
+// faint color gets up to twice its saturation, and a color at 1 keeps it.
+vec3 moreSaturation(vec3 color) {
   float brightest = max(color.r, max(color.g, color.b));
   return max(mix(vec3(brightest), color, 2.0 - brightest), 0.0);
 }
@@ -91,7 +91,7 @@ void main() {
   // length of the ray in it: seen from above, the disk in front looks clear.
   float caughtBrightest = max(caught.r, max(caught.g, caught.b));
   if (caughtBrightest > minLiftedGasLight) {
-    caught = moreHue(
+    caught = moreSaturation(
       caught * pow(caughtBrightest, gasLiftExponent) / caughtBrightest
     );
   }
@@ -106,7 +106,7 @@ void main() {
   vec3 sky = skyImageAt(skyAfterHole(skyBeforeHole(pixel), pass));
   // Give the hole's light more hue. Without this, faint gas is nearly gray,
   // and takes the art colors of a gray sky.
-  vec3 notCaught = min(mix(sky, moreHue(notCaughtGraded), covers), 1.0);
+  vec3 notCaught = min(mix(sky, moreSaturation(notCaughtGraded), covers), 1.0);
   // Only the shadow and bright gas hide the stars. Elsewhere, this layer adds
   // its light to them.
   float hidesStars = max(shadowCoverage, covers);

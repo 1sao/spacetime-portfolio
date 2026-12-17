@@ -7,12 +7,12 @@
 // lib/scene/render/bodies/kepler_textures.dart. Each one tiles, and has a
 // border of one texel copied from the opposite edge, so that bilinear
 // filtering wraps (Flutter's samplers clamp).
-//   uKind 0: the surface, 1024 texels. R: streaks, for the clouds. G:
+//   uKind 0: the surface, 256 texels. R: streaks, for the clouds. G:
 //            rounded blobs with dark gaps between, for the land. B:
 //            slow changes that set how much land is dry and how much the
 //            clouds swirl.
-//   uKind 1: noise in each channel, 64 texels.
-//   uKind 2: dark patches for the land in its red channel, 512 texels.
+//   uKind 1: noise in each channel, 64 texels, shrunk to 8.
+//   uKind 2: dark patches for the land in its red channel, 64 texels.
 // uResolution is the texels across, with the border.
 
 #include <flutter/runtime_effect.glsl>
