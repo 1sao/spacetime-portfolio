@@ -5,13 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spacetime_portfolio/providers.dart';
 import 'package:spacetime_portfolio/scene/framing/landing_station.dart';
+import 'package:spacetime_portfolio/scene/pixel_art/art_pixel_grid.dart';
 import 'package:spacetime_portfolio/scene/render/hole/hole_textures.dart';
 import 'package:spacetime_portfolio/scene/render/layered_scene_renderer.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_detail.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_textures.dart';
 import 'package:spacetime_portfolio/scene/render/looks.dart';
 import 'package:spacetime_portfolio/scene/render/scene_renderer.dart';
-import 'package:spacetime_portfolio/scene/render/scene_resolution.dart';
 import 'package:spacetime_portfolio/space/camera/camera.dart';
 import 'package:spacetime_portfolio/space/clocks.dart';
 import 'package:spacetime_portfolio/space/frame_snapshot.dart';
@@ -182,7 +182,7 @@ const _screen = Screen(width: 900, height: 600);
 typedef _Paint = void Function(
   Canvas canvas,
   FrameSnapshot frame,
-  SceneResolution resolution, {
+  ArtPixelGrid grid, {
   required List<Rect> parts,
 });
 
@@ -191,7 +191,7 @@ Future<ByteData> _render(_Paint paint, FrameSnapshot frame) async {
   paint(
     Canvas(recorder),
     frame,
-    fullSizeResolution(skyFocalLength: 400),
+    fullSizeGrid,
     parts: [Rect.fromLTWH(0, 0, _screen.width, _screen.height)],
   );
   final picture = recorder.endRecording();

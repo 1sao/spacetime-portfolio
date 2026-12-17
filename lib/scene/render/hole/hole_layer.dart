@@ -1,11 +1,11 @@
 import 'dart:ui';
 
 import '../../../space/frame_snapshot.dart';
+import '../../pixel_art/art_pixel_grid.dart';
 import '../../pixel_art/sky_panorama.dart';
 import '../../pixel_art/star_layer.dart';
 import '../loading/scene_textures.dart';
 import '../looks.dart';
-import '../scene_resolution.dart';
 import '../shader/camera_uniforms.dart';
 import '../shader/checked_uniforms.dart';
 import '../shader/samplers.dart';
@@ -52,10 +52,10 @@ class HoleLayer {
 
   void set(
     FrameSnapshot frame,
-    SceneResolution resolution, {
+    ArtPixelGrid grid, {
     required Offset drawnToSnapped,
   }) {
-    _camera.set(frame, resolution, drawnToSnapped: drawnToSnapped);
+    _camera.set(frame, grid, drawnToSnapped: drawnToSnapped);
     _hole.set(spinTime: frame.clocks.holeSpinTime);
     _panoramaUniforms.set(frame);
     _samplers.set([..._images, _sky, _artTable]);
@@ -65,10 +65,10 @@ class HoleLayer {
   void paintBehind(
     Canvas canvas,
     FrameSnapshot frame,
-    SceneResolution resolution, {
+    ArtPixelGrid grid, {
     required List<Rect> parts,
   }) {
-    _stars.paint(canvas, frame, resolution, parts: parts);
+    _stars.paint(canvas, frame, grid, parts: parts);
   }
 
   void dispose() {

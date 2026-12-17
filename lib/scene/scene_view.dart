@@ -6,7 +6,6 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../space/frame_snapshot.dart';
 import '../viewport/lifecycle_resumed.dart';
 import 'frame_loop.dart';
-import 'framing/focal_lengths.dart';
 import 'pixel_art/pixel_art_painting.dart';
 import 'remove_loading_notice.dart'
     if (dart.library.js_interop) 'remove_loading_notice_web.dart';
@@ -39,9 +38,6 @@ class SceneView extends HookConsumerWidget {
     // Watch the device pixel ratio, so that the art pixels grow with the
     // browser's zoom.
     final pixelRatio = MediaQuery.devicePixelRatioOf(context);
-    final skyFocalLength = ref.watch(
-      focalLengthsProvider.select((focalLengths) => focalLengths.sky),
-    );
     return switch (ref.watch(sceneRendererProvider)) {
       AsyncData(value: final renderer) => RepaintBoundary(
         child: CustomPaint(
@@ -50,7 +46,6 @@ class SceneView extends HookConsumerWidget {
             renderer,
             currentFrame,
             pixelRatio,
-            skyFocalLength,
             // The page can move over a still scene with no new frame.
             isResumed ? opaqueSurfaces : null,
             context,
@@ -71,7 +66,6 @@ class _ScenePainter extends CustomPainter {
     this.renderer,
     this.currentFrame,
     this.pixelRatio,
-    this.skyFocalLength,
     this.opaqueSurfaces,
     this.sceneContext,
   ) : super(repaint: currentFrame);
@@ -79,7 +73,6 @@ class _ScenePainter extends CustomPainter {
   final SceneRenderer renderer;
   final ValueListenable<FrameSnapshot> currentFrame;
   final double pixelRatio;
-  final double skyFocalLength;
   final OpaqueSurfaceRegistry? opaqueSurfaces;
   final BuildContext sceneContext;
 
@@ -96,7 +89,6 @@ class _ScenePainter extends CustomPainter {
       size,
       frame,
       pixelRatio: pixelRatio,
-      skyFocalLength: skyFocalLength,
       hiddenRects:
           opaqueSurfaces?.rectsIn(sceneContext.findRenderObject()!).toList() ??
           [],
@@ -108,6 +100,5 @@ class _ScenePainter extends CustomPainter {
       oldDelegate.renderer != renderer ||
       oldDelegate.currentFrame != currentFrame ||
       oldDelegate.pixelRatio != pixelRatio ||
-      oldDelegate.skyFocalLength != skyFocalLength ||
       oldDelegate.opaqueSurfaces != opaqueSurfaces;
 }

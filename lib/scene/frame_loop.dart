@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers.dart';
 import '../space/frame_snapshot.dart';
 import '../space/scroll/scroll_script.dart';
+import 'framing/focal_lengths.dart';
 import 'framing/scene_screen.dart';
 import 'framing/scroll_script_provider.dart';
 import 'is_reading.dart';
@@ -23,6 +24,9 @@ final frameSnapshotListenableProvider =
       final shotDecorators = ref.watch(shotDecoratorsProvider);
       final screen = ref.watch(sceneScreenProvider);
       final isReading = ref.watch(isReadingProvider);
+      final skyFocalLength = ref.watch(
+        focalLengthsProvider.select((focalLengths) => focalLengths.sky),
+      );
       final bodiesInPageOrder = ref
           .watch(bodiesBySectionProvider)
           .values
@@ -48,6 +52,7 @@ final frameSnapshotListenableProvider =
         outgoingFrame: outgoingFrame,
         config: FrameConfig(
           isSnappingBodies: script.isLandingAt(scroll.pageOffset.value),
+          skyFocalLength: skyFocalLength,
         ),
         cameraYaw: cameraYaw,
         twinkleStep: twinkleStep,

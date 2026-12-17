@@ -5,11 +5,11 @@ import '../../space/frame_snapshot.dart';
 import '../../space/system/system.dart';
 import '../render/hole/lensing_radius.dart';
 import '../render/looks.dart';
-import '../render/scene_resolution.dart';
 import '../render/shader/camera_uniforms.dart';
 import '../render/shader/checked_uniforms.dart';
 import '../render/shader/samplers.dart';
 import '../render/shader/uniform_values.dart';
+import 'art_pixel_grid.dart';
 import 'sky_panorama.dart';
 
 const starLayerAsset = 'shaders/star_layer.frag';
@@ -62,16 +62,16 @@ class StarLayer {
   void paint(
     Canvas canvas,
     FrameSnapshot frame,
-    SceneResolution resolution, {
+    ArtPixelGrid grid, {
     required List<Rect> parts,
   }) {
     // The hole's layer is see-through for the stars.
     canvas.drawColor(const Color(0xFF000000), .src);
     // Put the layer's art pixels on the panorama, so that each star keeps its
     // pixels as the camera turns, and moves by device pixels.
-    final starsOnGrid = resolution.grid.snap(SkyPanorama.originOn(frame));
+    final starsOnGrid = grid.snap(SkyPanorama.originOn(frame));
     _panorama.set(frame);
-    _set(frame, resolution, drawnToSnapped: starsOnGrid.drawnToSnapped);
+    _set(frame, grid, drawnToSnapped: starsOnGrid.drawnToSnapped);
     starsOnGrid.draw(
       canvas,
       starsOnGrid.partsToDraw(const [Rect.largest], shownIn: parts),
@@ -81,15 +81,15 @@ class StarLayer {
 
   void _set(
     FrameSnapshot frame,
-    SceneResolution resolution, {
+    ArtPixelGrid grid, {
     required Offset drawnToSnapped,
   }) {
-    _camera.set(frame, resolution, drawnToSnapped: drawnToSnapped);
+    _camera.set(frame, grid, drawnToSnapped: drawnToSnapped);
     // A shorter focal length shows more of the sky, so the sky gets fewer
     // stars, and the screen has as many as before.
-    final countScale = math.pow(resolution.skyFocalLength / 1000, 2);
+    final countScale = math.pow(frame.config.skyFocalLength / 1000, 2);
     // In radians, in the middle of the screen.
-    final artPixelAngle = 1 / (resolution.scale * frame.camera.focalLength);
+    final artPixelAngle = 1 / (grid.scale * frame.camera.focalLength);
     final cells = <double>[];
     final chances = <double>[];
     final margins = <double>[];

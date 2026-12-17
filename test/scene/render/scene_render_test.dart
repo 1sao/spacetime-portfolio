@@ -528,7 +528,6 @@ Future<ByteData> _renderPixelArt(
     size,
     frame,
     pixelRatio: 1,
-    skyFocalLength: frame.camera.focalLength,
     hiddenRects: const [],
   );
   final picture = recorder.endRecording();
@@ -549,7 +548,7 @@ Future<ByteData> _render(SceneRenderer renderer, FrameSnapshot frame) async {
   renderer.paint(
     Canvas(recorder),
     frame,
-    fullSizeResolution(skyFocalLength: frame.camera.focalLength),
+    fullSizeGrid,
     parts: [Rect.fromLTWH(0, 0, screen.width, screen.height)],
   );
   final picture = recorder.endRecording();

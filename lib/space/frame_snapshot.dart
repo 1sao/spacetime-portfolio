@@ -75,9 +75,17 @@ class FrameSnapshot {
 
 /// How the scene draws a frame, apart from what the frame shows.
 class FrameConfig {
-  const FrameConfig({this.isSnappingBodies = false});
+  const FrameConfig({
+    this.isSnappingBodies = false,
+    this.skyFocalLength = 1000,
+  });
 
   /// Whether the scene keeps the pixels of the hole and the bodies the same as
   /// the camera moves. True while the Landing shows.
   final bool isSnappingBodies;
+
+  /// The focal length that the stars are placed for. It stays the same
+  /// between framings. The default, 1000, is the one that the stars' counts
+  /// are for.
+  final double skyFocalLength;
 }
