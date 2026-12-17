@@ -1,4 +1,4 @@
-// The hole's look and its path table. The disk, the jets and the contrast curve
+// The hole's look. The disk and the contrast curve
 // are from "Black Hole" by nethe550 (https://www.shadertoy.com/view/tXsGR2),
 // MIT license.
 //
@@ -15,28 +15,19 @@ uniform float uPull;
 uniform vec3 uDiskInnerColor;
 uniform vec3 uDiskOuterColor;
 uniform float uDiskBrightness;
-uniform vec3 uJetColor;
-uniform float uJetBrightness;
-uniform float uJetLength;
-uniform vec3 uGlowColor;
 uniform vec3 uTint;
 uniform vec3 uContrast;
-// The disk's pattern and the path table, from hole_textures.frag.
+// The disk's pattern, from hole_textures.frag. Include hole_path.glsl right
+// after this file, so that its sampler comes next.
 uniform sampler2D uDiskPattern;
-uniform sampler2D uPath;
-
-// asinh(x), which this GLSL lacks.
-float inverseSinh(float x) {
-  float size = abs(x);
-  return sign(x) * log(size + sqrt(size * size + 1.0));
-}
-
-// A value of the path table (hole.glsl) at impact parameter share, b over
-// the lensing sphere's radius, from 0 to 1.
-float pathValue(float share, float row) {
-  vec4 texel = texture(uPath, vec2(share, (row + 0.5) / pathRows));
-  return texel.r + (texel.g - 0.5) / 255.0;
-}
+// The extra power the disk's pattern is raised to, so that its bright parts
+// are brighter and its dark parts darker.
+const float diskPatternContrast = 0.5;
+// The most light of the disk, in its brightest channel, that heldLight keeps
+// as it is. Brighter light grows only by its logarithm.
+const float maxLinearDiskLight = 0.5;
+// How much of the glow takes the gas's pattern: 0 is none, 1 is all of it.
+const float glowPatternShare = 0.3;
 
 // The light that the march adds for each hole unit of path at r from the
 // hole. The march adds light for each step of holeStep at the ray's speed,
@@ -48,38 +39,18 @@ float lightPerLength(float r, float sphere) {
   return 1.0 / (holeStep * speed);
 }
 
-// The jets' light along the straight piece from a to b, in hole units.
-// sphere is the lensing sphere's radius, in hole units.
-vec3 jetLight(vec3 a, vec3 b, float sphere) {
-  vec3 piece = b - a;
-  float len = length(piece);
-  if (len <= 0.0) return vec3(0.0);
-  vec3 direction = piece / len;
-  float aa = dot(direction.xz, direction.xz);
-  float bb = 2.0 * dot(a.xz, direction.xz);
-  // Most of the light comes from the piece's point nearest the jets' axis,
-  // so the jets' width and fade are taken there.
-  float alongToAxis = aa < 1e-6 ? 0.5 * len : clamp(-bb / (2.0 * aa), 0.0, len);
-  vec3 nearAxis = a + direction * alongToAxis;
-  float r = length(nearAxis);
-  float jetPulse = sin(uDiskAngle * 20.0) * 0.5 + 0.5;
-  float spread = abs(nearAxis.y * nearAxis.y * (0.00625 + jetPulse * 0.0125));
-  // The integral of 1 / sqrt(d^2 + spread^2) along the piece, where d is
-  // the distance from the jets' axis, in closed form.
-  float cc = dot(a.xz, a.xz) + spread * spread + 4e-4;
-  float jets;
-  if (aa < 1e-6) {
-    jets = len * inversesqrt(cc);
-  } else {
-    float scale = inversesqrt(max(4.0 * aa * cc - bb * bb, 1e-12));
-    jets = (inverseSinh((2.0 * aa * len + bb) * scale) -
-      inverseSinh(bb * scale)) * inversesqrt(aa);
-  }
-  float jetLength = uJetLength / holeUnit(uDiskOuter);
-  float jetFade = smoothstep(0.0, 1.0, r - holeHorizon) *
-    smoothstep(jetLength, 0.5 * jetLength, r);
-  return uJetColor *
-    (jets * uJetBrightness * jetFade * lightPerLength(r, sphere));
+// The disk's pattern at point, in hole units, as the disk turns: about 0.5
+// on average, up to about 1.2.
+float diskPatternAt(vec3 point) {
+  float angle = uDiskAngle - dot(point.xz, point.xz) * 0.6;
+  float cosAngle = cos(angle);
+  float sinAngle = sin(angle);
+  vec2 patternPoint = vec2(
+    -point.x * cosAngle + point.z * sinAngle,
+    -point.x * sinAngle - point.z * cosAngle
+  ) * 0.70710678118654752 * 0.5 + 0.5;
+  float pattern = texture(uDiskPattern, patternPoint).x * 2.0;
+  return pow(pattern, 1.0 + diskPatternContrast);
 }
 
 // The disk's light at point, in hole units: the torus's density times the
@@ -89,14 +60,7 @@ vec3 diskLightAt(vec3 point) {
   vec2 torus = vec2(across - torusCenter, point.y * diskFlattening);
   float density = smoothstep(0.0, 1.5, torusMinor - length(torus));
   float fromHorizon = length(point) - holeHorizon;
-  float angle = uDiskAngle - dot(point.xz, point.xz) * 0.6;
-  float cosAngle = cos(angle);
-  float sinAngle = sin(angle);
-  vec2 patternPoint = vec2(
-    -point.x * cosAngle + point.z * sinAngle,
-    -point.x * sinAngle - point.z * cosAngle
-  ) * 0.70710678118654752 * 0.5 + 0.5;
-  float pattern = texture(uDiskPattern, patternPoint).x * 2.0;
+  float pattern = diskPatternAt(point);
   return max(
     vec3(0.0),
     mix(uDiskInnerColor, uDiskOuterColor, fromHorizon * fromHorizon) *
@@ -104,24 +68,36 @@ vec3 diskLightAt(vec3 point) {
   );
 }
 
+// glow with the pattern of the disk's gas behind the hole, by
+// glowPatternShare, so that the glow shows the gas turn. across, direction
+// and share are those of a HolePass (hole_pass.glsl), and edgeShare is the
+// share at the shadow's edge. The shadow's edge reads the gas at the torus's
+// center, and the glow farther out reads it farther out, so the gas's
+// streaks run along the glow.
+vec3 flowingGlow(
+  vec3 glow,
+  vec3 across,
+  vec3 direction,
+  float share,
+  float edgeShare
+) {
+  float radius = torusCenter * (1.0 + 4.0 * (share / edgeShare - 1.0));
+  vec3 gas = normalize(across + direction) * radius;
+  float pattern = diskPatternAt(vec3(gas.x, 0.0, gas.z)) * 2.0;
+  return glow * mix(1.0, pattern, glowPatternShare);
+}
+
 // The points along a piece that lightAlong reads the disk at.
 const int diskPoints = 4;
 
 // The hole's light along the straight piece from a to b, in hole units:
-// the disk's, and with withJets the jets'. sphere is the lensing sphere's
-// radius, in hole units.
-vec3 lightAlong(
-  vec3 a,
-  vec3 b,
-  float sphere,
-  bool withJets
-) {
+// the disk's. sphere is the lensing sphere's radius, in hole units.
+vec3 lightAlong(vec3 a, vec3 b, float sphere) {
   vec3 light = vec3(0.0);
   vec3 piece = b - a;
   float len = length(piece);
   if (len <= 0.0) return light;
   float perLength = lightPerLength(length((a + b) * 0.5), sphere);
-  if (withJets) light += jetLight(a, b, sphere);
 
   // The disk: the part of the piece inside the disk's slab, averaged over
   // diskPoints points.
@@ -152,9 +128,6 @@ vec3 lightAlong(
   return light;
 }
 
-// The pieces of a straight ray that straightLight gathers the jets in.
-const int jetPieces = 2;
-
 // The hole's light along the straight ray from origin along direction,
 // from 0 to len, outside the lensing sphere. unit is world units per hole
 // unit.
@@ -174,25 +147,22 @@ vec3 straightLight(
   light += lightAlong(
     (origin + direction * start) / unit,
     (origin + direction * end) / unit,
-    sphere,
-    false
+    sphere
   );
-  // The jets, in pieces, because their width and fade change along them.
-  span = sphereSpan(origin, direction, vec3(0.0), uJetLength);
-  start = max(span.x, 0.0);
-  end = min(span.y, len);
-  if (end > start) {
-    vec3 a = (origin + direction * start) / unit;
-    vec3 step = direction * ((end - start) / unit / float(jetPieces));
-    for (int k = 0; k < jetPieces; k++) {
-      light += jetLight(a, a + step, sphere);
-      a += step;
-    }
-  }
   return light;
+}
+
+// c with its light above maxLinearDiskLight grown only by its logarithm, so
+// that the pattern of the brightest gas keeps its tones.
+vec3 heldLight(vec3 c) {
+  float brightest = max(c.r, max(c.g, c.b));
+  if (brightest <= maxLinearDiskLight) return c;
+  return c *
+    (maxLinearDiskLight * (1.0 + log(brightest / maxLinearDiskLight)) /
+      brightest);
 }
 
 // nethe550's contrast curve and tint, for the hole's own light.
 vec3 grade(vec3 c) {
-  return pow(max(c, vec3(0.0)), uContrast) * uTint;
+  return pow(max(heldLight(c), vec3(0.0)), uContrast) * uTint;
 }

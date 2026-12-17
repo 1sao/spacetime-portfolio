@@ -61,7 +61,14 @@ vec3 lightBefore(BodyHit hit, HolePass pass) {
   float unit = holeUnit(uDiskOuter);
   float sphere = uLensingRadius / unit;
   vec3 hitPoint = hit.start + hit.direction * hit.entry;
-  vec3 light = hit.piece == lastPiece ? glowAlong(pass) : vec3(0.0);
+  vec3 glow = flowingGlow(
+    glowAlong(pass),
+    pass.across,
+    pass.direction,
+    pass.share,
+    uHoleShadowRadius / uLensingRadius
+  );
+  vec3 light = hit.piece == lastPiece ? glow : vec3(0.0);
   vec3 point = uCamera;
   // One call of straightLight, because Direct3D compiles a copy of it for each
   // call.

@@ -4,20 +4,17 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import '../space/frame_snapshot.dart';
-import '../space/scene_softness.dart';
 import '../viewport/lifecycle_resumed.dart';
 import 'frame_loop.dart';
 import 'framing/focal_lengths.dart';
+import 'pixel_art/pixel_art_painting.dart';
 import 'remove_loading_notice.dart'
     if (dart.library.js_interop) 'remove_loading_notice_web.dart';
 import 'render/loading/scene_detail.dart';
 import 'render/loading/scene_shown.dart';
 import 'render/opaque_surface.dart';
-import 'render/rects_outside.dart';
 import 'render/scene_renderer.dart';
 import 'render/scene_renderer_provider.dart';
-import 'render/scene_resolution.dart';
-import 'softness/softness.dart';
 
 class SceneView extends HookConsumerWidget {
   const SceneView({super.key, required this.opaqueSurfaces});
@@ -39,7 +36,8 @@ class SceneView extends HookConsumerWidget {
     );
     final currentFrame = ref.watch(frameSnapshotListenableProvider);
     final isResumed = ref.watch(isLifecycleResumedProvider);
-    // Browser zoom changes it, so the sky's lattice follows the zoom.
+    // Watch the device pixel ratio, so that the art pixels grow with the
+    // browser's zoom.
     final pixelRatio = MediaQuery.devicePixelRatioOf(context);
     final skyFocalLength = ref.watch(
       focalLengthsProvider.select((focalLengths) => focalLengths.sky),
@@ -88,37 +86,21 @@ class _ScenePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final frame = currentFrame.value;
-    final softness = frame.softness;
-    final SceneSoftness(:scale, :border) = softness;
     assert(
       size.width == frame.screen.width && size.height == frame.screen.height,
       'The scene is $size, its frame '
       '${frame.screen.width}x${frame.screen.height}.',
     );
-    final resolution = SceneResolution(
-      skyFocalLength: skyFocalLength,
-      pixelRatio: pixelRatio,
-      scale: scale,
-      border: border,
-    );
-    final drawnArea = resolution.toDrawn(Offset.zero & size).inflate(border);
-    // The surfaces' boxes are read after layout, so they are this frame's. The
-    // blur reads as far into them as the border is wide.
-    final hiddenRects =
-        opaqueSurfaces
-            ?.rectsIn(sceneContext.findRenderObject()!)
-            .map((rect) => resolution.toDrawn(rect).deflate(border)) ??
-        [];
-    if (!softness.isSharp) {
-      canvas.saveLayer(null, Paint()..imageFilter = softness.filter);
-    }
-    renderer.paint(
+    renderer.paintPixelArt(
       canvas,
+      size,
       frame,
-      resolution,
-      parts: drawnArea.rectsOutside(hiddenRects),
+      pixelRatio: pixelRatio,
+      skyFocalLength: skyFocalLength,
+      hiddenRects:
+          opaqueSurfaces?.rectsIn(sceneContext.findRenderObject()!).toList() ??
+          [],
     );
-    if (!softness.isSharp) canvas.restore();
   }
 
   @override

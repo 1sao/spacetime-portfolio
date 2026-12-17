@@ -22,9 +22,11 @@ class FocalLengths {
       screen.height * 1.9,
     );
     return FocalLengths._(
-      landing: isVertical
-          ? math.min(screen.height * 0.56, screen.width * 1.6)
-          : sections,
+      landing:
+          _landingZoom *
+          (isVertical
+              ? math.min(screen.height * 0.56, screen.width * 1.6)
+              : sections),
       sections: sections,
     );
   }
@@ -34,9 +36,13 @@ class FocalLengths {
   final double landing;
   final double sections;
 
-  /// The shortest, so that every sky cell gets a pixel in every framing,
-  /// and the sky is not baked again between framings.
+  /// The focal length that the stars are placed for. One length for every
+  /// framing keeps the same stars when the camera moves between framings.
   double get sky => math.min(landing, sections);
 }
 
 const _lineLengthPerFocalLength = 0.8;
+
+/// How much the Landing zooms in past the framing that fits its line of
+/// bodies, so that the hole and the bodies have more art pixels.
+const _landingZoom = 1.12;
