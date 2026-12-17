@@ -36,18 +36,18 @@ class LeaderPainter extends CustomPainter {
     required double devicePixelRatio,
   }) {
     // As large as the titles' squares.
-    final pixel = PixelText.squareSizeOf(devicePixelRatio);
+    final squareSize = PixelText.squareSizeOf(devicePixelRatio);
     // From the title, so that the stairs join its underline.
-    final corner = leader.corner.translate(-pixel / 2, -pixel / 2);
-    final stairs = ((leader.dot.dy - leader.corner.dy) / pixel).round();
-    final hidden = ((end.dy - leader.corner.dy) / pixel).round();
-    final toDot = -leader.lean.diagonal * pixel;
+    final corner = leader.corner.translate(-squareSize / 2, -squareSize / 2);
+    final stairs = ((leader.dot.dy - leader.corner.dy) / squareSize).round();
+    final hidden = ((end.dy - leader.corner.dy) / squareSize).round();
+    final toDot = -leader.lean.diagonal * squareSize;
     final dot = corner + toDot * stairs.toDouble();
-    Squares(pixel, [
+    Squares(squareSize, [
       for (var stair = hidden; stair <= stairs; stair++)
         corner + toDot * stair.toDouble(),
       for (var i = 0; i < 9; i++)
-        dot.translate((i % 3 - 1) * pixel, (i ~/ 3 - 1) * pixel),
+        dot.translate((i % 3 - 1) * squareSize, (i ~/ 3 - 1) * squareSize),
     ]).draw(canvas, SiteColors.signalAmber);
   }
 

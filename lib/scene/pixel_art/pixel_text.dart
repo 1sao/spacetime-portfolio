@@ -33,29 +33,28 @@ class PixelText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final square = squareSizeOf(MediaQuery.devicePixelRatioOf(context));
+    final squareSize = squareSizeOf(MediaQuery.devicePixelRatioOf(context));
     return CustomPaint(
       size: Size(
-        (text.length * (_glyphWidth + _letterSpace) - _letterSpace) * square,
+        (text.length * (_glyphWidth + _letterSpace) - _letterSpace) *
+            squareSize,
         height,
       ),
-      painter: _PixelTextPainter(text, color, square),
+      painter: _PixelTextPainter(text, color, squareSize),
     );
   }
 }
 
 class _PixelTextPainter extends CustomPainter {
-  _PixelTextPainter(this.text, this.color, this.square);
+  _PixelTextPainter(this.text, this.color, this.squareSize);
 
   final String text;
   final Color color;
-
-  /// [PixelText.squareSizeOf] the device pixel ratio.
-  final double square;
+  final double squareSize;
 
   static const _shadow = Color(0xFF150B1C);
 
-  late final _squares = Squares(square, [
+  late final _squares = Squares(squareSize, [
     for (final (index, letter) in text.split('').indexed)
       for (final (row, bits) in (_font[letter] ?? const <int>[]).indexed)
         for (var column = 0; column < PixelText._glyphWidth; column++)
@@ -63,20 +62,20 @@ class _PixelTextPainter extends CustomPainter {
             Offset(
               (index * (PixelText._glyphWidth + PixelText._letterSpace) +
                       column) *
-                  square,
-              row * square,
+                  squareSize,
+              row * squareSize,
             ),
   ]);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final top = ((size.height - PixelText._glyphHeight * square) / 2)
+    final top = ((size.height - PixelText._glyphHeight * squareSize) / 2)
         .floorToDouble();
     canvas
       ..save()
-      ..translate(square, top + square);
+      ..translate(squareSize, top + squareSize);
     _squares.draw(canvas, _shadow);
-    canvas.translate(-square, -square);
+    canvas.translate(-squareSize, -squareSize);
     _squares.draw(canvas, color);
     canvas.restore();
   }
@@ -85,7 +84,7 @@ class _PixelTextPainter extends CustomPainter {
   bool shouldRepaint(_PixelTextPainter oldDelegate) =>
       oldDelegate.text != text ||
       oldDelegate.color != color ||
-      oldDelegate.square != square;
+      oldDelegate.squareSize != squareSize;
 }
 
 /// Squares of [size], in logical pixels, drawn with one call.
