@@ -16,8 +16,8 @@ class HoleTextures {
 
   /// Bakes the textures with [program] for [look].
   ///
-  /// The disk has so few texels that only its largest shapes are left, as art
-  /// pixels show them.
+  /// Bake the disk with few texels, so that only its large shapes are left: an
+  /// art pixel cannot show the small ones.
   factory HoleTextures.bake(FragmentProgram program, HoleLook look) {
     Image bake(int width, int height, int kind) {
       final shader = program.fragmentShader();

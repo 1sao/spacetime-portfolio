@@ -15,8 +15,8 @@ class GasTextures {
 
   /// Draws the textures with [program], `shaders/gas_textures.frag`.
   ///
-  /// They have so few texels that only the larger shapes are left, as art
-  /// pixels show them.
+  /// Bake the gas's patterns with few texels, so that only the large shapes
+  /// are left: an art pixel cannot show the small ones.
   factory GasTextures.bake(FragmentProgram program) => GasTextures(
     streaks: GasFlowTextures._bake(program, .streaks),
     vortices: GasFlowTextures._bake(program, .vortices),

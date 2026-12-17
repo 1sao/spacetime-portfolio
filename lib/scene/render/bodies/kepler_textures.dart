@@ -15,8 +15,8 @@ class KeplerTextures implements PlanetTextures {
 
   /// Draws the textures with [program], `shaders/kepler_textures.frag`.
   ///
-  /// They have few texels, and leave out the shapes smaller than a few
-  /// texels, as art pixels show them.
+  /// Bake few texels, so that only the large shapes are left: an art pixel
+  /// cannot show the small ones.
   factory KeplerTextures.bake(FragmentProgram program) {
     Image bake(
       int texels,
