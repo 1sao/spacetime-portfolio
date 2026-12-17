@@ -10,6 +10,8 @@ import '../scene/page_scroll.dart';
 import '../scene/render/opaque_surface.dart';
 import '../scene/scene_view.dart';
 import '../scene/shots/cursor_position.dart';
+import '../telemetry/page_impressions.dart';
+import '../viewport/lifecycle_resumed.dart';
 import '../viewport/window_size.dart';
 import 'landing.dart';
 import 'reading_screen.dart';
@@ -25,6 +27,16 @@ class SitePage extends HookConsumerWidget {
     final window = ref.watch(windowSizeProvider);
     final opaqueSurfaces = useMemoized(OpaqueSurfaceRegistry.new);
     final pageHeight = useValueNotifier<double?>(null);
+    final impressions = ref.watch(pageImpressionsProvider);
+    // Count the page as hidden while another page, such as SitePrivacyPage,
+    // covers it: SitePage stays built under that page.
+    final isPageVisible =
+        ref.watch(isLifecycleResumedProvider) &&
+        (ModalRoute.isCurrentOf(context) ?? true);
+    useEffect(() {
+      impressions.isPageVisible = isPageVisible;
+      return null;
+    }, [impressions, isPageVisible]);
     return Scaffold(
       body: _CursorArea(
         child: Stack(

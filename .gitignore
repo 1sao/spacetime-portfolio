@@ -55,5 +55,9 @@ app.*.map.json
 # Local working notes (build plan, open decisions); never published
 /notes/
 /CLAUDE.local.md
+
+# Vercel: the project link, its env files, the build's output and the
+# CLI's packages
 .vercel
 .env*
+tool/vercel/node_modules/

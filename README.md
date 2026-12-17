@@ -31,6 +31,11 @@ the site, before the app needs them. Without this step, the site works, but
 it freezes for seconds on a first visit from Windows. The tool looks for
 Chrome where macOS puts it; `--chrome` gives another path.
 
+GitHub Actions deploys the site to Vercel with `tool/build_site.dart`
+(see "Build, hosting and telemetry" in `docs/architecture.md`). CI has no
+GPU, so to ship the WebGL programs, copy `build/web/shader_programs.json`
+to `web/` after recording it, and commit it.
+
 `tool/measure_performance.dart` builds `bench/tour.dart`, which starts the
 site and holds it on the Landing, and runs it in Chrome on this machine's
 GPU, by default with the frame rate unlocked. It prints the start-up times

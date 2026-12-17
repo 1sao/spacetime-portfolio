@@ -2,12 +2,16 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:riverpod/misc.dart' show Override;
 import 'package:spacetime_portfolio/demos/app_demo.dart';
 import 'package:spacetime_portfolio/demos/device_kind.dart';
 import 'package:spacetime_portfolio/demos/moment_controller.dart';
+import 'package:spacetime_portfolio/telemetry/analytics.dart';
 import 'package:spacetime_portfolio/ui/reading/app_demo/app_demo_view.dart';
 import 'package:spacetime_portfolio/ui/theme.dart';
 import 'package:spacetime_portfolio/viewport/window_size.dart';
+
+import '../../../telemetry/fake_analytics.dart';
 
 void main() {
   testWidgets('the demo view keeps its size when the demo builds', (
@@ -95,6 +99,46 @@ void main() {
     await tester.pump();
 
     expect(hintOpacities(), [0, 0]);
+  });
+
+  testWidgets('taps on a demo report one use of the demo', (tester) async {
+    final analytics = FakeAnalytics();
+    await _pump(
+      tester,
+      const AppDemoView(demo: _TextDemo()),
+      overrides: [analyticsProvider.overrideWithValue(analytics)],
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Inside'));
+    await tester.tap(find.text('Inside'));
+    expect(analytics.shown, [
+      {'event': 'mock', 'id': 'text', 'action': 'tap'},
+    ]);
+  });
+
+  testWidgets("a scroll of an app's list reports a use of the demo, and a "
+      'scroll of the page does not', (tester) async {
+    final page = ScrollController();
+    addTearDown(page.dispose);
+    final analytics = FakeAnalytics();
+    await _pumpListDemo(
+      tester,
+      page: page,
+      overrides: [analyticsProvider.overrideWithValue(analytics)],
+    );
+    final events = analytics.events;
+
+    await tester.drag(_listCard, const Offset(0, -100));
+    await tester.pump();
+    expect(analytics.shown, [
+      {'event': 'mock', 'id': 'text', 'action': 'scroll'},
+    ]);
+
+    events.clear();
+    page.jumpTo(100);
+    await tester.pump();
+    expect(events, isEmpty);
   });
 
   testWidgets('a swipe over a demo that scrolls the page leaves the hint', (
@@ -201,6 +245,9 @@ class _TextDemo extends AppDemo<Never> {
   const _TextDemo();
 
   @override
+  String get id => 'text';
+
+  @override
   DeviceKind get device => .phone;
 
   @override
@@ -248,6 +295,7 @@ const _flingSpeed = 2000.0;
 Future<void> _pumpListDemo(
   WidgetTester tester, {
   required ScrollController page,
+  List<Override> overrides = const [],
 }) async {
   await _pump(
     tester,
@@ -258,6 +306,7 @@ Future<void> _pumpListDemo(
       ],
     ),
     page: page,
+    overrides: overrides,
   );
   await tester.pump();
 }
@@ -277,6 +326,7 @@ Future<void> _pump(
   WidgetTester tester,
   Widget content, {
   ScrollController? page,
+  List<Override> overrides = const [],
 }) async {
   const window = WindowSize(width: 800, smallHeight: 2000, largeHeight: 2000);
   tester.view.physicalSize = const Size(800, 2000);
@@ -284,7 +334,10 @@ Future<void> _pump(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [windowSizeProvider.overrideWithBuild((_, _) => window)],
+      overrides: [
+        windowSizeProvider.overrideWithBuild((_, _) => window),
+        ...overrides,
+      ],
       child: MaterialApp(
         theme: siteTheme(window.widthClass),
         home: SingleChildScrollView(

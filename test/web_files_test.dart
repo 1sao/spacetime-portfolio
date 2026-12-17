@@ -81,4 +81,26 @@ void main() {
       },
     );
   });
+
+  test('the telemetry scripts load before the app, and report nothing '
+      'without a build', () {
+    final scripts = [
+      for (final script in page.querySelectorAll('script[src]'))
+        script.attributes['src']!,
+    ];
+    const telemetryScripts = [
+      'telemetry_config.js',
+      'telemetry.js',
+      'stub.dart.js',
+    ];
+    expect(scripts.where(telemetryScripts.contains), telemetryScripts);
+    expect(
+      scripts.indexOf('stub.dart.js'),
+      lessThan(scripts.indexOf('flutter_bootstrap.js')),
+    );
+    expect(
+      File('web/telemetry_config.js').readAsStringSync(),
+      contains('window.telemetryConfig = null;'),
+    );
+  });
 }

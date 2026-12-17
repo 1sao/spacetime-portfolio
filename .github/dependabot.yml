@@ -1,0 +1,11 @@
+# Proposes updates to the pinned actions and to the Vercel CLI's lockfile.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: npm
+    directory: /tool/vercel
+    schedule:
+      interval: monthly

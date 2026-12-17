@@ -19,6 +19,7 @@ dependencies:
   hooks_riverpod: ^3.5.0
   material_ui: ^1.10.0
   riverpod: ^3.4.3
+  sentry_flutter: ^10.8.0
   url_launcher: ^6.3.3
   vector_math: ^2.4.0
   web: ^1.1.2
@@ -33,6 +34,7 @@ dev_dependencies:
   puppeteer: ^3.28.0
   shelf: ^1.4.3
   shelf_static: ^1.2.0
+  sentry_dart_plugin: ^3.7.0
 
 flutter:
   uses-material-design: true
@@ -65,3 +67,14 @@ flutter:
     - family: Roboto
       fonts:
         - asset: fonts/AtkinsonHyperlegibleNext.ttf
+
+# What tool/build_site.dart uploads to Sentry: the web build's source maps
+# and the Dart sources. A web build has no debug symbols. Linking commits to
+# a release needs Sentry's GitHub integration, which the project lacks.
+sentry:
+  upload_debug_symbols: false
+  upload_source_maps: true
+  upload_sources: true
+  org: ihor-yo
+  project: spacetime-portfolio
+  commits: false

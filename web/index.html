@@ -110,6 +110,12 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <!-- Load these before the app's scripts, so that telemetry.js catches
+       their errors. stub.dart.js carries the debug ID of the WebAssembly
+       build's source map. -->
+  <script src="telemetry_config.js"></script>
+  <script src="telemetry.js"></script>
+  <script src="stub.dart.js"></script>
   <script src="shader_precompiler.js"></script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
