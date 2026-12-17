@@ -198,10 +198,9 @@ Flutter, `space/` imports only `foundation`, for its listenables, and
   and calls a constructor or a function. Each provider is at the top of
   its own file, with the types and functions that only it uses. The
   exception is a provider that only one widget class reads: it is
-  private, below that widget in the widget's file. `space/` imports no 
-- Riverpod, so the provider of a
-  `space/` type, such as `scrollScriptProvider`, has a file of its own
-  in `scene/`.
+  private, below that widget in the widget's file. `space/` imports no
+  Riverpod, so the provider of a `space/` type, such as
+  `scrollScriptProvider`, has a file of its own in `scene/`.
 - **A description, then each frame.** Values that change with the
   layout, such as the stations and the scroll script, are immutable.
   Providers build them again when the layout changes. Each frame, the
@@ -378,6 +377,8 @@ The site uses these works by other authors. Each one's license text is in
   <https://www.shadertoy.com/view/tXsGR2>, MIT.
 - **webgl-noise** by Ian McEwan (Ashima Arts): the noise in the disk's
   pattern. <https://github.com/ashima/webgl-noise>, MIT.
+- **Pixel Planet Generator** by Deep-Fold: the site's icon.
+  <https://deep-fold.itch.io/pixel-planet-generator>, MIT.
 - **Saira** by the Saira Project Authors (Omnibus-Type): names and
   labels. <https://github.com/Omnibus-Type/Saira>, SIL OFL 1.1.
 - **Atkinson Hyperlegible Next** by the Atkinson Hyperlegible Next
