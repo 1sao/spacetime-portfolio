@@ -78,10 +78,19 @@ void main() {
 
   test('a crossfade between two views keeps both', () {
     final views = HeldBodyViews();
-    final outgoing = frame(bodyCenter: beside);
-    final current = frame(bodyCenter: beside, azimuth: 1);
-    for (final frame in [outgoing, current, outgoing, current]) {
-      expect(views.viewOf(0, frame, scale: 1 / 5).frame, same(frame));
+    FrameSnapshot outgoing() => frame(bodyCenter: beside);
+    FrameSnapshot current() => frame(bodyCenter: beside, azimuth: 1);
+    BodyView viewOf(FrameSnapshot frame) =>
+        views.viewOf(0, frame, scale: 1 / 5);
+    final firstOutgoing = outgoing();
+    final firstCurrent = current();
+    viewOf(firstOutgoing);
+    viewOf(firstCurrent);
+
+    // Each new frame looks as the first of its kind, so it is drawn from it.
+    for (var tick = 0; tick < 2; tick++) {
+      expect(viewOf(outgoing()).frame, same(firstOutgoing));
+      expect(viewOf(current()).frame, same(firstCurrent));
     }
   });
 }
