@@ -1,6 +1,5 @@
 import 'dart:ui';
 
-import '../../pixel_art/small_texture.dart';
 import '../shader/baked_image.dart';
 import '../shader/blank_image.dart';
 import '../shader/checked_uniforms.dart';
@@ -41,10 +40,7 @@ class KeplerTextures implements PlanetTextures {
     // are left are too faint to show among a planet's few colors.
     return KeplerTextures._(
       bake(256, 0, layerStrength: 1, smallestCellTexels: 3),
-      bake(
-        64,
-        1,
-      ).shrinkAndDispose(8, 8, hasColumnBorder: true, hasRowBorder: true),
+      bake(8, 1),
       bake(64, 2, layerStrength: 1, smallestCellTexels: 3),
     );
   }

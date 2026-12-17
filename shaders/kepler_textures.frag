@@ -11,7 +11,7 @@
 //            rounded blobs with dark gaps between, for the land. B:
 //            slow changes that set how much land is dry and how much the
 //            clouds swirl.
-//   uKind 1: noise in each channel, 64 texels, shrunk to 8.
+//   uKind 1: noise in each channel, 8 texels.
 //   uKind 2: dark patches for the land in its red channel, 64 texels.
 // uResolution is the texels across, with the border.
 
