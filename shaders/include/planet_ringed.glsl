@@ -13,9 +13,6 @@
 // The planet's space: the planet's center is at 0, its radius is
 // ringedRadius, and y is its axis. The rings are in the plane y = 0.
 //
-// One shortcut: the rings are shaded once for each pixel, averaged over it
-// (ringsAlong).
-//
 // The names here are the original's as follows: planetRadii =
 // ringedRadius, uBeer = absorption, sf = thickness, sl = thinness, sbeer =
 // throughEdge, srayl = edgeness, slat = latitude, pl = ringRadius, pdf =
@@ -42,10 +39,11 @@ struct Ringed {
 
 const float ringedRadius = 10.0;
 
-// The weight from which a band shows, from 0 to 1. Less weight shows the band
-// below it, so that each band has one flat color.
-const float minBandWeight = 0.05;
-// The steps of the gas's shade on each side of 0.
+// The least strength of a band, from 0 to 1, at which it covers the colors
+// before it. A weaker band does not show, so that each band has one flat color.
+const float minBandStrength = 0.05;
+// The steps of the gas's shade on each side of 0, so that the shade has a few
+// flat tones.
 const float gasShadeSteps = 4.0;
 
 // How far the rings reach either side of their middle radius: the sum of
@@ -176,9 +174,9 @@ vec3 gasColor(Ringed look, vec3 normal) {
   float thin = pow(positiveCos(f.y * latitude), 20.0);
   float dark =
     pow(positiveCos(f.z * latitude) * positiveCos(f.w * latitude + 1.0), 15.0);
-  wide = step(minBandWeight, wide);
-  thin = step(minBandWeight, thin);
-  dark = step(minBandWeight, dark);
+  wide = step(minBandStrength, wide);
+  thin = step(minBandStrength, thin);
+  dark = step(minBandStrength, dark);
   float shade = floor(gas.shade * gasShadeSteps + 0.5) / gasShadeSteps;
   vec3 c = mix(look.base, look.wideBand, wide);
   c = mix(c, look.thinBand, thin);
