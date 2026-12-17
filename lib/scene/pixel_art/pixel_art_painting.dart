@@ -1,7 +1,5 @@
 import 'dart:ui';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import '../../space/frame_snapshot.dart';
 import '../render/rects_outside.dart';
 import '../render/scene_renderer.dart';
@@ -9,18 +7,13 @@ import '../render/scene_resolution.dart';
 import 'pixel_art.dart';
 import 'pixel_grid.dart';
 
-final pixelArtRendererProvider = Provider<PixelArtRenderer>(
-  (ref) => PixelArtRenderer(),
-);
-
-/// Draws each layer of the scene small, in its art colors, and grows it to
-/// the screen with each art pixel as a square of one color.
-class PixelArtRenderer {
-  void paint(
+extension PixelArtPainting on SceneRenderer {
+  /// Draws each layer of the scene small, in its art colors, and grows it to
+  /// the screen with each art pixel as a square of one color.
+  void paintPixelArt(
     Canvas canvas,
     Size size,
-    FrameSnapshot frame,
-    SceneRenderer sceneRenderer, {
+    FrameSnapshot frame, {
     required double pixelRatio,
     required double skyFocalLength,
     required List<Rect> hiddenRects,
@@ -51,7 +44,7 @@ class PixelArtRenderer {
     canvas
       ..save()
       ..clipRect(Offset.zero & size);
-    sceneRenderer.paint(canvas, frame, resolution, parts: parts);
+    paint(canvas, frame, resolution, parts: parts);
     canvas.restore();
   }
 }

@@ -7,7 +7,7 @@ import '../space/frame_snapshot.dart';
 import '../viewport/lifecycle_resumed.dart';
 import 'frame_loop.dart';
 import 'framing/focal_lengths.dart';
-import 'pixel_art/pixel_art_renderer.dart';
+import 'pixel_art/pixel_art_painting.dart';
 import 'remove_loading_notice.dart'
     if (dart.library.js_interop) 'remove_loading_notice_web.dart';
 import 'render/loading/scene_detail.dart';
@@ -54,7 +54,6 @@ class SceneView extends HookConsumerWidget {
             // The page can move over a still scene with no new frame.
             isResumed ? opaqueSurfaces : null,
             context,
-            ref.watch(pixelArtRendererProvider),
           ),
         ),
       ),
@@ -75,7 +74,6 @@ class _ScenePainter extends CustomPainter {
     this.skyFocalLength,
     this.opaqueSurfaces,
     this.sceneContext,
-    this.pixelArtRenderer,
   ) : super(repaint: currentFrame);
 
   final SceneRenderer renderer;
@@ -84,7 +82,6 @@ class _ScenePainter extends CustomPainter {
   final double skyFocalLength;
   final OpaqueSurfaceRegistry? opaqueSurfaces;
   final BuildContext sceneContext;
-  final PixelArtRenderer pixelArtRenderer;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -94,11 +91,10 @@ class _ScenePainter extends CustomPainter {
       'The scene is $size, its frame '
       '${frame.screen.width}x${frame.screen.height}.',
     );
-    pixelArtRenderer.paint(
+    renderer.paintPixelArt(
       canvas,
       size,
       frame,
-      renderer,
       pixelRatio: pixelRatio,
       skyFocalLength: skyFocalLength,
       hiddenRects:
@@ -113,6 +109,5 @@ class _ScenePainter extends CustomPainter {
       oldDelegate.currentFrame != currentFrame ||
       oldDelegate.pixelRatio != pixelRatio ||
       oldDelegate.skyFocalLength != skyFocalLength ||
-      oldDelegate.opaqueSurfaces != opaqueSurfaces ||
-      oldDelegate.pixelArtRenderer != pixelArtRenderer;
+      oldDelegate.opaqueSurfaces != opaqueSurfaces;
 }
