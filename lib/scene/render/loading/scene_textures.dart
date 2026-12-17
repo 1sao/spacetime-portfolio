@@ -21,6 +21,10 @@ final sceneTexturesProvider = FutureProvider<SceneTextures>((ref) async {
     FragmentProgram.fromAsset(keplerTexturesAsset),
     FragmentProgram.fromAsset(holeTexturesAsset),
   ).wait;
+  // TODO: Look into baking the nebula and the art tables into assets at build
+  //  time. They block the main thread for about 0.4 s at load, longer on
+  //  phones, and their seeds and ramps never change at run time.
+
   // Compute the sky and the art colors before the wait for the hole's step,
   // so that the CPU works while the step compiles in the background.
   final sky = await Nebula.compute().toImage(
