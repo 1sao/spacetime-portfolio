@@ -32,7 +32,7 @@ Quaternion slerp(Quaternion from, Quaternion to, double fraction) {
       end.scaled(math.sin(fraction * angle) / sine);
 }
 
-extension on Vector3 {
+extension Perpendicular on Vector3 {
   Vector3 get anyPerpendicular {
     final other = x.abs() < 0.9 ? Vector3(1, 0, 0) : Vector3(0, 1, 0);
     return cross(other).normalized();
