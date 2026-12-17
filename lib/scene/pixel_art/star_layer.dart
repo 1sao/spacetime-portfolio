@@ -59,36 +59,21 @@ class StarLayer {
   final PanoramaUniforms _panorama;
   final Samplers _samplers;
 
-  /// How often the stars change.
-  static const _twinklesPerSecond = 6.0;
-
-  /// How often the stars change while the visitor reads.
-  static const _readingTwinklesPerSecond = 1.5;
-
-  /// The twinkles since the start, at the rate of each frame. A whole number
-  /// more is the next twinkle.
-  var _twinkles = 0.0;
-  double? _twinkledSeconds;
-
-  /// Draws the stars in [parts] of the screen. [panoramaTurn] is
-  /// [SkyPanorama.turnOf] the camera.
+  /// Draws the stars in [parts] of the screen.
   void paint(
     Canvas canvas,
     FrameSnapshot frame,
     SceneResolution resolution, {
     required List<Rect> parts,
-    required Offset panoramaTurn,
   }) {
     // The hole's layer is see-through for the stars.
     canvas.drawColor(const Color(0xFF000000), .src);
     // Put the layer's art pixels on the panorama, so that each star keeps its
     // pixels as the camera turns, and moves by device pixels.
-    final place = resolution.placePixelOnGrid(
-      SkyPanorama.originOn(frame, panoramaTurn),
-    );
+    final place = resolution.placePixelOnGrid(SkyPanorama.originOn(frame));
     final move = place.move;
-    _panorama.set(frame.camera, panoramaTurn);
-    _set(frame, resolution, place: place, twinkleStep: _twinkleStepOf(frame));
+    _panorama.set(frame);
+    _set(frame, resolution, place: place);
     resolution.drawLayer(
       canvas,
       resolution.layerParts(const [Rect.largest], parts: parts, move: move),
@@ -97,24 +82,10 @@ class StarLayer {
     );
   }
 
-  int _twinkleStepOf(FrameSnapshot frame) {
-    // Add up the twinkles frame by frame, because the rate changes when the
-    // visitor starts or stops reading. A step from the time alone would jump.
-    final seconds = frame.elapsedSeconds;
-    final lastSeconds = _twinkledSeconds ?? seconds;
-    final twinklesPerSecond = frame.config.isReading
-        ? _readingTwinklesPerSecond
-        : _twinklesPerSecond;
-    _twinkles += math.max(seconds - lastSeconds, 0) * twinklesPerSecond;
-    _twinkledSeconds = math.max(seconds, lastSeconds);
-    return _twinkles.floor();
-  }
-
   void _set(
     FrameSnapshot frame,
     SceneResolution resolution, {
     required GridPlace? place,
-    required int twinkleStep,
   }) {
     _camera.set(frame, resolution, place: place);
     // A shorter focal length shows more of the sky, so the sky gets fewer
@@ -142,7 +113,7 @@ class StarLayer {
     _cells.set(cells[0], cells[1], cells[2]);
     _chances.set(chances[0], chances[1], chances[2]);
     _margins.set(margins[0], margins[1], margins[2]);
-    _twinkleStep.set(twinkleStep.toDouble());
+    _twinkleStep.set(frame.twinkleStep.toDouble());
     _samplers.set([_path, _shapes]);
   }
 

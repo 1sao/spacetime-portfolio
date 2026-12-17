@@ -1,37 +1,28 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import '../../space/camera/camera.dart';
 import '../../space/frame_snapshot.dart';
 
 /// Where the camera looks on a panorama of the sky: a picture of all
 /// directions, in which the camera's turn left or right and its tilt up or
 /// down slide the picture. A star on the panorama keeps its place against the
 /// other stars as the camera turns.
-class SkyPanorama {
-  /// The camera's last yaw, in rad, with whole turns counted.
-  double? _yaw;
-
-  /// Where [camera] looks on the panorama, in logical pixels: minus its yaw
-  /// and minus its pitch, each times its focal length.
-  Offset turnOf(Camera camera) {
-    final forward = camera.forward;
-    final wrappedYaw = math.atan2(forward.x, forward.z);
-    final lastYaw = _yaw ?? wrappedYaw;
-    // Count whole turns. Without this, the panorama slides by a whole turn,
-    // and its pixels jump, when the camera looks along -z.
-    final yaw =
-        lastYaw + (wrappedYaw - lastYaw + math.pi) % (2 * math.pi) - math.pi;
-    _yaw = yaw;
-    final pitch = math.asin(forward.y.clamp(-1.0, 1.0));
-    return Offset(-yaw, -pitch) * camera.focalLength;
+abstract final class SkyPanorama {
+  /// Where the camera of [frame] looks on the panorama, in logical pixels:
+  /// minus its yaw and minus its pitch, each times its focal length. The yaw
+  /// counts whole turns, so that the panorama's pixels do not jump by a turn
+  /// when the camera looks along -z.
+  static Offset turnOf(FrameSnapshot frame) {
+    final FrameSnapshot(:camera, :cameraYaw) = frame;
+    final pitch = math.asin(camera.forward.y.clamp(-1.0, 1.0));
+    return Offset(-cameraYaw, -pitch) * camera.focalLength;
   }
 
   /// The pixel of the screen, in logical pixels, that shows the panorama's
-  /// yaw and pitch of 0 when the camera looks at [turn] of it. It can be far
-  /// off the screen.
-  static Offset originOn(FrameSnapshot frame, Offset turn) {
+  /// yaw and pitch of 0 in [frame]. It can be far off the screen.
+  static Offset originOn(FrameSnapshot frame) {
     final FrameSnapshot(:camera, :screen) = frame;
+    final turn = turnOf(frame);
     final target = camera.targetPixel(screen);
     final (cos, sin) = (math.cos(camera.roll), math.sin(camera.roll));
     // The turn, as the screen shows it with the camera's roll.
@@ -51,9 +42,10 @@ class PanoramaUniforms {
   final UniformVec2Slot _turn;
   final UniformVec2Slot _roll;
 
-  /// [turn] is [SkyPanorama.turnOf] [camera].
-  void set(Camera camera, Offset turn) {
+  void set(FrameSnapshot frame) {
+    final turn = SkyPanorama.turnOf(frame);
+    final roll = frame.camera.roll;
     _turn.set(turn.dx, turn.dy);
-    _roll.set(math.cos(camera.roll), math.sin(camera.roll));
+    _roll.set(math.cos(roll), math.sin(roll));
   }
 }

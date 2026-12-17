@@ -13,7 +13,10 @@ class FrameSnapshot {
     required List<BodyPose> bodies,
     this.outgoingFrame,
     this.config = const FrameConfig(),
-  }) : bodies = List.unmodifiable(bodies);
+    double? cameraYaw,
+    this.twinkleStep = 0,
+  }) : bodies = List.unmodifiable(bodies),
+       cameraYaw = cameraYaw ?? camera.yaw;
 
   FrameSnapshot.of(
     List<Body> bodies, {
@@ -23,6 +26,8 @@ class FrameSnapshot {
     required Camera camera,
     ({FrameSnapshot frame, double opacity})? outgoingFrame,
     FrameConfig config = const FrameConfig(),
+    double? cameraYaw,
+    int twinkleStep = 0,
   }) : this(
          elapsedSeconds: elapsedSeconds,
          clocks: clocks,
@@ -30,6 +35,8 @@ class FrameSnapshot {
          camera: camera,
          outgoingFrame: outgoingFrame,
          config: config,
+         cameraYaw: cameraYaw,
+         twinkleStep: twinkleStep,
          bodies: [
            for (final body in bodies)
              body.poseAt(
@@ -54,18 +61,23 @@ class FrameSnapshot {
 
   final FrameConfig config;
 
+  /// The [Camera.yaw] of [camera], with the whole turns that it made from
+  /// frame to frame. It goes on past π rather than jumping back a turn.
+  final double cameraYaw;
+
+  /// How many times the stars have changed. Both frames of a crossfade show
+  /// the same stars.
+  final int twinkleStep;
+
   /// In page order.
   final List<BodyPose> bodies;
 }
 
 /// How the scene draws a frame, apart from what the frame shows.
 class FrameConfig {
-  const FrameConfig({this.isSnappingBodies = false, this.isReading = false});
+  const FrameConfig({this.isSnappingBodies = false});
 
   /// Whether the scene keeps the pixels of the hole and the bodies the same as
   /// the camera moves. True while the Landing shows.
   final bool isSnappingBodies;
-
-  /// Whether the visitor reads a section. The stars twinkle slower then.
-  final bool isReading;
 }

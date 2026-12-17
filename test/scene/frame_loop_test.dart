@@ -93,6 +93,39 @@ void main() {
     );
   });
 
+  testWidgets('the two frames of a crossfade show the same stars, and the '
+      'outgoing one turns on from where the current one was', (tester) async {
+    await pumpApp(
+      tester,
+      overrides: [isSceneShownProvider.overrideWithBuild((_, _) => true)],
+    );
+    await tester.pumpAndSettle();
+    final container = tester.container();
+    final stations = container.read(scrollScriptProvider).stations;
+    FrameSnapshot currentFrame() =>
+        container.read(frameSnapshotListenableProvider).value;
+    final scroll = container.read(pageScrollControllerProvider);
+    scroll.jumpTo(stations[1].middleOffset);
+    await tester.pumpAndSettle();
+    // Long enough for the stars to have changed.
+    await tester.runSceneFor(seconds: 2);
+    final beforeFade = currentFrame();
+    expect(beforeFade.twinkleStep, greaterThan(0));
+
+    scroll.jumpTo(stations[2].middleOffset);
+    while (currentFrame().outgoingFrame == null) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final frame = currentFrame();
+    final (frame: outgoing, opacity: _) = frame.outgoingFrame!;
+    expect(outgoing.twinkleStep, frame.twinkleStep);
+    expect(
+      outgoing.cameraYaw,
+      closeTo(beforeFade.cameraYaw, 1e-6),
+      reason: 'The outgoing view is the one shown before the fade.',
+    );
+  });
+
   testWidgets('while the scene stands still, a resize to a phone frames '
       'the Landing as a column', (tester) async {
     await pumpApp(

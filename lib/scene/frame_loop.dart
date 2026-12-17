@@ -1,11 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
-import '../space/camera/camera.dart';
 import '../space/frame_snapshot.dart';
 import '../space/scroll/scroll_script.dart';
-import '../space/system/body.dart';
 import 'framing/scene_screen.dart';
 import 'framing/scroll_script_provider.dart';
 import 'is_reading.dart';
@@ -29,6 +29,29 @@ final frameSnapshotListenableProvider =
           .toList();
 
       var lastElapsedSeconds = clock.value.elapsedSeconds;
+      final twinkles = _Twinkles();
+      double? lastYaw;
+      double? lastOutgoingYaw;
+
+      FrameSnapshot frameOf(
+        Shot shot, {
+        required double elapsedSeconds,
+        required double cameraYaw,
+        required int twinkleStep,
+        ({FrameSnapshot frame, double opacity})? outgoingFrame,
+      }) => FrameSnapshot.of(
+        bodiesInPageOrder,
+        elapsedSeconds: elapsedSeconds,
+        clocks: shot.clocks,
+        screen: screen,
+        camera: shot.camera,
+        outgoingFrame: outgoingFrame,
+        config: FrameConfig(
+          isSnappingBodies: script.isLandingAt(scroll.pageOffset.value),
+        ),
+        cameraYaw: cameraYaw,
+        twinkleStep: twinkleStep,
+      );
 
       FrameSnapshot currentSnapshot() {
         final SceneTime(:elapsedSeconds, :spinDrift) = clock.value;
@@ -42,14 +65,35 @@ final frameSnapshotListenableProvider =
           ),
         );
         lastElapsedSeconds = elapsedSeconds;
-        return shot.frameOf(
-          bodiesInPageOrder,
+        final twinkleStep = twinkles.stepAt(
+          elapsedSeconds,
+          isReading: isReading.value,
+        );
+        // The outgoing view was the current one until its crossfade started,
+        // so its yaw goes on from the current view's last one.
+        final yawBeforeFade = lastOutgoingYaw ?? lastYaw;
+        final yaw = lastYaw = shot.camera.yaw.withTurnsNear(lastYaw);
+        ({FrameSnapshot frame, double opacity})? outgoingFrame;
+        lastOutgoingYaw = null;
+        if (shot.outgoingShot case (shot: final outgoing, :final opacity)) {
+          final outgoingYaw = lastOutgoingYaw = outgoing.camera.yaw
+              .withTurnsNear(yawBeforeFade);
+          outgoingFrame = (
+            frame: frameOf(
+              outgoing,
+              elapsedSeconds: elapsedSeconds,
+              cameraYaw: outgoingYaw,
+              twinkleStep: twinkleStep,
+            ),
+            opacity: opacity,
+          );
+        }
+        return frameOf(
+          shot,
           elapsedSeconds: elapsedSeconds,
-          screen: screen,
-          config: FrameConfig(
-            isSnappingBodies: script.isLandingAt(scroll.pageOffset.value),
-            isReading: isReading.value,
-          ),
+          cameraYaw: yaw,
+          twinkleStep: twinkleStep,
+          outgoingFrame: outgoingFrame,
         );
       }
 
@@ -71,30 +115,31 @@ final frameSnapshotListenableProvider =
       return currentFrame;
     });
 
-extension on Shot {
-  FrameSnapshot frameOf(
-    List<Body> bodies, {
-    required double elapsedSeconds,
-    required Screen screen,
-    required FrameConfig config,
-  }) => FrameSnapshot.of(
-    bodies,
-    elapsedSeconds: elapsedSeconds,
-    clocks: clocks,
-    screen: screen,
-    camera: camera,
-    config: config,
-    outgoingFrame: switch (outgoingShot) {
-      (:final shot, :final opacity) => (
-        frame: shot.frameOf(
-          bodies,
-          elapsedSeconds: elapsedSeconds,
-          screen: screen,
-          config: config,
-        ),
-        opacity: opacity,
-      ),
-      null => null,
-    },
-  );
+extension on double {
+  /// This angle, in rad, plus the whole turns that bring it nearest to
+  /// [angle]. Without [angle], this angle.
+  double withTurnsNear(double? angle) => switch (angle) {
+    final angle? => angle + (this - angle + math.pi) % (2 * math.pi) - math.pi,
+    null => this,
+  };
+}
+
+/// Counts the stars' twinkles frame by frame, because the rate changes when
+/// the visitor starts or stops reading. A count from the time alone would
+/// jump.
+class _Twinkles {
+  static const _perSecond = 6.0;
+  static const _perSecondWhileReading = 1.5;
+
+  var _twinkles = 0.0;
+  double? _lastSeconds;
+
+  /// How many times the stars have changed by [elapsedSeconds].
+  int stepAt(double elapsedSeconds, {required bool isReading}) {
+    final lastSeconds = _lastSeconds ?? elapsedSeconds;
+    final perSecond = isReading ? _perSecondWhileReading : _perSecond;
+    _twinkles += math.max(elapsedSeconds - lastSeconds, 0) * perSecond;
+    _lastSeconds = math.max(elapsedSeconds, lastSeconds);
+    return _twinkles.floor();
+  }
 }

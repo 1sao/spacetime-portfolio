@@ -50,7 +50,6 @@ class HoleLayer {
   final Image _artTable;
   final PanoramaUniforms _panoramaUniforms;
   final Samplers _samplers;
-  final _panorama = SkyPanorama();
 
   void set(
     FrameSnapshot frame,
@@ -59,7 +58,7 @@ class HoleLayer {
   }) {
     _camera.set(frame, resolution, place: place);
     _hole.set(spinTime: frame.clocks.holeSpinTime);
-    _panoramaUniforms.set(frame.camera, _panorama.turnOf(frame.camera));
+    _panoramaUniforms.set(frame);
     _samplers.set([..._images, _sky, _artTable]);
   }
 
@@ -70,13 +69,7 @@ class HoleLayer {
     SceneResolution resolution, {
     required List<Rect> parts,
   }) {
-    _stars.paint(
-      canvas,
-      frame,
-      resolution,
-      parts: parts,
-      panoramaTurn: _panorama.turnOf(frame.camera),
-    );
+    _stars.paint(canvas, frame, resolution, parts: parts);
   }
 
   void dispose() {
