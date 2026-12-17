@@ -1,24 +1,57 @@
 import 'dart:ui';
 
-import 'package:spacetime_portfolio/scene/pixel_art/pixel_sky.dart';
+import 'package:spacetime_portfolio/scene/pixel_art/dissolve.dart';
+import 'package:spacetime_portfolio/scene/pixel_art/held_body_views.dart';
+import 'package:spacetime_portfolio/scene/pixel_art/pixel_art_table.dart';
+import 'package:spacetime_portfolio/scene/pixel_art/tone.dart';
 import 'package:spacetime_portfolio/scene/render/bodies/gas_textures.dart';
 import 'package:spacetime_portfolio/scene/render/bodies/kepler_textures.dart';
 import 'package:spacetime_portfolio/scene/render/hole/hole_textures.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_textures.dart';
+import 'package:spacetime_portfolio/scene/render/scene_resolution.dart';
 import 'package:spacetime_portfolio/scene/render/shader/blank_image.dart';
-import 'package:spacetime_portfolio/scene/render/sky/sky_cache.dart';
+import 'package:spacetime_portfolio/scene/render/sky/sky_image.dart';
 
 SceneTextures blankSceneTextures({
   GasTextures? gas,
   HoleTextures? hole,
   Color skyColor = const Color(0xFF000000),
+  PixelArtTables? art,
 }) => SceneTextures(
-  bakeLargeGas: GasTextures.blank,
   gas: gas ?? GasTextures.blank(),
   kepler: KeplerTextures.blank(),
   hole: hole ?? BlankHoleTextures(),
-  sky: OneColorSky(skyColor),
+  sky: SkyImage(skyColor.onePixelImage, cells: 1),
+  art: art ?? PixelArtTables.blank(),
 );
+
+extension SceneTexturesDisposal on SceneTextures {
+  /// Disposes [sky] and [art] too, which [SceneTextures.dispose] leaves to
+  /// the provider that made them.
+  void disposeAll() {
+    dispose();
+    sky.dispose();
+    art.dispose();
+  }
+}
+
+/// Art colors that keep each color as it is, up to the table's steps, so that
+/// a test sees the scene's own colors.
+Future<PixelArtTables> ownColorTables() async => PixelArtTables(
+  await PixelArtTable.of((color) => color.toBytes()),
+  const {},
+  Dissolve.blank(),
+);
+
+/// The scene at full size, one pixel for each logical pixel.
+SceneResolution fullSizeResolution({required double skyFocalLength}) =>
+    SceneResolution(
+      pixelRatio: 1,
+      skyFocalLength: skyFocalLength,
+      scale: 1,
+      heldBodyViews: HeldBodyViews(),
+      twinklesPerSecond: 0,
+    );
 
 class BlankHoleTextures implements HoleTextures {
   @override
@@ -35,21 +68,6 @@ class BlankHoleTextures implements HoleTextures {
     diskPattern.dispose();
     path.dispose();
   }
-}
-
-class OneColorSky implements SkyCache {
-  OneColorSky(Color color) : _image = color.onePixelImage;
-
-  final Image _image;
-
-  @override
-  Image imageFor(double cells) => _image;
-
-  @override
-  PixelSky get pixelSky => throw UnsupportedError('A test sky has no stars.');
-
-  @override
-  void dispose() => _image.dispose();
 }
 
 extension on Color {
