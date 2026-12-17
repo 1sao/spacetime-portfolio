@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spacetime_portfolio/content/content.dart';
-import 'package:spacetime_portfolio/telemetry/analytics_event.dart';
+import 'package:spacetime_portfolio/content/site_content.dart';
+import 'package:spacetime_portfolio/space/scroll/scroll_script.dart';
 import 'package:spacetime_portfolio/telemetry/page_impressions.dart';
 
 import 'fake_analytics.dart';
@@ -17,7 +18,8 @@ void main() {
     impressions = PageImpressions(
       report: analytics.report,
       elapsed: () => now,
-      part: const LandingPart(),
+      sections: sections,
+      stationIndex: ScrollScript.landingIndex,
       isPageVisible: isPageVisible,
     );
   }
@@ -29,6 +31,11 @@ void main() {
   }
 
   const second = Duration(seconds: 1);
+
+  /// The station of the Work section: the stations after the Landing show
+  /// the sections in order.
+  final workStation =
+      sections.indexWhere((section) => section.id == SectionId.work) + 1;
   const minSeenTime = PageImpressions.minSeenTime;
 
   testWidgets('a part counts as seen after minSeenTime', (tester) async {
@@ -43,12 +50,24 @@ void main() {
     impressions.reportAndDispose();
   });
 
+  testWidgets('a station after the Landing reports the section it shows', (
+    tester,
+  ) async {
+    start();
+    impressions.stationIndex = workStation;
+    await wait(tester, minSeenTime);
+    expect(analytics.shown, [
+      {'event': 'section', 'id': 'work'},
+    ]);
+    impressions.reportAndDispose();
+  });
+
   testWidgets('a part left before minSeenTime is neither seen nor timed', (
     tester,
   ) async {
     start();
     await wait(tester, minSeenTime ~/ 2);
-    impressions.part = const SectionPart(SectionId.work);
+    impressions.stationIndex = workStation;
     await wait(tester, minSeenTime ~/ 2);
     expect(analytics.shown, isEmpty);
     impressions.reportAndDispose();
@@ -59,7 +78,7 @@ void main() {
   ) async {
     start();
     await wait(tester, const Duration(milliseconds: 4600));
-    impressions.part = const SectionPart(SectionId.work);
+    impressions.stationIndex = workStation;
     expect(analytics.shown, [
       {'event': 'section', 'id': 'landing'},
       {'event': 'section-time', 'id': 'landing', 'seconds': 5},
@@ -87,7 +106,7 @@ void main() {
   testWidgets('a hidden page reports nothing', (tester) async {
     start(isPageVisible: false);
     await wait(tester, second * 5);
-    impressions.part = const SectionPart(SectionId.work);
+    impressions.stationIndex = workStation;
     await wait(tester, second * 5);
     impressions.reportAndDispose();
     expect(analytics.shown, isEmpty);

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../content/content.dart';
 import '../providers.dart';
 import '../scene/framing/scroll_script_provider.dart';
 import '../scene/page_scroll.dart';
@@ -16,40 +17,36 @@ final pageImpressionsProvider = Provider<PageImpressions>((ref) {
   // Listen to the script, not watch it, so that one PageImpressions keeps
   // counting when the script changes.
   var script = ref.read(scrollScriptProvider);
-  PagePart shownPart() {
-    final index = script.stationIndexAt(scroll.pageOffset.value);
-    if (index == ScrollScript.landingIndex) return const LandingPart();
-    // The stations after the Landing show the sections in order.
-    return SectionPart(ref.read(sectionsProvider)[index - 1].id);
-  }
+  int shownStation() => script.stationIndexAt(scroll.pageOffset.value);
 
   final impressions = PageImpressions(
     report: ref.read(analyticsProvider).report,
     elapsed: () => stopwatch.elapsed,
-    part: shownPart(),
+    sections: ref.read(sectionsProvider),
+    stationIndex: shownStation(),
     // SitePage sets it after it builds.
     isPageVisible: false,
   );
-  void showPart() => impressions.part = shownPart();
-  scroll.pageOffset.addListener(showPart);
+  void showStation() => impressions.stationIndex = shownStation();
+  scroll.pageOffset.addListener(showStation);
   ref.listen(scrollScriptProvider, (_, next) {
     script = next;
-    showPart();
+    showStation();
   });
   ref.onDispose(() {
-    scroll.pageOffset.removeListener(showPart);
+    scroll.pageOffset.removeListener(showStation);
     impressions.reportAndDispose();
   });
   return impressions;
 });
-
 
 /// Reports which part of the page the visitor sees, and for how long.
 class PageImpressions {
   PageImpressions({
     required this.report,
     required this._elapsed,
-    required this._part,
+    required this._sections,
+    required this._stationIndex,
     required this._isPageVisible,
   }) {
     _start();
@@ -64,19 +61,24 @@ class PageImpressions {
   /// A clock that only runs forward.
   final Duration Function() _elapsed;
 
-  PagePart _part;
+  /// In page order.
+  final List<Section> _sections;
+
+  /// The index in [ScrollScript.stations] of the station that the page
+  /// shows.
+  int _stationIndex;
   bool _isPageVisible;
   var _isSeen = false;
 
-  /// The time on [_elapsed] when [_part] started to show on the visible
-  /// page, or null while the page is hidden.
+  /// The time on [_elapsed] when [_shownPart] started to show on the
+  /// visible page, or null while the page is hidden.
   Duration? _shownSince;
   Timer? _seenTimer;
 
-  set part(PagePart part) {
-    if (part == _part) return;
+  set stationIndex(int index) {
+    if (index == _stationIndex) return;
     _stop();
-    _part = part;
+    _stationIndex = index;
     _isSeen = false;
     _start();
   }
@@ -86,6 +88,12 @@ class PageImpressions {
     _stop();
     _isPageVisible = isVisible;
     _start();
+  }
+
+  _PagePart get _shownPart {
+    if (_stationIndex == ScrollScript.landingIndex) return const _LandingPart();
+    // The stations after the Landing show the sections in order.
+    return _SectionPart(_sections[_stationIndex - 1].id);
   }
 
   /// Reports [PartTime] for the part that shows, if it was seen and the page
@@ -98,7 +106,7 @@ class PageImpressions {
     if (!_isSeen) {
       _seenTimer = Timer(minSeenTime, () {
         _isSeen = true;
-        report(PartSeen(_part));
+        report(PartSeen._(_shownPart));
       });
     }
   }
@@ -109,7 +117,61 @@ class PageImpressions {
     final shownSince = _shownSince;
     _shownSince = null;
     if (shownSince != null && _isSeen) {
-      report(PartTime(_part, _elapsed() - shownSince));
+      report(PartTime._(_shownPart, _elapsed() - shownSince));
     }
   }
+}
+
+/// A part of the page: the Landing or a section.
+sealed class _PagePart {
+  const _PagePart();
+
+  String get umamiId => switch (this) {
+    _LandingPart() => 'landing',
+    _SectionPart(:final section) => section.name,
+  };
+}
+
+final class _LandingPart extends _PagePart {
+  const _LandingPart();
+}
+
+final class _SectionPart extends _PagePart {
+  const _SectionPart(this.section);
+
+  final SectionId section;
+}
+
+/// The visitor stayed on a part of the page for
+/// [PageImpressions.minSeenTime].
+final class PartSeen extends AnalyticsEvent {
+  const PartSeen._(this._part);
+
+  final _PagePart _part;
+
+  @override
+  String get name => 'section';
+
+  @override
+  Map<String, Object> get properties => {'id': _part.umamiId};
+}
+
+/// The visitor left a part of the page, or hid the page, after it was seen.
+final class PartTime extends AnalyticsEvent {
+  const PartTime._(this._part, this.visibleTime);
+
+  final _PagePart _part;
+
+  /// How long the part showed on the visible page without a break. A later
+  /// return to the part reports a new time.
+  final Duration visibleTime;
+
+  @override
+  String get name => 'section-time';
+
+  @override
+  Map<String, Object> get properties => {
+    'id': _part.umamiId,
+    'seconds': (visibleTime.inMilliseconds / 1000).round(),
+  };
 }
