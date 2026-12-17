@@ -15,8 +15,7 @@ import 'sky_panorama.dart';
 
 const starLayerAsset = 'shaders/star_layer.frag';
 
-/// The stars, behind the hole's layer:
-/// `shaders/star_layer.frag` draws them at random places on a [SkyPanorama].
+/// The stars, behind the hole's layer, at random places on a [SkyPanorama].
 class StarLayer {
   StarLayer(FragmentProgram program, HoleLook look, {required Image path})
     : this._(program.fragmentShader(), look, path);
@@ -97,7 +96,6 @@ class StarLayer {
     );
   }
 
-  /// The step of the twinkles in [frame].
   int _twinkleStepOf(FrameSnapshot frame, SceneResolution resolution) {
     // Add up the twinkles frame by frame, because the rate changes when the
     // visitor starts or stops reading. A step from the time alone would jump.
