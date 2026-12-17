@@ -5,12 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../space/clocks.dart';
 import '../viewport/lifecycle_resumed.dart';
 import '../viewport/motion.dart';
+import 'pixel_art/reading_stillness.dart';
 import 'ref_value_listenable.dart';
 
 /// The time runs on across the ticker's stops and across rebuilds of the frame.
 final sceneClockProvider = Provider.autoDispose<SceneClock>((ref) {
+  final stillness = ref.watch(readingStillnessProvider);
   final clock = SceneClock(
     isMotionReduced: () => ref.read(isMotionReducedProvider),
+    isSpinHeld: () => stillness.isHeld.value,
   );
   // TODO: Stop the clock while another page, such as the license page,
   //  covers the site's page. The scene is not drawn then, but it still ticks.
@@ -22,9 +25,10 @@ final sceneClockProvider = Provider.autoDispose<SceneClock>((ref) {
 /// Counts the seconds that the scene has run, and the spin drift that they
 /// add. It ticks while one or more of its tick reasons are true.
 class SceneClock extends ChangeNotifier implements ValueListenable<SceneTime> {
-  SceneClock({required this._isMotionReduced});
+  SceneClock({required this._isMotionReduced, required this._isSpinHeld});
 
   final bool Function() _isMotionReduced;
+  final bool Function() _isSpinHeld;
   final _spinDrift = SpinDrift();
   late final _ticker = _PausableTicker(_tick);
   final _tickReasons = <ValueListenable<bool>>[];
@@ -55,7 +59,7 @@ class SceneClock extends ChangeNotifier implements ValueListenable<SceneTime> {
 
   void _tick(double elapsedSeconds) {
     final seconds = elapsedSeconds - _value.elapsedSeconds;
-    if (!_isMotionReduced()) _spinDrift.advance(seconds);
+    if (!_isMotionReduced() && !_isSpinHeld()) _spinDrift.advance(seconds);
     _value = SceneTime(
       elapsedSeconds: elapsedSeconds,
       spinDrift: _spinDrift.value,

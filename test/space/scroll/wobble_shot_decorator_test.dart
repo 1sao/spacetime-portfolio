@@ -24,6 +24,7 @@ void main() {
     final wobble = WobbleShotDecorator(
       fractionOf: wobbleFractionOf,
       isMotionReduced: ValueNotifier(isReduced),
+      isHeld: ValueNotifier(false),
     );
     wobble.decorate(
       script.shotAt(firstPage ?? page, spinDrift: 0),

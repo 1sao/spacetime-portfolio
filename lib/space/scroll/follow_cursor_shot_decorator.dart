@@ -51,11 +51,17 @@ class FollowCursorShotDecorator implements ShotDecorator {
       return shot;
     }
     _fraction.follow(shot.station, seconds: secondsSinceLastFrame);
+    final target = cursorPosition.value ?? _middle;
     _followedPosition = _followedPosition.approached(
-      cursorPosition.value ?? _middle,
+      target,
       seconds: secondsSinceLastFrame,
       halfLifeSeconds: _followHalfLifeSeconds,
     );
+    // Stop at the target when the rest of the turn cannot be seen. Without
+    // this, the camera moves by ever smaller steps for half a minute.
+    if (_followedPosition.distanceTo(target) < _maxUnseenDistance) {
+      _followedPosition = target.clone();
+    }
     return shot.turnedBy(
       shot.camera.turnToward(_followedPosition) * _fraction.value,
     );
@@ -86,6 +92,10 @@ const _elevationAtScreenEdge = 0.03;
 
 /// How quickly the camera follows the cursor.
 const _followHalfLifeSeconds = 0.62;
+
+/// As a fraction of the screen's size. It turns the camera by less than
+/// 1e-5 rad, far less than a pixel.
+const _maxUnseenDistance = 1e-4;
 
 /// How quickly the turn changes to the fraction of a new station.
 const _fractionHalfLifeSeconds = 0.55;
