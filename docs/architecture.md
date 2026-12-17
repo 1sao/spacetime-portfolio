@@ -264,8 +264,10 @@ Flutter, `space/` imports only `foundation`, for its listenables, and
   layout, and exposes a `ValueListenable<FrameSnapshot>` that painters
   repaint from. It reads the scroll offset directly at each tick and at
   each scroll. Beside what moves, a frame carries its `FrameConfig`:
-  whether the hole and the bodies keep their pixels as the camera moves,
-  and whether the visitor reads.
+  whether the hole and the bodies keep their pixels as the camera moves.
+  The frame loop also counts what goes on from frame to frame, the
+  camera's whole turns and the stars' twinkles, so that both frames of a
+  crossfade share them.
 - **The scene stands still** while the app is not resumed: on the web,
   while the window has no focus or the tab is hidden. The clock stops.
   The clock ticks while one or more of its tick reasons are true. Each
