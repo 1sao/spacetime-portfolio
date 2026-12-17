@@ -60,9 +60,9 @@ class Nebula {
   /// From cold to warm, mostly from -0.5 to 0.5. 0 is the middle of the sky.
   final SkyMap _hues;
 
-  /// The sky of these clouds. [ramps] are the cold one and the warm one.
-  /// [change] gets each color from 0 to 1, as the screen shows it, and returns
-  /// the light to store.
+  /// Bakes these clouds into a [SkyImage]. [ramps] are the cold ramp, then the
+  /// warm one. [change] turns each color, from 0 to 1 as the screen shows it,
+  /// into the light to store.
   Future<SkyImage> toImage({
     required List<Ramp> ramps,
     required Rgb Function(Rgb color) change,

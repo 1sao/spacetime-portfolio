@@ -1,7 +1,7 @@
 import 'dart:ui';
 
-/// The sky as `shaders/include/cached_sky.glsl` reads it: the faces of a cube
-/// around the camera in two rows of three, with [cells] pixels across a face.
+/// The sky's light, baked once at load. [cells] is the number of pixels across
+/// one face of the cube around the camera.
 class SkyImage {
   const SkyImage(this.image, {required this.cells});
 
