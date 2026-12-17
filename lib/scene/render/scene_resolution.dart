@@ -1,6 +1,5 @@
 import 'dart:ui';
 
-import '../pixel_art/held_body_views.dart';
 import '../pixel_art/pixel_grid.dart';
 
 /// How finely the scene is drawn.
@@ -9,7 +8,6 @@ class SceneResolution {
     required this.pixelRatio,
     required this.skyFocalLength,
     required this.scale,
-    required this.heldBodyViews,
     this.enlargement,
   });
 
@@ -19,8 +17,6 @@ class SceneResolution {
   /// The focal length that the stars are placed for. It stays the same
   /// between framings.
   final double skyFocalLength;
-
-  final HeldBodyViews heldBodyViews;
 
   /// How each layer grows to the screen on its own. Null if the scene is one
   /// picture.
@@ -37,7 +33,6 @@ class SceneResolution {
     pixelRatio: pixelRatio,
     skyFocalLength: skyFocalLength,
     scale: scale,
-    heldBodyViews: heldBodyViews,
     enlargement: enlargement?.withGlide(
       ((opacity - _maxOpacityOnGrid) / (1 - _maxOpacityOnGrid)).clamp(0.0, 1.0),
     ),

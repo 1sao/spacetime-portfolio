@@ -6,7 +6,6 @@ import '../../space/frame_snapshot.dart';
 import '../render/rects_outside.dart';
 import '../render/scene_renderer.dart';
 import '../render/scene_resolution.dart';
-import 'held_body_views.dart';
 import 'pixel_art.dart';
 import 'pixel_grid.dart';
 
@@ -17,8 +16,6 @@ final pixelArtRendererProvider = Provider<PixelArtRenderer>(
 /// Draws each layer of the scene small, in its art colors, and grows it to
 /// the screen with each art pixel as a square of one color.
 class PixelArtRenderer {
-  final _heldBodyViews = HeldBodyViews();
-
   void paint(
     Canvas canvas,
     Size size,
@@ -35,7 +32,6 @@ class PixelArtRenderer {
       pixelRatio: 1,
       skyFocalLength: skyFocalLength,
       scale: 1 / pixelSize,
-      heldBodyViews: _heldBodyViews,
       enlargement: LayerEnlargement(
         pixelRatio: pixelRatio,
         factor: pixelSize * pixelRatio,

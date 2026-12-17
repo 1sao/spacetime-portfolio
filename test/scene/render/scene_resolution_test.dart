@@ -1,7 +1,6 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spacetime_portfolio/scene/pixel_art/held_body_views.dart';
 import 'package:spacetime_portfolio/scene/render/scene_resolution.dart';
 
 import '../../blank_scene.dart';
@@ -14,11 +13,10 @@ void main() {
   });
 
   test('toDrawn on a small scene is the rectangle scaled', () {
-    final resolution = SceneResolution(
+    const resolution = SceneResolution(
       pixelRatio: 2,
       skyFocalLength: 1,
       scale: 0.5,
-      heldBodyViews: HeldBodyViews(),
     );
     expect(resolution.toDrawn(rect), const Rect.fromLTWH(20, 200, 400, 600));
   });

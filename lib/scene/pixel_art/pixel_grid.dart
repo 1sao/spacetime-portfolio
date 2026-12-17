@@ -5,7 +5,6 @@ import 'package:vector_math/vector_math_64.dart';
 import '../../space/frame_snapshot.dart';
 import '../render/scene_renderer.dart';
 import '../render/scene_resolution.dart';
-import 'held_body_views.dart';
 
 /// Where a layer of the scene lies on the grid of art pixels.
 class GridPlace {
@@ -85,13 +84,6 @@ class LayerEnlargement {
 }
 
 extension PixelGrid on SceneResolution {
-  /// The view to draw the body at [index] of [frame] from.
-  BodyView viewOfBody(int index, FrameSnapshot frame) {
-    final heldViews = frame.config.isSnappingBodies ? heldBodyViews : null;
-    return heldViews?.viewOf(index, frame, scale: scale) ??
-        (frame: frame, pose: frame.bodies[index]);
-  }
-
   /// Where a layer around [center] lies on the grid. Null if the layers do not
   /// snap, or the center is behind the camera in one of the two frames.
   ///

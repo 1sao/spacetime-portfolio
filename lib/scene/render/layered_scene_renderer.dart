@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vector_math/vector_math_64.dart' show Vector3;
 
 import '../../space/frame_snapshot.dart';
+import '../pixel_art/held_body_views.dart';
 import '../pixel_art/pixel_grid.dart';
 import '../pixel_art/star_layer.dart';
 import 'bodies/body_layer.dart';
@@ -31,6 +32,8 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
         if (!ref.mounted) {
           throw StateError('The scene was disposed while it loaded.');
         }
+        // Shared by both frames of a crossfade, which draw the same bodies.
+        final heldBodyViews = HeldBodyViews();
         LayeredSceneRenderer makeRenderer() {
           final holeLayer = HoleLayer(
             program,
@@ -45,7 +48,7 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
               layer.dispose();
             }
           });
-          return LayeredSceneRenderer(holeLayer, bodyLayers);
+          return LayeredSceneRenderer(holeLayer, bodyLayers, heldBodyViews);
         }
 
         // Each frame of a crossfade needs its own shaders: Skwasm changes the
@@ -65,10 +68,11 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
 class LayeredSceneRenderer implements SceneRenderer {
   /// [_bodyLayers] has a layer for each of [FrameSnapshot.bodies], or is empty
   /// if the bodies are not drawn.
-  LayeredSceneRenderer(this._holeLayer, this._bodyLayers);
+  LayeredSceneRenderer(this._holeLayer, this._bodyLayers, this._heldBodyViews);
 
   final HoleLayer _holeLayer;
   final List<BodyLayer> _bodyLayers;
+  final HeldBodyViews _heldBodyViews;
 
   @override
   void paint(
@@ -113,7 +117,9 @@ class LayeredSceneRenderer implements SceneRenderer {
       ..sort((a, b) => squaredDistanceTo(b).compareTo(squaredDistanceTo(a)));
     for (final index in farthestFirst) {
       final layer = _bodyLayers[index];
-      final view = resolution.viewOfBody(index, frame);
+      final view = frame.config.isSnappingBodies
+          ? _heldBodyViews.viewOf(index, frame, scale: resolution.scale)
+          : (frame: frame, pose: bodies[index]);
       final place = resolution.placeOnGrid(
         frame,
         bodies[index].sphere.center,
