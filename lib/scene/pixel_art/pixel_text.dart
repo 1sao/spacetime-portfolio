@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
@@ -11,9 +12,11 @@ class PixelText extends StatelessWidget {
     required this.height,
   });
 
-  /// The letters' squares, in logical pixels. Smaller than the scene's art
-  /// pixels, or the letters would be too large for a label.
-  static const pixelSize = 2.0;
+  /// The size of the letters' squares, in logical pixels: about 2, and whole
+  /// device pixels, or the squares would differ in size. Smaller than the
+  /// scene's art pixels, or the letters would be too large for a label.
+  static double squareSizeOf(double devicePixelRatio) =>
+      math.max(1, (2 * devicePixelRatio).round()) / devicePixelRatio;
 
   static const _glyphWidth = 5;
   static const _glyphHeight = 7;
@@ -29,24 +32,30 @@ class PixelText extends StatelessWidget {
       text.split('').every((letter) => letter == ' ' || _font[letter] != null);
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    size: Size(
-      (text.length * (_glyphWidth + _letterSpace) - _letterSpace) * pixelSize,
-      height,
-    ),
-    painter: _PixelTextPainter(text, color),
-  );
+  Widget build(BuildContext context) {
+    final square = squareSizeOf(MediaQuery.devicePixelRatioOf(context));
+    return CustomPaint(
+      size: Size(
+        (text.length * (_glyphWidth + _letterSpace) - _letterSpace) * square,
+        height,
+      ),
+      painter: _PixelTextPainter(text, color, square),
+    );
+  }
 }
 
 class _PixelTextPainter extends CustomPainter {
-  _PixelTextPainter(this.text, this.color);
+  _PixelTextPainter(this.text, this.color, this.square);
 
   final String text;
   final Color color;
 
+  /// [PixelText.squareSizeOf] the device pixel ratio.
+  final double square;
+
   static const _shadow = Color(0xFF150B1C);
 
-  late final _squares = Squares([
+  late final _squares = Squares(square, [
     for (final (index, letter) in text.split('').indexed)
       for (final (row, bits) in (_font[letter] ?? const <int>[]).indexed)
         for (var column = 0; column < PixelText._glyphWidth; column++)
@@ -54,40 +63,42 @@ class _PixelTextPainter extends CustomPainter {
             Offset(
               (index * (PixelText._glyphWidth + PixelText._letterSpace) +
                       column) *
-                  PixelText.pixelSize,
-              row * PixelText.pixelSize,
+                  square,
+              row * square,
             ),
   ]);
 
   @override
   void paint(Canvas canvas, Size size) {
-    const pixel = PixelText.pixelSize;
-    final top = ((size.height - PixelText._glyphHeight * pixel) / 2)
+    final top = ((size.height - PixelText._glyphHeight * square) / 2)
         .floorToDouble();
     canvas
       ..save()
-      ..translate(pixel, top + pixel);
+      ..translate(square, top + square);
     _squares.draw(canvas, _shadow);
-    canvas.translate(-pixel, -pixel);
+    canvas.translate(-square, -square);
     _squares.draw(canvas, color);
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(_PixelTextPainter oldDelegate) =>
-      oldDelegate.text != text || oldDelegate.color != color;
+      oldDelegate.text != text ||
+      oldDelegate.color != color ||
+      oldDelegate.square != square;
 }
 
-/// Squares of [PixelText.pixelSize], drawn with one call.
+/// Squares of [size], in logical pixels, drawn with one call.
 class Squares {
-  Squares(List<Offset> topLefts)
+  Squares(this.size, List<Offset> topLefts)
     : _centers = Float32List.fromList([
         for (final Offset(:dx, :dy) in topLefts) ...[
-          dx + PixelText.pixelSize / 2,
-          dy + PixelText.pixelSize / 2,
+          dx + size / 2,
+          dy + size / 2,
         ],
       ]);
 
+  final double size;
   final Float32List _centers;
 
   void draw(Canvas canvas, Color color) => canvas.drawRawPoints(
@@ -95,7 +106,7 @@ class Squares {
     _centers,
     Paint()
       ..color = color
-      ..strokeWidth = PixelText.pixelSize
+      ..strokeWidth = size
       ..strokeCap = .square
       ..isAntiAlias = false,
   );
