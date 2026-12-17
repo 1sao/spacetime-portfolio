@@ -121,7 +121,7 @@ void main() {
     expect(outgoing.twinkleStep, frame.twinkleStep);
     expect(
       outgoing.cameraYaw,
-      closeTo(beforeFade.cameraYaw, 1e-6),
+      nearlyEquals(beforeFade.cameraYaw),
       reason: 'The outgoing view is the one shown before the fade.',
     );
   });

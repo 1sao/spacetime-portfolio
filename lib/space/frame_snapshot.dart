@@ -65,8 +65,8 @@ class FrameSnapshot {
   /// frame to frame. It goes on past π rather than jumping back a turn.
   final double cameraYaw;
 
-  /// How many times the stars have changed. Both frames of a crossfade show
-  /// the same stars.
+  /// How many times the stars have twinkled. Both frames of a crossfade get
+  /// the same count, so that their stars twinkle together.
   final int twinkleStep;
 
   /// In page order.

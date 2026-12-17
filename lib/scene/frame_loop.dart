@@ -65,12 +65,13 @@ final frameSnapshotListenableProvider =
           ),
         );
         lastElapsedSeconds = elapsedSeconds;
-        final twinkleStep = twinkles.stepAt(
+        final twinkleStep = twinkles.advanceTo(
           elapsedSeconds,
           isReading: isReading.value,
         );
-        // The outgoing view was the current one until its crossfade started,
-        // so its yaw goes on from the current view's last one.
+        // Count the outgoing view's turns from its own last yaw. On the first
+        // frame of a crossfade, it has none: it was the current view until
+        // then, so its turns go on from the current view's last yaw.
         final yawBeforeFade = lastOutgoingYaw ?? lastYaw;
         final yaw = lastYaw = shot.camera.yaw.withTurnsNear(lastYaw);
         ({FrameSnapshot frame, double opacity})? outgoingFrame;
@@ -117,16 +118,16 @@ final frameSnapshotListenableProvider =
 
 extension on double {
   /// This angle, in rad, plus the whole turns that bring it nearest to
-  /// [angle]. Without [angle], this angle.
+  /// [angle]. When [angle] is null, this angle.
   double withTurnsNear(double? angle) => switch (angle) {
     final angle? => angle + (this - angle + math.pi) % (2 * math.pi) - math.pi,
     null => this,
   };
 }
 
-/// Counts the stars' twinkles frame by frame, because the rate changes when
-/// the visitor starts or stops reading. A count from the time alone would
-/// jump.
+/// Adds up the stars' twinkles frame by frame, because the rate changes when
+/// the visitor starts or stops reading. The elapsed time times the rate would
+/// jump at each change.
 class _Twinkles {
   static const _perSecond = 6.0;
   static const _perSecondWhileReading = 1.5;
@@ -134,8 +135,9 @@ class _Twinkles {
   var _twinkles = 0.0;
   double? _lastSeconds;
 
-  /// How many times the stars have changed by [elapsedSeconds].
-  int stepAt(double elapsedSeconds, {required bool isReading}) {
+  /// Adds the twinkles up to [elapsedSeconds], at the rate for [isReading],
+  /// and returns the whole twinkles so far.
+  int advanceTo(double elapsedSeconds, {required bool isReading}) {
     final lastSeconds = _lastSeconds ?? elapsedSeconds;
     final perSecond = isReading ? _perSecondWhileReading : _perSecond;
     _twinkles += math.max(elapsedSeconds - lastSeconds, 0) * perSecond;
