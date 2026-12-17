@@ -1,6 +1,5 @@
 import 'camera/camera.dart';
 import 'clocks.dart';
-import 'scene_softness.dart';
 import 'system/body.dart';
 
 /// Everything that moves, at one moment. Every reader of the frame shares
@@ -13,7 +12,6 @@ class FrameSnapshot {
     required this.camera,
     required List<BodyPose> bodies,
     this.outgoingFrame,
-    this.softness = SceneSoftness.sharp,
     this.isSnappingBodies = false,
   }) : bodies = List.unmodifiable(bodies);
 
@@ -24,7 +22,6 @@ class FrameSnapshot {
     required Screen screen,
     required Camera camera,
     ({FrameSnapshot frame, double opacity})? outgoingFrame,
-    SceneSoftness softness = SceneSoftness.sharp,
     bool isSnappingBodies = false,
   }) : this(
          elapsedSeconds: elapsedSeconds,
@@ -32,7 +29,6 @@ class FrameSnapshot {
          screen: screen,
          camera: camera,
          outgoingFrame: outgoingFrame,
-         softness: softness,
          isSnappingBodies: isSnappingBodies,
          bodies: [
            for (final body in bodies)
@@ -56,10 +52,8 @@ class FrameSnapshot {
   /// from 0 to 1. Null outside a crossfade.
   final ({FrameSnapshot frame, double opacity})? outgoingFrame;
 
-  final SceneSoftness softness;
-
-  /// Whether pixel art moves the hole and the bodies by whole art pixels, so
-  /// that they keep the same pixels as the camera moves.
+  /// Whether the scene keeps the pixels of the hole and the bodies the same as
+  /// the camera moves. True while the Landing shows.
   final bool isSnappingBodies;
 
   /// In page order.

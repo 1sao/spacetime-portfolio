@@ -1,38 +1,20 @@
 import 'dart:math' as math;
 
-import 'package:vector_math/vector_math_64.dart' show mix, smoothStep;
+import 'package:vector_math/vector_math_64.dart' show smoothStep;
 
-import '../scene_softness.dart';
 import 'scroll_script.dart';
 import 'station_view.dart';
 
-/// Whether the scene turns soft around a crossfade.
-enum CrossfadeSoftening { soft, none }
-
 /// Crossfades between stations.
-///
-/// The scene turns soft, the view fades into the new one, and the scene turns
-/// sharp. With [CrossfadeSoftening.none], the scene stays sharp, and the fade
-/// starts without a wait.
-///
-/// If one crossfade leads to another, the scene stays soft until
-/// all transitions are finished.
 final class StationCrossfade implements StationTransition {
-  StationCrossfade({
-    required StationView from,
-    required this.toIndex,
-    required this.softening,
-  }) : assert(
-         from is! StationCrossfade || !from.isFadeInProgress,
-         'The scene draws at most two views.',
-       ),
-       _shown = from is StationCrossfade ? from._shown : from,
-       _softeningProgress = from is StationCrossfade
-           ? from._softeningProgress
-           : 0;
+  StationCrossfade({required StationView from, required this.toIndex})
+    : assert(
+        from is! StationCrossfade || !from.isFadeInProgress,
+        'The scene draws at most two views.',
+      ),
+      _shown = from is StationCrossfade ? from._shown : from;
 
   final int toIndex;
-  final CrossfadeSoftening softening;
 
   /// The view that shows fully once the fade ends.
   StationView get shown => _shown;
@@ -45,12 +27,7 @@ final class StationCrossfade implements StationTransition {
   /// at a constant speed.
   double _fadeProgress = 1;
 
-  /// How far the scene has turned soft: 0 is not at all, 1 is as soft as a
-  /// crossfade gets. It changes at a constant speed.
-  double _softeningProgress;
-
   double get _fadedIn => smoothStep(0, 1, _fadeProgress);
-  double get _softening => smoothStep(0, 1, _softeningProgress);
 
   bool get isFadeInProgress => _outgoing != null;
 
@@ -72,11 +49,6 @@ final class StationCrossfade implements StationTransition {
       _startFade();
     }
 
-    final isFading = _outgoing != null || !_shown.canEndAt(targetIndex);
-    final isSoft = isFading && softening == .soft;
-    _softeningProgress =
-        (_softeningProgress + (isSoft ? 1 : -1) * seconds / _softenSeconds)
-            .clamp(0.0, 1.0);
     if (_shown case final StationTransition shown) {
       _shown = shown.next(targetIndex, seconds);
     }
@@ -86,7 +58,8 @@ final class StationCrossfade implements StationTransition {
     _fadeProgress = math.min(1, _fadeProgress + seconds / _fadeSeconds);
     if (_fadeProgress == 1) _outgoing = null;
 
-    return _softeningProgress == 0 && !isFading ? _shown : this;
+    final isFading = _outgoing != null || !_shown.canEndAt(targetIndex);
+    return isFading ? this : _shown;
   }
 
   /// Whether the page is back at the view that fades out.
@@ -94,12 +67,10 @@ final class StationCrossfade implements StationTransition {
       !_shown.canEndAt(targetIndex) &&
       (_outgoing?.canEndAt(targetIndex) ?? false);
 
-  /// Whether the shown view should fade out, and the scene is as soft as the
-  /// fade needs.
+  /// Whether to start fading out the shown view: the page has left it, and no
+  /// other fade runs.
   bool _isReadyToFade(int targetIndex) =>
-      !_shown.canEndAt(targetIndex) &&
-      !isFadeInProgress &&
-      (softening == .none || _softeningProgress == 1);
+      !_shown.canEndAt(targetIndex) && !isFadeInProgress;
 
   /// The two views swap roles. Each one keeps its opacity, because the
   /// eased fade is symmetric.
@@ -120,7 +91,6 @@ final class StationCrossfade implements StationTransition {
   Shot shot(Shot pageShot, ScrollScript script, double pageOffset) => _shown
       .shot(pageShot, script, pageOffset)
       .copyWith(
-        softness: pageShot.softness.softenedBy(_softening),
         outgoingShot: switch (_outgoing) {
           final outgoing? => (
             shot: outgoing.shot(pageShot, script, pageOffset),
@@ -131,23 +101,4 @@ final class StationCrossfade implements StationTransition {
       );
 }
 
-extension on SceneSoftness {
-  /// Softer by [fraction]: 0 is not at all, 1 is as soft as a crossfade
-  /// gets.
-  SceneSoftness softenedBy(double fraction) => fraction == 0
-      ? this
-      : SceneSoftness(
-          scale: scale * mix(1, _scaleInCrossfade, fraction),
-          blur: mix(blur, math.max(blur, _minBlurInCrossfade), fraction),
-        );
-}
-
-/// The scene's scale in a crossfade.
-const _scaleInCrossfade = 0.25;
-
-/// The least blur's sigma in a crossfade, in the drawn scene's logical
-/// pixels.
-const _minBlurInCrossfade = 1.5;
-
-const _softenSeconds = 0.15;
 const _fadeSeconds = 0.35;
