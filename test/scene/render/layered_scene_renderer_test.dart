@@ -39,7 +39,7 @@ void main() {
             hole: HoleTextures.bake(holeProgram, const HoleLook()),
             art: await ownColorTables(),
           );
-          ref.onDispose(textures.disposeAll);
+          ref.onDispose(textures.dispose);
           return textures;
         }),
       ],

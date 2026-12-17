@@ -395,7 +395,7 @@ Future<SceneRenderer> _renderer(
           skyColor: skyColor,
           art: await ownColorTables(),
         );
-        ref.onDispose(textures.disposeAll);
+        ref.onDispose(textures.dispose);
         return textures;
       }),
     ],

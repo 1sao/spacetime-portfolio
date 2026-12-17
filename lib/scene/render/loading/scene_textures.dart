@@ -31,13 +31,13 @@ final sceneTexturesProvider = FutureProvider<SceneTextures>((ref) async {
     ramps: nebulaRamps,
     change: (color) => color.withoutPixelArtContrastAndSaturation,
   );
-  ref.ownOrStop(sky.dispose);
+  final stopOwningSky = ref.ownOrStop(sky.dispose);
   final art = await PixelArtTables.compute();
-  ref.ownOrStop(art.dispose);
+  final stopOwningArt = ref.ownOrStop(art.dispose);
   // A texture bakes when a shader first reads it, and the hole's layer reads
   // only the hole's textures. So the hole's step compiles the bakes it needs.
   await ref.read(shaderPrecompilerProvider).whenCompiled(SceneDetail.hole);
-  if (!ref.mounted) throw _disposedError;
+  if (!ref.mounted) throw _disposedError();
   final textures = SceneTextures(
     gas: GasTextures.bake(gasProgram),
     kepler: KeplerTextures.bake(keplerProgram),
@@ -45,21 +45,26 @@ final sceneTexturesProvider = FutureProvider<SceneTextures>((ref) async {
     sky: sky,
     art: art,
   );
+  stopOwningSky();
+  stopOwningArt();
   ref.onDispose(textures.dispose);
   return textures;
 });
 
-final _disposedError = StateError('The scene was disposed while it loaded.');
+// A new error each time, so that each carries the stack trace of its throw.
+StateError _disposedError() =>
+    StateError('The scene was disposed while it loaded.');
 
 extension on Ref {
   /// Calls [dispose] when the provider is disposed. If it already is, calls
   /// [dispose] now and throws, so that the load stops and nothing leaks.
-  void ownOrStop(void Function() dispose) {
+  /// Returns what stops the call, for when another owner takes over.
+  void Function() ownOrStop(void Function() dispose) {
     if (!mounted) {
       dispose();
-      throw _disposedError;
+      throw _disposedError();
     }
-    onDispose(dispose);
+    return onDispose(dispose);
   }
 }
 
@@ -79,11 +84,11 @@ class SceneTextures {
   final SkyImage sky;
   final PixelArtTables art;
 
-  /// Disposes all but [sky] and [art]. The provider made those two before this
-  /// object, so it disposes them itself.
   void dispose() {
     gas.dispose();
     kepler.dispose();
     hole.dispose();
+    sky.dispose();
+    art.dispose();
   }
 }
