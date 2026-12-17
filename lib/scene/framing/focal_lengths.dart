@@ -4,20 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../space/camera/camera.dart';
 import '../../viewport/window_size.dart';
-import '../pixel_art/close_up.dart';
 import 'scene_screen.dart';
 
 final focalLengthsProvider = Provider<FocalLengths>(
-  (ref) => FocalLengths.of(
-    ref.watch(sceneScreenProvider),
-    landingZoom: ref.watch(landingZoomProvider),
-  ),
+  (ref) => FocalLengths.of(ref.watch(sceneScreenProvider)),
 );
 
 /// The focal lengths of the scene's framings on a screen.
 class FocalLengths {
-  /// [landingZoom] makes the Landing's focal length longer.
-  factory FocalLengths.of(Screen screen, {double landingZoom = 1}) {
+  factory FocalLengths.of(Screen screen) {
     final isVertical =
         WidthClass.of(screen.width).landingNavigationOrientation ==
         LandingNavigationOrientation.vertical;
@@ -28,7 +23,7 @@ class FocalLengths {
     );
     return FocalLengths._(
       landing:
-          landingZoom *
+          _landingZoom *
           (isVertical
               ? math.min(screen.height * 0.56, screen.width * 1.6)
               : sections),
@@ -41,9 +36,13 @@ class FocalLengths {
   final double landing;
   final double sections;
 
-  /// The shortest, so that every sky cell gets a pixel in every framing,
-  /// and the sky is not baked again between framings.
+  /// The focal length that the stars are placed for. One length for every
+  /// framing keeps the same stars when the camera moves between framings.
   double get sky => math.min(landing, sections);
 }
 
 const _lineLengthPerFocalLength = 0.8;
+
+/// How much the Landing zooms in past the framing that fits its line of
+/// bodies, so that the hole and the bodies have more art pixels.
+const _landingZoom = 1.12;

@@ -6,7 +6,6 @@ import '../../space/frame_snapshot.dart';
 import '../render/scene_renderer.dart';
 import '../render/scene_resolution.dart';
 import 'held_body_views.dart';
-import 'pixel_art.dart';
 
 /// Where a layer of the scene lies on the grid of art pixels.
 class GridPlace {
@@ -88,10 +87,7 @@ class LayerEnlargement {
 extension PixelGrid on SceneResolution {
   /// The view to draw the body at [index] of [frame] from.
   BodyView viewOfBody(int index, FrameSnapshot frame) {
-    final heldViews =
-        frame.isSnappingBodies && hasEffect(PixelArtEffect.holding)
-        ? pixelArt?.heldBodyViews
-        : null;
+    final heldViews = frame.isSnappingBodies ? heldBodyViews : null;
     return heldViews?.viewOf(index, frame, scale: scale) ??
         (frame: frame, pose: frame.bodies[index]);
   }
@@ -125,11 +121,9 @@ extension PixelGrid on SceneResolution {
   }
 
   /// Where a layer around [pixel] of the screen, in logical pixels, lies on the
-  /// grid. Null if the layers do not snap.
-  GridPlace? placePixelOnGrid(Offset pixel) =>
-      hasEffect(PixelArtEffect.snapping)
-      ? _placePixel(pixel, drawnPixel: pixel, holeMove: null)
-      : null;
+  /// grid.
+  GridPlace placePixelOnGrid(Offset pixel) =>
+      _placePixel(pixel, drawnPixel: pixel, holeMove: null);
 
   /// [holeMove] is how far the hole moves from the drawn frame, or null if
   /// the layer moves as the hole does.
