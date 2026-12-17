@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import '../pixel_art/pixel_art.dart';
+import '../pixel_art/held_body_views.dart';
 import '../pixel_art/pixel_grid.dart';
 
 /// How finely the scene is drawn.
@@ -9,7 +9,8 @@ class SceneResolution {
     required this.pixelRatio,
     required this.skyFocalLength,
     required this.scale,
-    required this.pixelArt,
+    required this.heldBodyViews,
+    required this.twinklesPerSecond,
     this.enlargement,
   });
 
@@ -19,8 +20,9 @@ class SceneResolution {
   /// The stars are placed for it (see `FocalLengths.sky`).
   final double skyFocalLength;
 
-  /// What the layers keep from frame to frame for the pixel art.
-  final AppliedPixelArt pixelArt;
+  final HeldBodyViews heldBodyViews;
+
+  final double twinklesPerSecond;
 
   /// How each layer grows to the screen on its own. Null if the scene is one
   /// picture.
@@ -37,7 +39,8 @@ class SceneResolution {
     pixelRatio: pixelRatio,
     skyFocalLength: skyFocalLength,
     scale: scale,
-    pixelArt: pixelArt,
+    heldBodyViews: heldBodyViews,
+    twinklesPerSecond: twinklesPerSecond,
     enlargement: enlargement?.withGlide(
       ((opacity - _maxOpacityOnGrid) / (1 - _maxOpacityOnGrid)).clamp(0.0, 1.0),
     ),

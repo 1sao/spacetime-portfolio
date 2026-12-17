@@ -18,7 +18,8 @@ void main() {
       pixelRatio: 2,
       skyFocalLength: 1,
       scale: 0.5,
-      pixelArt: (heldBodyViews: HeldBodyViews(), twinklesPerSecond: 0),
+      heldBodyViews: HeldBodyViews(),
+      twinklesPerSecond: 0,
     );
     expect(resolution.toDrawn(rect), const Rect.fromLTWH(20, 200, 400, 600));
   });

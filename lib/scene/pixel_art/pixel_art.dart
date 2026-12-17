@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import '../../space/rgb.dart';
-import 'held_body_views.dart';
 import 'palette.dart';
 import 'ramps.dart';
 
@@ -9,12 +8,6 @@ import 'ramps.dart';
 /// layers small, with one pixel for each art pixel, and grades each art pixel
 /// to the tones of its object's ramps.
 const artPixelSize = 4.0;
-
-/// What the layers keep from frame to frame for the pixel art.
-typedef AppliedPixelArt = ({
-  HeldBodyViews heldBodyViews,
-  double twinklesPerSecond,
-});
 
 /// How the art colors change a color before they find its tone in a ramp.
 abstract final class ArtGrading {

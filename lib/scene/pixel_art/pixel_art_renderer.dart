@@ -42,12 +42,10 @@ class PixelArtRenderer {
       pixelRatio: 1,
       skyFocalLength: skyFocalLength,
       scale: 1 / pixelSize,
-      pixelArt: (
-        heldBodyViews: _heldBodyViews,
-        twinklesPerSecond: isHeldForReading
-            ? _readingTwinklesPerSecond
-            : _twinklesPerSecond,
-      ),
+      heldBodyViews: _heldBodyViews,
+      twinklesPerSecond: isHeldForReading
+          ? _readingTwinklesPerSecond
+          : _twinklesPerSecond,
       enlargement: LayerEnlargement(
         pixelRatio: pixelRatio,
         factor: pixelSize * pixelRatio,

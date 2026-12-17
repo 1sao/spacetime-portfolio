@@ -104,8 +104,7 @@ class StarLayer {
     final seconds = frame.elapsedSeconds;
     final lastSeconds = _twinkledSeconds ?? seconds;
     _twinkles +=
-        math.max(seconds - lastSeconds, 0) *
-        resolution.pixelArt.twinklesPerSecond;
+        math.max(seconds - lastSeconds, 0) * resolution.twinklesPerSecond;
     _twinkledSeconds = math.max(seconds, lastSeconds);
     return _twinkles.floor();
   }
