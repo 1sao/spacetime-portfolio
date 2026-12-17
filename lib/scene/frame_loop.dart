@@ -42,14 +42,12 @@ final frameSnapshotListenableProvider =
           ),
         );
         lastElapsedSeconds = elapsedSeconds;
-        final isLandingShown =
-            scroll.pageOffset.value <= script.landingEndScrollOffset;
         return shot.frameOf(
           bodiesInPageOrder,
           elapsedSeconds: elapsedSeconds,
           screen: screen,
           config: FrameConfig(
-            isSnappingBodies: isLandingShown,
+            isSnappingBodies: script.isLandingAt(scroll.pageOffset.value),
             isReading: isReading.value,
           ),
         );

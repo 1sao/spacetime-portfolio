@@ -66,6 +66,10 @@ class ScrollScript {
   double get landingEndScrollOffset => stations.length == 1
       ? double.infinity
       : stations[landingIndex].scrollOffsets.end;
+
+  /// Whether the Landing shows at [scrollOffset].
+  bool isLandingAt(double scrollOffset) =>
+      scrollOffset <= landingEndScrollOffset;
 }
 
 /// What the scene shows at one moment: the clocks, the station, and the
