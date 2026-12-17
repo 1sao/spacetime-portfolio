@@ -14,15 +14,15 @@
 #include "include/sky_image.glsl"
 #include "include/pixel_art.glsl"
 
-// The hole's light, from 0 to 1 in its brightest channel, from which it covers
-// the sky with its own colors. Fainter light leaves the sky as it is.
+// The least light of the hole, from 0 to 1 in its brightest channel, that
+// hides the sky. Fainter light leaves the sky as it is.
 const float minCoveringLight = 0.22;
-// The light of the gas over the shadow, from 0 to 1 in its brightest channel,
-// from which the gas is drawn as solid, as in the rest of a drawing.
-const float faintestSolidGas = 0.03;
-// The power that the light of solid gas rises to. Faint gas rises most, and
-// the gas keeps the order of its tones.
-const float solidGasExponent = 0.6;
+// The least light of the gas over the shadow, from 0 to 1 in its brightest
+// channel, that is lifted. Fainter gas stays as it is.
+const float minLiftedGasLight = 0.03;
+// The power that the light of lifted gas rises to. Below 1, faint gas rises
+// most, and the tones keep their order.
+const float gasLiftExponent = 0.6;
 
 out vec4 fragColor;
 
@@ -90,19 +90,22 @@ void main() {
   // Lift faint gas over the shadow, because the disk's light grows with the
   // length of the ray in it: seen from above, the disk in front looks clear.
   float caughtBrightest = max(caught.r, max(caught.g, caught.b));
-  if (caughtBrightest > faintestSolidGas) {
+  if (caughtBrightest > minLiftedGasLight) {
     caught = moreHue(
-      caught * pow(caughtBrightest, solidGasExponent) / caughtBrightest
+      caught * pow(caughtBrightest, gasLiftExponent) / caughtBrightest
     );
   }
   vec3 notCaughtGraded = grade(light + notCaughtLight);
-  // The hole is an object in front of the sky, as in a drawing. Give drawn gas
-  // more hue, because faint gas is nearly gray, and takes a gray sky's colors.
+  // Draw the hole's bright light in place of the sky, not added to it, so
+  // that the hole shows as an object in front of the sky.
   float brightest =
     max(notCaughtGraded.r, max(notCaughtGraded.g, notCaughtGraded.b));
   float covers = step(minCoveringLight, brightest);
-  // The sky under the stars lies on their panorama.
+  // Read the sky through the stars' panorama, so that the nebula keeps its
+  // place against the stars.
   vec3 sky = skyImageAt(skyAfterHole(skyBeforeHole(pixel), pass));
+  // Give the hole's light more hue. Without this, faint gas is nearly gray,
+  // and takes the art colors of a gray sky.
   vec3 notCaught = min(mix(sky, moreHue(notCaughtGraded), covers), 1.0);
   // Only the shadow and bright gas hide the stars. Elsewhere, this layer adds
   // its light to them.
