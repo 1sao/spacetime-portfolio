@@ -12,23 +12,26 @@ Future<Image> imageOfPixels(
   required int height,
 }) async {
   final buffer = await ImmutableBuffer.fromUint8List(
-    pixels.buffer.asUint8List(),
-  );
-  final descriptor = ImageDescriptor.raw(
-    buffer,
-    width: width,
-    height: height,
-    pixelFormat: .rgba8888,
+    pixels.buffer.asUint8List(pixels.offsetInBytes, pixels.lengthInBytes),
   );
   try {
-    final codec = await descriptor.instantiateCodec();
+    final descriptor = ImageDescriptor.raw(
+      buffer,
+      width: width,
+      height: height,
+      pixelFormat: .rgba8888,
+    );
     try {
-      return (await codec.getNextFrame()).image;
+      final codec = await descriptor.instantiateCodec();
+      try {
+        return (await codec.getNextFrame()).image;
+      } finally {
+        codec.dispose();
+      }
     } finally {
-      codec.dispose();
+      descriptor.dispose();
     }
   } finally {
-    descriptor.dispose();
     buffer.dispose();
   }
 }
