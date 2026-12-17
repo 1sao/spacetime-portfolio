@@ -1,9 +1,8 @@
-// The sky's lattice: the directions that the sky image (cached_sky.glsl)
-// has a pixel for. The sky depends on the direction only, so it turns with the
-// camera and does not change when the camera moves.
+// The lattice: a fixed set of directions, one for each pixel of the sky
+// image.
 
 // The number of lattice cells across each face of the cube around the
-// camera (see latticePlace). hole_layer.dart sets it from the sky image.
+// camera (see latticePlace): the sky image's pixels across a face.
 uniform float uSkyCells;
 
 // The cube around the camera: face 0 looks along +x, 1 along -x, 2 along
@@ -37,8 +36,6 @@ void faceBasis(int face, out vec3 normal, out vec3 across, out vec3 along) {
   }
 }
 
-// The lattice: a fixed set of directions that the sky image has a pixel for.
-//
 // The lattice divides each face of the cube around the camera into
 // uSkyCells by uSkyCells cells. The cells are equal in angle, not in size
 // on the face: a face spans pi/2 rad in each direction, and each cell

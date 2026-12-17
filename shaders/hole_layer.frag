@@ -3,7 +3,7 @@
 
 // The hole over the sky, without bodies.
 
-#include "include/sky.glsl"
+#include "include/sky_lattice.glsl"
 #include "include/hole.glsl"
 #include "include/camera.glsl"
 #include "include/sphere.glsl"
@@ -11,7 +11,7 @@
 #include "include/hole_path.glsl"
 #include "include/hole_pass.glsl"
 #include "include/panorama.glsl"
-#include "include/cached_sky.glsl"
+#include "include/sky_image.glsl"
 #include "include/pixel_art.glsl"
 
 // The hole's light, from 0 to 1 in its brightest channel, from which it covers
@@ -102,7 +102,7 @@ void main() {
     max(notCaughtGraded.r, max(notCaughtGraded.g, notCaughtGraded.b));
   float covers = step(minCoveringLight, brightest);
   // The sky under the stars lies on their panorama.
-  vec3 sky = cachedSky(skyAfterHole(skyBeforeHole(pixel), pass));
+  vec3 sky = skyImageAt(skyAfterHole(skyBeforeHole(pixel), pass));
   vec3 notCaught = min(mix(sky, moreHue(notCaughtGraded), covers), 1.0);
   // Only the shadow and bright gas hide the stars. Elsewhere, this layer adds
   // its light to them.

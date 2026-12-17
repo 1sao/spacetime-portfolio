@@ -1,11 +1,13 @@
-// Reads the sky image, which nebula.dart makes before the scene shows.
+// Reads the sky image. Each pixel holds sqrt(light / 2), which keeps more of
+// the dim light in 8 bits.
 
 uniform sampler2D uSkyImage;
 
 // The sky in direction, blended between the four nearest directions of the
-// lattice (see latticePlace in sky.glsl) by the texture's own filtering.
-// Clamped half a cell inside the face, so no read crosses a face's edge.
-vec3 cachedSky(vec3 direction) {
+// lattice (see latticePlace in sky_lattice.glsl) by the texture's own
+// filtering. Clamped half a cell inside the face, so no read crosses a face's
+// edge.
+vec3 skyImageAt(vec3 direction) {
   int face;
   vec2 place = clamp(
     latticePlace(direction, face),
