@@ -8,7 +8,7 @@ import '../viewport/lifecycle_resumed.dart';
 import 'frame_loop.dart';
 import 'framing/focal_lengths.dart';
 import 'pixel_art/pixel_art_renderer.dart';
-import 'pixel_art/reading_stillness.dart';
+import 'reading_stillness.dart';
 import 'remove_loading_notice.dart'
     if (dart.library.js_interop) 'remove_loading_notice_web.dart';
 import 'render/loading/scene_detail.dart';

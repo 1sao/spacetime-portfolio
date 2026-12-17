@@ -13,7 +13,7 @@ import '../../space/scroll/wobble_shot_decorator.dart';
 import '../../viewport/motion.dart';
 import '../framing/scene_screen.dart';
 import '../page_scroll.dart';
-import '../pixel_art/reading_stillness.dart';
+import '../reading_stillness.dart';
 import '../ref_value_listenable.dart';
 import '../render/loading/scene_detail.dart';
 import '../render/loading/scene_shown.dart';

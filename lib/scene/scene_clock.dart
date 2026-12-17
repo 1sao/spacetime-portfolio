@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../space/clocks.dart';
 import '../viewport/lifecycle_resumed.dart';
 import '../viewport/motion.dart';
-import 'pixel_art/reading_stillness.dart';
+import 'reading_stillness.dart';
 import 'ref_value_listenable.dart';
 
 /// The time runs on across the ticker's stops and across rebuilds of the frame.

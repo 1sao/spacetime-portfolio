@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../framing/scroll_script_provider.dart';
-import '../page_scroll.dart';
+import 'framing/scroll_script_provider.dart';
+import 'page_scroll.dart';
 
 final readingStillnessProvider = Provider.autoDispose<ReadingStillness>((ref) {
   final stillness = ReadingStillness(
