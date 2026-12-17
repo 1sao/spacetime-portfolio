@@ -17,6 +17,9 @@ final sceneClockProvider = Provider.autoDispose<SceneClock>((ref) {
   );
   // TODO: Stop the clock while another page, such as the license page,
   //  covers the site's page. The scene is not drawn then, but it still ticks.
+  // TODO: Look into redrawing less of the scene while the visitor reads. The
+  //  clock ticks on every refresh then, so the whole scene is drawn again,
+  //  though only the stars' twinkle changes, about 1.5 times a second.
   clock.addTickReason(ref.valueListenable(isLifecycleResumedProvider));
   ref.onDispose(clock.dispose);
   return clock;
