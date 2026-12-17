@@ -70,8 +70,8 @@ vec4 shadeRinged(Body body, vec2 pixel, vec3 origin, vec3 direction) {
   BodyLight light = lightOn(body, space);
   // Take four samples in a rotated grid, to smooth the planet's edges. Turn
   // each sample's ray as the camera's ray turns from the pixel to the sample.
-  vec2 offset1 = vec2(1.0, 3.0) / 8.0 / uPixelRatio;
-  vec2 offset2 = vec2(-3.0, 1.0) / 8.0 / uPixelRatio;
+  vec2 offset1 = vec2(1.0, 3.0) / 8.0 / uScale;
+  vec2 offset2 = vec2(-3.0, 1.0) / 8.0 / uScale;
   vec3 centerRay = rayThrough(pixel);
   vec3 sampleOrigins[4];
   vec3 sampleDirections[4];

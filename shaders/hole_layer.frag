@@ -42,7 +42,7 @@ void main() {
   // pixel of the edge mixes the two colors of the ray at the edge.
   float along = -dot(uCamera, pass.direction);
   float edgeShare = uHoleShadowRadius / uLensingRadius;
-  float sharePerPixel = along / (uFocalLength * uPixelRatio * uLensingRadius);
+  float sharePerPixel = along / (uFocalLength * uScale * uLensingRadius);
   float shadowCoverage = along > 0.0
     ? clamp(0.5 - (pass.share - edgeShare) / sharePerPixel, 0.0, 1.0)
     : 0.0;

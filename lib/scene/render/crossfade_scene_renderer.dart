@@ -46,11 +46,7 @@ class CrossfadeSceneRenderer implements SceneRenderer {
       resolution.inCrossfade(opacity),
       parts: parts,
     );
-    crossfade.apply(
-      canvas,
-      opacity,
-      artPixel: resolution.enlargement == null ? 1 : 1 / resolution.scale,
-    );
+    crossfade.apply(canvas, opacity, artPixel: 1 / resolution.scale);
     canvas.restore();
   }
 }

@@ -153,8 +153,7 @@ extension PixelGrid on SceneResolution {
     ];
   }
 
-  /// Draws [layerParts], moved by [move], in logical pixels. Without an
-  /// [enlargement], the move is in whole art pixels.
+  /// Draws [layerParts], moved by [move], in logical pixels.
   void drawLayer(
     Canvas canvas,
     List<Rect> layerParts,
@@ -162,22 +161,13 @@ extension PixelGrid on SceneResolution {
     required Offset move,
   }) {
     if (layerParts.isEmpty) return;
-    final wholeMove = _wholeMove(move);
-    if (enlargement case final enlargement?) {
-      final moveOnGrid = wholeMove / scale;
-      enlargement.draw(
-        canvas,
-        layerParts,
-        shader,
-        offset: moveOnGrid + (move - moveOnGrid) * enlargement.glide,
-      );
-      return;
-    }
-    canvas
-      ..save()
-      ..translate(wholeMove.dx, wholeMove.dy)
-      ..drawParts(layerParts, shader)
-      ..restore();
+    final moveOnGrid = _wholeMove(move) / scale;
+    enlargement.draw(
+      canvas,
+      layerParts,
+      shader,
+      offset: moveOnGrid + (move - moveOnGrid) * enlargement.glide,
+    );
   }
 
   /// [move] in whole art pixels.

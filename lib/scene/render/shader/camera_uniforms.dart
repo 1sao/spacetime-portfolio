@@ -10,7 +10,6 @@ import 'uniform_values.dart';
 class CameraUniforms {
   CameraUniforms(FragmentShader shader)
     : _targetPixel = shader.getUniformVec2('uTargetPixel'),
-      _pixelRatio = shader.getSingleUniformFloat('uPixelRatio'),
       _scale = shader.getSingleUniformFloat('uScale'),
       _focalLength = shader.getSingleUniformFloat('uFocalLength'),
       _position = shader.getUniformVec3('uCamera'),
@@ -19,7 +18,6 @@ class CameraUniforms {
       _up = shader.getUniformVec3('uUp');
 
   final UniformVec2Slot _targetPixel;
-  final UniformFloatSlot _pixelRatio;
   final UniformFloatSlot _scale;
   final UniformFloatSlot _focalLength;
   final UniformVec3Slot _position;
@@ -34,9 +32,7 @@ class CameraUniforms {
     required GridPlace? place,
   }) {
     final FrameSnapshot(:camera, :screen) = frame;
-    final SceneResolution(:pixelRatio, :scale) = resolution;
-    _pixelRatio.set(pixelRatio * scale);
-    _scale.set(scale);
+    _scale.set(resolution.scale);
     _focalLength.set(camera.focalLength);
     final targetPixel = camera.targetPixel(screen);
     final shift = place?.shift ?? Offset.zero;

@@ -6,8 +6,6 @@ uniform float uScale;
 
 // Where the camera's target lands, in logical pixels from the top left.
 uniform vec2 uTargetPixel;
-// Art pixels for each logical pixel.
-uniform float uPixelRatio;
 // How far the camera zooms in, in logical pixels (Camera.focalLength): a
 // point s units to the side for each unit ahead lands uFocalLength * s pixels
 // from uTargetPixel.

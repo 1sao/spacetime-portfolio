@@ -22,7 +22,6 @@ extension PixelArtPainting on SceneRenderer {
     final pixelSize =
         (artPixelSize * pixelRatio).round().clamp(1, 1000) / pixelRatio;
     final resolution = SceneResolution(
-      pixelRatio: 1,
       skyFocalLength: skyFocalLength,
       scale: 1 / pixelSize,
       enlargement: LayerEnlargement(
