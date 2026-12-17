@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../scene/framing/landing_station.dart';
 import '../scene/shots/landing_drag_shot_decorator_provider.dart';
+import '../telemetry/analytics.dart';
+import '../telemetry/analytics_event.dart';
 import '../viewport/lifecycle_resumed.dart';
 import '../viewport/reading_panel.dart';
 import '../viewport/window_size.dart';
@@ -130,20 +132,29 @@ class _DragArea extends HookConsumerWidget {
       if (!isResumed) end();
     });
 
-    void update(DragUpdateDetails details) =>
-        drag.dragBy(details.delta.dx, details.delta.dy);
+    // Report only a drag that moved the pointer: a click with no move also
+    // ends a drag.
+    final hasMoved = useRef(false);
+    void update(DragUpdateDetails details) {
+      if (details.delta != Offset.zero) hasMoved.value = true;
+      drag.dragBy(details.delta.dx, details.delta.dy);
+    }
 
     void handle(DragGestureRecognizer recognizer) {
       recognizer
         // From the press, so the drag counts the recognizer's slop.
         ..dragStartBehavior = DragStartBehavior.down
         ..onDown = (_) {
+          hasMoved.value = false;
           start();
         }
         ..onUpdate = update
         ..onCancel = end
         ..onEnd = (_) {
           end();
+          if (hasMoved.value) {
+            ref.read(analyticsProvider).report(const SkyDragged());
+          }
         };
     }
 

@@ -8,6 +8,9 @@ import 'moment_controller.dart';
 abstract class AppDemo<M extends DemoMoment> {
   const AppDemo();
 
+  /// A short name that analytics reports show.
+  String get id;
+
   DeviceKind get device;
 
   /// One short line under the device.

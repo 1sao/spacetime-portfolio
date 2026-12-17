@@ -5,9 +5,11 @@ import 'package:flutter_web_plugins/url_strategy.dart';
 import 'app.dart';
 import 'browser/resize_on_device_pixel_ratio_change.dart'
     if (dart.library.js_interop) 'browser/resize_on_device_pixel_ratio_change_web.dart';
+import 'telemetry/crash_reports.dart'
+    if (dart.library.js_interop) 'telemetry/crash_reports_web.dart';
 import 'third_party_licenses.dart';
 
-void main() {
+Future<void> main() async {
   setUrlStrategy(_CollapsingPathUrlStrategy());
   addThirdPartyLicenses();
   resizeOnDevicePixelRatioChange();
@@ -15,7 +17,7 @@ void main() {
   //  plain HTTP, Chrome on Android throttles the touch moves that it
   //  rebuilds, so the page scrolls in jumps and loses flings. Also, the
   //  area under the address bar stays black while a finger is down.
-  runApp(const ProviderScope(child: App()));
+  await runWithCrashReports(() => runApp(const ProviderScope(child: App())));
 }
 
 /// The browser reads `//work` as the host `work`, and the app fails to start

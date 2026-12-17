@@ -136,7 +136,7 @@ lib/
       sky/     the sky's image
       bodies/  the bodies' layers, their uniforms, light and textures
   ui/          the site's page (the Landing and the reading screen), the
-               license page, the colors and the type
+               license and privacy pages, the colors and the type
     sections/  one widget for each section, with its text
     body_titles/
                the titles of the bodies on the Landing, and their leaders
@@ -155,6 +155,8 @@ lib/
   browser/     whether WebKit draws the page, and whether the browser
                is Firefox. It also sends `resize` in WebKit when the
                device pixel ratio changes
+  telemetry/   the events that Umami counts, how long each part of the
+               page shows, and Sentry's crash reports
   debug/       debug tools, kept apart from the rest
   router.dart  the routes
   coerce.dart  Kotlin's coerceAtLeast and coerceAtMost for numbers
@@ -167,9 +169,11 @@ shaders/       the layers, and the shaders that bake their textures
 fonts/         the two bundled fonts
 LICENSES/      the license texts of works by other authors, one file each,
                whose first line is the name of the work
-bench/, tool/  the performance tour and its driver, and the recorder of
-               the WebGL programs
-web/           the host page, and the script that compiles those programs
+bench/, tool/  the performance tour and its driver, the recorder of the
+               WebGL programs, and the site's build for Vercel
+web/           the host page, the script that compiles those programs,
+               the scripts that start Umami and catch early errors, their
+               config, and the stub that names the WebAssembly source map
 ```
 
 `space/` and `content/` are plain Dart: they import no Riverpod. Of
@@ -336,7 +340,8 @@ range of the scroll, and the ranges meet end to end.
 - The site is one page at `/`. A section is a URL fragment: `/#work`.
 - The URL follows the section in view without adding history entries. A
   link to `/#work` opens the page at Work.
-- `/licenses` is Flutter's license page.
+- `/licenses` is Flutter's license page, and `/privacy` says what the
+  site collects. The Credits section links to both.
 - Any other path goes to `/`. go_router handles the routes, so pages can
   be added later.
 - URLs are paths, not Flutter web's default `/#/...`; the URL strategy
@@ -354,6 +359,45 @@ almost none of the site's words.
   <https://github.com/flutter/rfc/pull/35>: hidden text breaks the browser's
   find-in-page. Any such text says only what the site says, for every
   visitor alike, as Google's spam policies require.
+
+## Build, hosting and telemetry
+
+- **Build:** `.github/workflows/site.yml` checks each push to `main` and
+  each pull request. A push to `main` deploys the site to Vercel, and a
+  pull request from this repository gets a preview, unless Dependabot
+  opened it.
+  `tool/build_site.dart` builds the WebAssembly app, uploads its source
+  maps to Sentry, and writes `.vercel/output`: the files, the
+  cross-origin isolation headers that skwasm needs, and the forwards
+  below. Vercel builds nothing and deploys nothing from Git by itself.
+- **Config:** the build overwrites its copy of `web/telemetry_config.js`
+  with the Sentry DSN and the Umami website ID. The committed file sets
+  `null`, so in development and tests nothing is reported. Previews
+  report crashes but no visits.
+- **Umami:** `web/telemetry.js` loads Umami's script from
+  `/insights/script.js`, and Umami sends to `/insights/api/send`. Vercel
+  forwards both to Umami, so a blocker that stops requests to Umami's
+  domain does not stop these. With an event, Vercel passes on the
+  visitor's address and country, because Umami would otherwise take
+  them from Vercel's server. The app reports its events through
+  `analyticsProvider`, and does nothing when Umami did not load. A part
+  of the page counts only while no other page, such as `/privacy`,
+  covers it.
+- **Sentry:** the app uses `sentry_flutter` without Sentry's JavaScript
+  SDK. It sends reports to `/tunnel`, which Vercel forwards to Sentry's
+  ingest. Until the app starts, `web/telemetry.js` keeps the errors it
+  catches for the app. If the app has not taken them after 30 s, or when
+  the page closes, the script sends them itself.
+- **Readable stack traces:** Sentry reads source maps only for scripts,
+  so `web/stub.dart.js` is an empty script whose source map is the
+  WebAssembly build's map, and `SourceMapFrames` names the stub as the file
+  of WebAssembly frames.
+- **Shader programs:** CI has no GPU to record `shader_programs.json`, so
+  the build takes a recording committed as `web/shader_programs.json`.
+  Without one, a first visit from Windows freezes while the shaders
+  compile. Record it again after a change to the shaders or to Flutter's
+  version, because an old recording compiles programs that the app does
+  not use.
 
 ## Accessibility and motion
 

@@ -10,6 +10,9 @@ class LoyaltyDemo extends AppDemo<Never> {
   const LoyaltyDemo();
 
   @override
+  String get id => 'loyalty';
+
+  @override
   DeviceKind get device => .phone;
 
   @override

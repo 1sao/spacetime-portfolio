@@ -10,6 +10,9 @@ class PlaceholderDemo extends AppDemo<Never> {
   const PlaceholderDemo({required this.device, required this.note});
 
   @override
+  String get id => 'placeholder';
+
+  @override
   final DeviceKind device;
 
   @override
