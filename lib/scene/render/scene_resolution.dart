@@ -14,10 +14,11 @@ class SceneResolution {
     this.enlargement,
   });
 
-  /// The screen's device pixels for each logical pixel.
+  /// The pixels that the scene draws for each logical pixel when [scale] is 1.
   final double pixelRatio;
 
-  /// The stars are placed for it (see `FocalLengths.sky`).
+  /// The focal length that the stars are placed for. It stays the same
+  /// between framings.
   final double skyFocalLength;
 
   final HeldBodyViews heldBodyViews;

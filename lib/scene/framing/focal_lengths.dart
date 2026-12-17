@@ -36,7 +36,8 @@ class FocalLengths {
   final double landing;
   final double sections;
 
-  /// The shortest, so that the sky keeps its stars between framings.
+  /// The focal length that the stars are placed for. One length for every
+  /// framing keeps the same stars when the camera moves between framings.
   double get sky => math.min(landing, sections);
 }
 
