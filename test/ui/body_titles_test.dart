@@ -22,10 +22,9 @@ void main() {
         // A phone held sideways is too short for the titles, which the
         // design accepts.
         if (screen != sidewaysPhone &&
-            // TODO: The pixel titles are too wide for the row at the
-            // narrowest window that has one. Fall back to the column there,
-            // as the TODO on TitleLayout.of says, and test this window again.
-            screen.width != 840)
+            // TODO: Test this window again once TitleLayout falls back to the
+            // column where the pixel titles do not fit in a row.
+            screen.width != _narrowestRowWindowWidth)
           Size(screen.width, screen.height),
     ];
     tester.reduceMotion();
@@ -124,3 +123,5 @@ extension on WidgetTester {
     addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
   }
 }
+
+const _narrowestRowWindowWidth = 840.0;
