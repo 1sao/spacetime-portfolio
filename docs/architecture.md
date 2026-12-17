@@ -113,8 +113,8 @@ lib/
     scroll/    the script of stations over the scroll, the transitions
                between them, and the shot decorators
   scene/       the frame loop and its clock, the scene's widget, the
-               page's scroll controller, and the removal of the host
-               page's loading notice
+               page's scroll controller, whether the visitor reads, and
+               the removal of the host page's loading notice
     shots/     the shot decorators' providers, and what the visitor
                points at
     framing/   the providers that build the scroll script from the
@@ -122,8 +122,7 @@ lib/
                each, with the framings they use
     pixel_art/ the art colors, the drawing of each layer small and its
                growth to the screen, the crossfade, the stars, the nebula,
-               the hold while the visitor reads, and the letters of the
-               body titles
+               and the letters of the body titles
     render/    the renderers, the look of the hole and the light on the
                bodies, and the parts of the screen that the page hides
       loading/ the scene's detail, its textures, the compiling of its
