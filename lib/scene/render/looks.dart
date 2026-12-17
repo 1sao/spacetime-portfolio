@@ -25,14 +25,14 @@ final looksProvider = Provider<Looks>((ref) => siteLooks);
 class Lighting {
   const Lighting({
     this.direct = const Rgb(1, 0.9, 0.8),
-    this.ambient = const Rgb(0.022, 0.026, 0.04),
-    this.rim = 1,
+    this.ambient = const Rgb(0.055, 0.065, 0.1),
+    this.rim = 0.4,
     this.mainLightAngles = const Range(1.32, 1.43),
     this.eclipsePhases = const Range(math.pi * 5 / 6, math.pi),
     this.backlitPhases = const Range(1.47, 2.42),
-    this.maxNightSideReach = 0.35,
-    this.backlitFillLightStrength = 0.1,
-    this.eclipseFillLightStrength = 0.22,
+    this.maxNightSideReach = 0.6,
+    this.backlitFillLightStrength = 0.26,
+    this.eclipseFillLightStrength = 0.3,
     this.fillLightHeight = 0.6,
     this.glintRim = 0.6,
   });
@@ -87,9 +87,6 @@ class HoleLook {
     this.diskInnerColor = const Rgb(1, 0.8, 0.6),
     this.diskOuterColor = const Rgb(0.5, 0.46, 0.4),
     this.diskBrightness = 0.75,
-    this.jetColor = const Rgb(0.5, 0.7, 0.99),
-    this.jetBrightness = 0.0015,
-    this.jetLength = 16,
     this.glowColor = const Rgb(1, 0.9, 0.85),
     this.tint = const Rgb(1, 0.9, 0.85),
     this.contrast = const Rgb(1.5, 1.6, 1.7),
@@ -107,14 +104,6 @@ class HoleLook {
   final Rgb diskOuterColor;
 
   final double diskBrightness;
-
-  /// The color and brightness of the jets along the disk's axis.
-  final Rgb jetColor;
-  final double jetBrightness;
-
-  /// How far the jets reach from the hole, in world units. They fade out
-  /// over the second half of it.
-  final double jetLength;
 
   /// The color of the glow around the hole. Its brightness comes from the
   /// pull.
