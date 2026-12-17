@@ -136,24 +136,16 @@ void main() {
       matching: find.byType(CustomPaint),
     );
 
-    /// The rectangles the scene draws in art pixels, grown to the screen.
-    /// The rectangles that the scene draws, once each: the stars and the
-    /// hole's layer draw the same ones.
-    Set<Rect> drawnRectsOnScreen(WidgetTester tester) {
+    /// The rectangles that the scene draws, in the screen's logical pixels.
+    /// A set, because the stars and the hole's layer draw the same ones.
+    Set<Rect> drawnRectsOnScreen() {
       final drawn = <Rect>{};
       expect(
         scenePainting(),
         paints..everything((method, arguments) {
           if (method == #drawRect) {
             final rect = arguments.first as Rect;
-            drawn.add(
-              Rect.fromLTRB(
-                rect.left * artPixelSize,
-                rect.top * artPixelSize,
-                rect.right * artPixelSize,
-                rect.bottom * artPixelSize,
-              ),
-            );
+            drawn.add(rect.topLeft * artPixelSize & rect.size * artPixelSize);
           }
           return true;
         }),
@@ -177,11 +169,11 @@ void main() {
         final parts = scene.rectsOutside(hiddenRects);
         expect(parts.length, greaterThan(1));
 
-        final drawn = drawnRectsOnScreen(tester);
+        final drawn = drawnRectsOnScreen();
         expect(drawn, hasLength(parts.length));
         expect(
           drawn.reduce((a, b) => a.expandToInclude(b)),
-          predicate<Rect>((bounds) => _covers(bounds, scene)),
+          predicate<Rect>((bounds) => bounds.covers(scene)),
         );
         for (final rect in drawn) {
           for (final hidden in hiddenRects) {
@@ -200,9 +192,9 @@ void main() {
         isLifecycleResumed: false,
       );
       final scene = tester.getRect(find.byType(SceneView));
-      final drawn = drawnRectsOnScreen(tester);
+      final drawn = drawnRectsOnScreen();
       expect(drawn, hasLength(1));
-      expect(_covers(drawn.single, scene), isTrue);
+      expect(drawn.single.covers(scene), isTrue);
     });
   });
 
@@ -543,8 +535,10 @@ extension on WidgetTester {
       container().read(scrollScriptProvider).landingEndScrollOffset;
 }
 
-bool _covers(Rect outer, Rect inner) =>
-    outer.left <= inner.left &&
-    outer.top <= inner.top &&
-    outer.right >= inner.right &&
-    outer.bottom >= inner.bottom;
+extension on Rect {
+  bool covers(Rect other) =>
+      left <= other.left &&
+      top <= other.top &&
+      right >= other.right &&
+      bottom >= other.bottom;
+}
