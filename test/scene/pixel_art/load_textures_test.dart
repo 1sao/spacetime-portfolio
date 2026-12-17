@@ -36,7 +36,9 @@ void main() {
     });
   });
 
-  testWidgets('the crossfade's masks compute without an error', (tester) async {
+  testWidgets('the masks of the crossfade compute without an error', (
+    tester,
+  ) async {
     await tester.runAsync(() async {
       final crossfade = await Crossfade.compute();
       crossfade.dispose();
