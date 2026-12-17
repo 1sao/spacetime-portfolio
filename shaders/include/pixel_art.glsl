@@ -4,10 +4,10 @@
 
 // The art color of each color: see PixelArtTable for the layout.
 uniform sampler2D uArtTable;
-// The steps of a glow's light.
+// The steps of light in a glow, so that a glow has a few flat tones.
 const float glowSteps = 5.0;
 
-// color, from 0 to 1, with the look.
+// The art color of color, which is from 0 to 1 in each channel.
 vec3 pixelArtColor(vec3 color) {
   vec3 steps = floor(sqrt(color) * 31.0 + 0.5);
   vec2 texel = steps.rg + vec2(32.0 * steps.b, 0.0) + 0.5;

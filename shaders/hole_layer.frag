@@ -38,7 +38,7 @@ void main() {
   HolePass pass = passHole(rayThrough(pixel));
   float unit = holeUnit(uDiskOuter);
   float sphere = uLensingRadius / unit;
-  // A hard caught-or-not test gives a jagged rim. A pixel within half a drawn
+  // A hard caught-or-not test gives a jagged rim. A pixel within half an art
   // pixel of the edge mixes the two colors of the ray at the edge.
   float along = -dot(uCamera, pass.direction);
   float edgeShare = uHoleShadowRadius / uLensingRadius;

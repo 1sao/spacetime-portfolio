@@ -1,12 +1,12 @@
 // The camera.
 
-// The scene is drawn small and grown to the screen as pixel art: its size as
-// a fraction of the window's.
+// The size of the drawn scene as a fraction of the screen's: the scene is
+// drawn small and grown to the screen as pixel art.
 uniform float uScale;
 
 // Where the camera's target lands, in logical pixels from the top left.
 uniform vec2 uTargetPixel;
-// Drawn pixels for each logical pixel.
+// Art pixels for each logical pixel.
 uniform float uPixelRatio;
 // How far the camera zooms in, in logical pixels (Camera.focalLength): a
 // point s units to the side for each unit ahead lands uFocalLength * s pixels
