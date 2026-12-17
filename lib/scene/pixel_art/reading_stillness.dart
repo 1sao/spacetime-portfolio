@@ -19,13 +19,13 @@ final readingStillnessProvider = Provider.autoDispose<ReadingStillness>((ref) {
   return stillness;
 });
 
-/// Whether the camera and the bodies hold still because the
-/// visitor reads a section: the page shows no Landing and has not scrolled for
-/// a moment. The stars still twinkle.
+/// Whether the camera and the bodies hold still because the visitor reads a
+/// section: the page shows no Landing and has not scrolled for a moment. The
+/// stars still twinkle.
 class ReadingStillness {
   ReadingStillness(this._scroll, {required this._isOnLanding}) {
-    _scroll.pageOffset.addListener(restart);
-    restart();
+    _scroll.pageOffset.addListener(_restart);
+    _restart();
   }
 
   static const _settleTime = Duration(milliseconds: 800);
@@ -39,7 +39,7 @@ class ReadingStillness {
   ValueListenable<bool> get isHeld => _isHeld;
 
   /// Lets the scene move, and waits for the page to be still again.
-  void restart() {
+  void _restart() {
     _timer?.cancel();
     _isHeld.value = false;
     _timer = Timer(_settleTime, _settle);
@@ -52,7 +52,7 @@ class ReadingStillness {
 
   void dispose() {
     _timer?.cancel();
-    _scroll.pageOffset.removeListener(restart);
+    _scroll.pageOffset.removeListener(_restart);
     _isHeld.dispose();
   }
 }
