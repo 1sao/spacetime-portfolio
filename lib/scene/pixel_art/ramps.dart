@@ -23,22 +23,18 @@ const _fire = [
 final List<Ramp> sceneRamps = [
   // Start the disk at the darkest sky. Without this, a color a little darker
   // than the sky takes the disk's darkest tone, and outlines clouds.
-  [_skyColors.first, ..._fire.skip(1)],
+  [_puffColors.first, ..._fire.skip(1)],
   ...nebulaRamps,
 ];
 
-/// The cold ramp and the warm one: the puff ramp turned by [_coldPuffTurn]
-/// degrees to [_coldHue], and the puff ramp.
+/// The cold ramp, then the warm one.
 final List<Ramp> nebulaRamps = [
   for (final coldTurn in const [_coldPuffTurn, 0.0])
     _puffRamp(coldTurn: coldTurn),
 ];
 
-/// The colors of the sky's puffs, muted purples from the darkest sky to the
-/// lit side of the lightest puffs. They have five tones in about even steps of
-/// lightness, and their hue turns as they get lighter, as a pixel artist's
-/// ramp does.
-const _skyColors = [
+/// From the empty sky to the lit side of the lightest puffs.
+const _puffColors = [
   Color(0xFF120A1C),
   Color(0xFF2A1A36),
   Color(0xFF452A55),
@@ -46,30 +42,28 @@ const _skyColors = [
   Color(0xFF956394),
 ];
 
-/// The hue that shadows and cold puffs of the sky turn to: a blue
-/// violet. In degrees, as [HSVColor.hue] gives it.
+/// The hue that shadows and cold puffs of the sky turn to: a blue violet. In
+/// degrees, as [HSVColor.hue] gives it.
 const _coldHue = 250.0;
 
-/// The hue that the lights of the sky's puffs turn to: an orange. In
-/// degrees, as [HSVColor.hue] gives it.
+/// The hue that the lights of the sky's puffs turn to: an orange. In degrees,
+/// as [HSVColor.hue] gives it.
 const _warmHue = 40.0;
 
-/// How far each tone of the sky's puffs turns from its palette's hue, in
+/// How far each tone of the sky's puffs turns from its own hue, in
 /// degrees for each tone from the middle tone.
 const _hueTurnPerTone = 12.0;
 
-/// How far the colors of the sky's cold puffs turn to
-/// [_coldHue], in degrees.
+/// How far the colors of the sky's cold puffs turn to [_coldHue], in degrees.
 const _coldPuffTurn = 30.0;
 
-/// [_skyColors] with their shadows turned to [_coldHue] and their lights to
-/// [_warmHue], and then all turned by [coldTurn] degrees to [_coldHue]. The
-/// darkest color stays, because it is the empty sky.
+/// [_puffColors], with colder shadows and warmer lights.
 Ramp _puffRamp({required double coldTurn}) {
-  final middleTone = _skyColors.length / 2;
+  final middleTone = _puffColors.length / 2;
   return [
-    _skyColors.first,
-    for (final (tone, color) in _skyColors.indexed.skip(1))
+    // Keep the darkest color, because it is the empty sky.
+    _puffColors.first,
+    for (final (tone, color) in _puffColors.indexed.skip(1))
       color
           .turnedTo(
             tone < middleTone ? _coldHue : _warmHue,
