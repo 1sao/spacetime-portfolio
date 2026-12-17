@@ -12,8 +12,8 @@ import '../../space/scroll/tilt_down_arrival.dart';
 import '../../space/scroll/wobble_shot_decorator.dart';
 import '../../viewport/motion.dart';
 import '../framing/scene_screen.dart';
+import '../is_reading.dart';
 import '../page_scroll.dart';
-import '../reading_stillness.dart';
 import '../ref_value_listenable.dart';
 import '../render/loading/scene_detail.dart';
 import '../render/loading/scene_shown.dart';
@@ -53,7 +53,7 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
   final wobble = WobbleShotDecorator(
     fractionOf: wobbleFractionOf,
     isMotionReduced: isMotionReduced,
-    isHeld: ref.watch(readingStillnessProvider).isHeld,
+    isHeld: ref.watch(isReadingProvider),
   );
   final followCursor = FollowCursorShotDecorator(
     cursorPosition: cursor,

@@ -5,15 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../space/clocks.dart';
 import '../viewport/lifecycle_resumed.dart';
 import '../viewport/motion.dart';
-import 'reading_stillness.dart';
+import 'is_reading.dart';
 import 'ref_value_listenable.dart';
 
 /// The time runs on across the ticker's stops and across rebuilds of the frame.
 final sceneClockProvider = Provider.autoDispose<SceneClock>((ref) {
-  final stillness = ref.watch(readingStillnessProvider);
+  final isReading = ref.watch(isReadingProvider);
   final clock = SceneClock(
     isMotionReduced: () => ref.read(isMotionReducedProvider),
-    isSpinHeld: () => stillness.isHeld.value,
+    isSpinHeld: () => isReading.value,
   );
   // TODO: Stop the clock while another page, such as the license page,
   //  covers the site's page. The scene is not drawn then, but it still ticks.
