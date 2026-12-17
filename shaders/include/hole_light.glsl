@@ -20,15 +20,14 @@ uniform vec3 uContrast;
 // The disk's pattern, from hole_textures.frag. Include hole_path.glsl right
 // after this file, so that its sampler comes next.
 uniform sampler2D uDiskPattern;
-// The extra power the disk's pattern is raised to, so that its light and dark
-// parts move apart.
+// The extra power the disk's pattern is raised to, so that its bright parts
+// are brighter and its dark parts darker.
 const float diskPatternContrast = 0.5;
-// The light, in its brightest channel, above which the disk's light grows
-// only by its logarithm.
-const float diskLightKnee = 0.5;
-// How much of the glow around the shadow takes the pattern of the gas behind
-// the hole, from 0 to 1, so that the glow shows the gas turn.
-const float glowFlow = 0.3;
+// The most light of the disk, in its brightest channel, that heldLight keeps
+// as it is. Brighter light grows only by its logarithm.
+const float maxLinearDiskLight = 0.5;
+// How much of the glow takes the gas's pattern: 0 is none, 1 is all of it.
+const float glowPatternShare = 0.3;
 
 // The light that the march adds for each hole unit of path at r from the
 // hole. The march adds light for each step of holeStep at the ray's speed,
@@ -69,11 +68,12 @@ vec3 diskLightAt(vec3 point) {
   );
 }
 
-// glow with the pattern of the disk's gas behind the hole, by glowFlow, so
-// that the glow shows the gas turn. across, direction and share are those of a
-// HolePass (hole_pass.glsl), and edgeShare is the share at the shadow's edge.
-// The shadow's edge reads the gas at the torus's center, and the glow farther
-// out reads it farther out, so the gas's streaks run along the glow.
+// glow with the pattern of the disk's gas behind the hole, by
+// glowPatternShare, so that the glow shows the gas turn. across, direction
+// and share are those of a HolePass (hole_pass.glsl), and edgeShare is the
+// share at the shadow's edge. The shadow's edge reads the gas at the torus's
+// center, and the glow farther out reads it farther out, so the gas's
+// streaks run along the glow.
 vec3 flowingGlow(
   vec3 glow,
   vec3 across,
@@ -84,7 +84,7 @@ vec3 flowingGlow(
   float radius = torusCenter * (1.0 + 4.0 * (share / edgeShare - 1.0));
   vec3 gas = normalize(across + direction) * radius;
   float pattern = diskPatternAt(vec3(gas.x, 0.0, gas.z)) * 2.0;
-  return glow * mix(1.0, pattern, glowFlow);
+  return glow * mix(1.0, pattern, glowPatternShare);
 }
 
 // The points along a piece that lightAlong reads the disk at.
@@ -152,13 +152,14 @@ vec3 straightLight(
   return light;
 }
 
-// c with its light above diskLightKnee grown only by its logarithm, so that
-// the pattern of the brightest gas keeps its tones.
+// c with its light above maxLinearDiskLight grown only by its logarithm, so
+// that the pattern of the brightest gas keeps its tones.
 vec3 heldLight(vec3 c) {
   float brightest = max(c.r, max(c.g, c.b));
-  if (brightest <= diskLightKnee) return c;
+  if (brightest <= maxLinearDiskLight) return c;
   return c *
-    (diskLightKnee * (1.0 + log(brightest / diskLightKnee)) / brightest);
+    (maxLinearDiskLight * (1.0 + log(brightest / maxLinearDiskLight)) /
+      brightest);
 }
 
 // nethe550's contrast curve and tint, for the hole's own light.
