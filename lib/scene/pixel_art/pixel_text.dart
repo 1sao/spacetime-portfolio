@@ -1,5 +1,4 @@
 import 'dart:typed_data';
-import 'dart:ui' show PointMode;
 
 import 'package:flutter/widgets.dart';
 
@@ -92,12 +91,12 @@ class Squares {
   final Float32List _centers;
 
   void draw(Canvas canvas, Color color) => canvas.drawRawPoints(
-    PointMode.points,
+    .points,
     _centers,
     Paint()
       ..color = color
       ..strokeWidth = PixelText.pixelSize
-      ..strokeCap = StrokeCap.square
+      ..strokeCap = .square
       ..isAntiAlias = false,
   );
 }

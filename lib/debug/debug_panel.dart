@@ -31,7 +31,7 @@ class DebugPanel extends StatelessWidget {
             ),
             child: const Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: .stretch,
               children: [FpsCounter(), SceneDetailControl()],
             ),
           ),

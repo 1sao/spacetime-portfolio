@@ -74,7 +74,7 @@ class StarLayer {
     required Offset panoramaTurn,
   }) {
     // The hole's layer is see-through for the stars.
-    canvas.drawColor(const Color(0xFF000000), BlendMode.src);
+    canvas.drawColor(const Color(0xFF000000), .src);
     // Put the layer's art pixels on the panorama, so that each star keeps its
     // pixels as the camera turns, and moves by device pixels.
     final place = resolution.placePixelOnGrid(

@@ -74,7 +74,7 @@ class LayerEnlargement {
             (Matrix4.diagonal3Values(factor, factor, 1)
                   ..setTranslationRaw(round(offset.dx), round(offset.dy), 0))
                 .storage,
-            filterQuality: FilterQuality.none,
+            filterQuality: .none,
           ),
       )
       // One device pixel of the layer is one art pixel.
