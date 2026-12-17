@@ -347,8 +347,8 @@ almost none of the site's words.
 ## Accessibility, motion and quality
 
 - **Reduced motion** (`MediaQuery.disableAnimations`): no arrival, no
-  drift, no sway and no highlight spin, and every station change is a
-  crossfade.
+  drift, no sway, no highlight spin and no lean of the devices, and every
+  station change is a crossfade.
 - **All the site's text is on the reading screen,** as text with real
   headings, so screen readers and the keyboard reach all of it without the
   scene. Body titles are real, focusable links. The scene is decorative.

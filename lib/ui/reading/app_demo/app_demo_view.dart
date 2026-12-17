@@ -12,8 +12,10 @@ import '../../previews.dart';
 import '../../spacing.dart';
 import '../../type.dart';
 import 'demo_hint.dart';
+import 'demo_placement.dart';
 import 'device_fit.dart';
 import 'device_frame.dart';
+import 'device_lean.dart';
 import 'drag_hand_over.dart';
 import 'late_build.dart';
 import 'wheel_latch.dart';
@@ -33,13 +35,15 @@ class AppDemoView extends HookConsumerWidget {
     );
     final isInteractive =
         demo.isInteractive && demo.device.isUsableAt(widthClass);
-    final pose = DevicePose.of(widthClass.sectionLayout, demo.device);
+    final pose = DevicePose.of(DemoPlacement.of(widthClass, demo.device));
     final lineStyle = context.type.entryDetails.copyWith(
       color: SiteColors.fadedPrint,
     );
     final screen = LateBuild(
       builder: (_) => demo.buildScreen(momentController),
     );
+    final deviceKey = useMemoized(GlobalKey.new);
+    final lean = useDeviceLean(ref, deviceKey: deviceKey);
 
     return SelectionContainer.disabled(
       child: LayoutBuilder(
@@ -64,12 +68,18 @@ class AppDemoView extends HookConsumerWidget {
                   // nowhere.
                   child: ExcludeFocus(
                     child: SizedBox.fromSize(
+                      key: deviceKey,
                       size: deviceSize,
                       child: FittedBox(
-                        child: DeviceFrame(
-                          device: demo.device,
-                          pose: pose,
-                          screen: isInteractive
+                        child: ValueListenableBuilder(
+                          valueListenable: lean,
+                          builder: (_, lean, screen) => DeviceFrame(
+                            device: demo.device,
+                            pose: pose,
+                            lean: lean,
+                            screen: screen!,
+                          ),
+                          child: isInteractive
                               ? WheelLatch(
                                   child: DragHandOver(
                                     deviceScale: scale,
@@ -84,10 +94,17 @@ class AppDemoView extends HookConsumerWidget {
                 ),
                 // Turn the note and the hint about the device's middle, so
                 // that they lie in the device's plane.
-                Transform(
-                  alignment: .topCenter,
-                  origin: Offset(0, -(SiteSpacing.sm + deviceSize.height / 2)),
-                  transform: pose.transform(scale: scale),
+                ValueListenableBuilder(
+                  valueListenable: lean,
+                  builder: (_, lean, lines) => Transform(
+                    alignment: .topCenter,
+                    origin: Offset(
+                      0,
+                      -(SiteSpacing.sm + deviceSize.height / 2),
+                    ),
+                    transform: pose.transform(scale: scale, lean: lean),
+                    child: lines,
+                  ),
                   child: Column(
                     children: [
                       Text(demo.note, textAlign: .center, style: lineStyle),
