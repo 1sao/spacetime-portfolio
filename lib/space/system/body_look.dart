@@ -53,7 +53,7 @@ final class RingedLook extends BodyLook {
   /// latitude. The third kind uses the last two frequencies together.
   final (double, double, double, double) bandFrequencies;
 
-  /// The color added at the planet's edge.
+  /// The color added at the planet's edge. Below 0, it darkens the edge.
   final Rgb rim;
 
   /// How much of each color the planet absorbs from the light that shines
@@ -83,8 +83,9 @@ final class RingedLook extends BodyLook {
   /// makes the stripes of [ringStripeColor].
   final (double, double, double, double) ringFrequencies;
 
-  /// The opacity of the rings at their most opaque, seen face on. Seen
-  /// at a low angle, they are more opaque.
+  /// The opacity of the rings at their most opaque, seen face on. Seen at a
+  /// low angle, they are more opaque. Above 1, the ripples are fully opaque
+  /// over a wider part of the rings.
   final double ringOpacity;
 
   final Turbulence turbulence;
@@ -117,7 +118,7 @@ final class RingedLook extends BodyLook {
     absorption: Rgb(0.15, 0.3, 0.5),
     ringColor: Rgb(0.95, 0.8, 0.55),
     ringStripeColor: Rgb(0.7, 0.5, 0.36),
-    // Two rings with a gap, and ripples wide enough for an art pixel.
+    // Two rings with a gap, and wide ripples.
     ringLayout: (2, 0.4, 0, 0.32),
     ringFrequencies: (1.4, 0, 0, 0.6),
     ringOpacity: 1.7,

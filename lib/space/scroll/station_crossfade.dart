@@ -6,8 +6,6 @@ import 'scroll_script.dart';
 import 'station_view.dart';
 
 /// Crossfades between stations.
-///
-/// The view fades into the new one.
 final class StationCrossfade implements StationTransition {
   StationCrossfade({required StationView from, required this.toIndex})
     : assert(
@@ -69,7 +67,8 @@ final class StationCrossfade implements StationTransition {
       !_shown.canEndAt(targetIndex) &&
       (_outgoing?.canEndAt(targetIndex) ?? false);
 
-  /// Whether the shown view should fade out.
+  /// Whether to start fading out the shown view: the page has left it, and no
+  /// other fade runs.
   bool _isReadyToFade(int targetIndex) =>
       !_shown.canEndAt(targetIndex) && !isFadeInProgress;
 

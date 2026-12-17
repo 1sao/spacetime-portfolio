@@ -52,9 +52,8 @@ class FrameSnapshot {
   /// from 0 to 1. Null outside a crossfade.
   final ({FrameSnapshot frame, double opacity})? outgoingFrame;
 
-  /// Whether pixel art draws the hole and the bodies from held views, around
-  /// the middle of an art pixel, so that their pixels stay the same as the
-  /// camera moves.
+  /// Whether the scene keeps the pixels of the hole and the bodies the same as
+  /// the camera moves. True while the Landing shows.
   final bool isSnappingBodies;
 
   /// In page order.
