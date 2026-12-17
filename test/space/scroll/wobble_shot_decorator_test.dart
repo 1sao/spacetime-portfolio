@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:spacetime_portfolio/space/scroll/scroll_script.dart';
 import 'package:spacetime_portfolio/space/scroll/wobble_shot_decorator.dart';
 
+import 'package:vector_math/vector_math_64.dart';
+
 import '../../frames.dart';
 import '../../matchers.dart';
 import 'scripts.dart';
@@ -70,5 +72,47 @@ void main() {
       swayAt(10, seconds: 4, page: page, isReduced: true),
       nearlyEquals(0),
     );
+  });
+
+  test('while held, the sway stays where it is, and goes on from there', () {
+    final isHeld = ValueNotifier(false);
+    final wobble = WobbleShotDecorator(
+      fractionOf: wobbleFractionOf,
+      isMotionReduced: ValueNotifier(false),
+      isHeld: isHeld,
+    );
+    final shot = script.shotAt(page, spinDrift: 0);
+    var elapsedSeconds = 0.0;
+    Vector3 nextPosition() {
+      elapsedSeconds += frameSeconds;
+      return wobble
+          .decorate(
+            shot,
+            script: script,
+            elapsedSeconds: elapsedSeconds,
+            secondsSinceLastFrame: frameSeconds,
+          )
+          .camera
+          .position;
+    }
+
+    // Long enough for the sway to ease in.
+    while (elapsedSeconds < 20) {
+      nextPosition();
+    }
+    final held = nextPosition();
+    final frameMove = nextPosition().distanceTo(held);
+    expect(frameMove, greaterThan(0));
+
+    isHeld.value = true;
+    final stopped = nextPosition();
+    for (var frame = 0; frame < 60; frame++) {
+      expect(nextPosition().distanceTo(stopped), nearlyEquals(0));
+    }
+
+    isHeld.value = false;
+    final resumed = nextPosition().distanceTo(stopped);
+    expect(resumed, greaterThan(0));
+    expect(resumed, lessThan(2 * frameMove));
   });
 }
