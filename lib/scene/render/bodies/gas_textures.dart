@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import '../../../space/system/turbulence.dart';
+import '../../pixel_art/small_texture.dart';
 import '../shader/baked_image.dart';
 import '../shader/blank_image.dart';
 import '../shader/checked_uniforms.dart';
@@ -8,17 +9,18 @@ import 'planet_textures.dart';
 
 const gasTexturesAsset = 'shaders/gas_textures.frag';
 
-/// The textures that `shaders/include/gas_flow.glsl` reads. Those of both flows
-/// must have the same sizes.
-class GasTextures implements PlanetTextures {
+/// The textures of both gas flows, which `shaders/gas_textures.frag` bakes.
+class GasTextures {
   const GasTextures({required this.streaks, required this.vortices});
 
   /// Draws the textures with [program], `shaders/gas_textures.frag`.
-  GasTextures.bake(FragmentProgram program)
-    : this(
-        streaks: GasFlowTextures._bake(program, GasFlow.streaks),
-        vortices: GasFlowTextures._bake(program, GasFlow.vortices),
-      );
+  ///
+  /// Bake the gas's patterns with few texels, so that only the large shapes
+  /// are left: an art pixel cannot show the small ones.
+  factory GasTextures.bake(FragmentProgram program) => GasTextures(
+    streaks: GasFlowTextures._bake(program, .streaks),
+    vortices: GasFlowTextures._bake(program, .vortices),
+  );
 
   /// Textures of one black texel each, for a scene without ringed planets.
   /// The shader needs an image for each sampler.
@@ -28,18 +30,10 @@ class GasTextures implements PlanetTextures {
   final GasFlowTextures streaks;
   final GasFlowTextures vortices;
 
-  @override
-  List<Image> get images => [
-    streaks.pattern,
-    streaks.velocity,
-    vortices.pattern,
-    vortices.velocity,
-  ];
-
-  @override
-  void setSizes(FragmentShader shader) => shader
-      .getUniformVec2('uGasTextureWidths')
-      .set(streaks.pattern.width.toDouble(), streaks.velocity.width.toDouble());
+  GasFlowTextures of(GasFlow flow) => switch (flow) {
+    .streaks => streaks,
+    .vortices => vortices,
+  };
 
   void dispose() {
     streaks.dispose();
@@ -47,8 +41,8 @@ class GasTextures implements PlanetTextures {
   }
 }
 
-/// The textures of one gas flow.
-class GasFlowTextures {
+/// The textures of one gas flow, which `shaders/include/gas_flow.glsl` reads.
+class GasFlowTextures implements PlanetTextures {
   const GasFlowTextures({required this.pattern, required this.velocity});
 
   factory GasFlowTextures._bake(FragmentProgram program, GasFlow flow) {
@@ -64,9 +58,15 @@ class GasFlowTextures {
       return shader.bakeAndDispose(width, rows);
     }
 
+    final pattern = bake(.pattern, columns: 1024, rows: 512);
     return GasFlowTextures(
-      pattern: bake(_TextureKind.pattern, columns: 1024, rows: 512),
-      velocity: bake(_TextureKind.velocity, columns: 256, rows: 128),
+      pattern: pattern.shrinkAndDispose(
+        128,
+        64,
+        hasColumnBorder: true,
+        hasRowBorder: false,
+      ),
+      velocity: bake(.velocity, columns: 256, rows: 128),
     );
   }
 
@@ -77,6 +77,14 @@ class GasFlowTextures {
   final Image pattern;
 
   final Image velocity;
+
+  @override
+  List<Image> get images => [pattern, velocity];
+
+  @override
+  void setSizes(FragmentShader shader) => shader
+      .getUniformVec2('uGasTextureWidths')
+      .set(pattern.width.toDouble(), velocity.width.toDouble());
 
   void dispose() {
     pattern.dispose();
@@ -97,7 +105,7 @@ enum _TextureKind {
 /// The flow's number in the gas shaders.
 extension GasFlowShaderValue on GasFlow {
   double get shaderValue => switch (this) {
-    GasFlow.streaks => 0,
-    GasFlow.vortices => 1,
+    .streaks => 0,
+    .vortices => 1,
   };
 }
