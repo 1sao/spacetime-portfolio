@@ -18,9 +18,6 @@ class LeaderPainter extends CustomPainter {
   final ValueListenable<List<Leader>?> leaders;
   final List<TitleReveal> reveals;
 
-  /// The width of the titles' underlines, in logical pixels.
-  static const strokeWidth = 1.5;
-
   @override
   void paint(Canvas canvas, Size size) {
     for (final (index, leader) in (leaders.value ?? <Leader>[]).indexed) {
