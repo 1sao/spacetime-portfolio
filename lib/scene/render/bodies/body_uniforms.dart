@@ -11,7 +11,6 @@ import '../looks.dart';
 import '../shader/checked_uniforms.dart';
 import '../shader/uniform_values.dart';
 import 'body_light.dart';
-import 'gas_textures.dart';
 
 /// The uniforms of `shaders/include/bodies.glsl` and `body_light.glsl`.
 class BodyUniforms {
@@ -98,7 +97,7 @@ extension _LookElements on List<UniformVec4Slot> {
       FlatLook(:final color) => [color.withW(0)],
       RingedLook() => [
         look.base.withW(look.ringOpacity),
-        look.wideBand.withW(look.turbulence.flow.shaderValue),
+        look.wideBand.withW(0),
         look.thinBand.withW(look.turbulence.maxBandShift),
         look.darkBand.withW(look.turbulence.contrast),
         look.bandFrequencies,

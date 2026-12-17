@@ -17,7 +17,6 @@ Ringed ringedLook(Look look) {
     look.element10,
     look.element0.w,
     Gas(
-      look.element1.w,
       look.element2.w,
       look.element3.w,
       look.element7.w,
@@ -69,32 +68,21 @@ vec4 shadeRinged(Body body, vec2 pixel, vec3 origin, vec3 direction) {
   vec3 bodyOrigin = toBodyPoint(space, origin) * space.scale;
   vec3 bodyDirection = toBodyDirection(space, direction);
   BodyLight light = lightOn(body, space);
-  bool isSmooth = isRingedSmooth(
-    ringed,
-    bodyOrigin,
-    bodyDirection,
-    1.0 / (uFocalLength * uPixelRatio)
-  );
-  // Four samples in a rotated grid, in drawn pixels. In a loop, so the
-  // shading is compiled once, and neighboring pixels, which a GPU runs in
-  // lockstep, run the same code. Each sample's ray turns from direction as
-  // the camera's ray through it turns from the pixel's.
-  float samples = isSmooth ? 1.0 : 4.0;
+  // Take four samples in a rotated grid, to smooth the planet's edges. Turn
+  // each sample's ray as the camera's ray turns from the pixel to the sample.
   vec2 offset1 = vec2(1.0, 3.0) / 8.0 / uPixelRatio;
   vec2 offset2 = vec2(-3.0, 1.0) / 8.0 / uPixelRatio;
   vec3 centerRay = rayThrough(pixel);
   vec3 sampleOrigins[4];
   vec3 sampleDirections[4];
   for (int i = 0; i < 4; i++) {
-    vec2 offset = isSmooth
-      ? vec2(0.0)
-      : i == 0
-        ? offset1
-        : i == 1
-          ? -offset1
-          : i == 2
-            ? offset2
-            : -offset2;
+    vec2 offset = i == 0
+      ? offset1
+      : i == 1
+        ? -offset1
+        : i == 2
+          ? offset2
+          : -offset2;
     // Past the hole, origin is where the ray leaves the lensing sphere,
     // and it moves with the turn as a neighboring pixel's would.
     vec3 turn = rayThrough(pixel + offset) - centerRay;
@@ -103,26 +91,21 @@ vec4 shadeRinged(Body body, vec2 pixel, vec3 origin, vec3 direction) {
     sampleOrigins[i] = toBodyPoint(space, sampleOrigin) * space.scale;
     sampleDirections[i] = toBodyDirection(space, sampleDirection);
   }
-  // The rings are shaded once for the pixel, averaged over it, and the
-  // samples smooth only the edges of the planet and of what hides the
-  // rings.
-  vec4 ring = vec4(0.0);
-  if (!isSmooth) {
-    // How much the ring radius changes over a drawn pixel, measured on
-    // the sample rays, as fwidth would. Each pair of opposite samples is
-    // sqrt(10) / 4 drawn pixels apart, and the two pairs are at right
-    // angles.
-    float across1 = ringPlaneRadius(sampleOrigins[0], sampleDirections[0]) -
-      ringPlaneRadius(sampleOrigins[1], sampleDirections[1]);
-    float across2 = ringPlaneRadius(sampleOrigins[2], sampleDirections[2]) -
-      ringPlaneRadius(sampleOrigins[3], sampleDirections[3]);
-    float footprint =
-      max(length(vec2(across1, across2)) * 4.0 / sqrt(10.0), 1e-4);
-    ring = ringsAlong(ringed, bodyOrigin, bodyDirection, light.hole, footprint);
-  }
+  // Measure how much the ring radius changes over an art pixel, as fwidth
+  // would, from two pairs of opposite samples sqrt(10) / 4 art pixels apart.
+  float across1 = ringPlaneRadius(sampleOrigins[0], sampleDirections[0]) -
+    ringPlaneRadius(sampleOrigins[1], sampleDirections[1]);
+  float across2 = ringPlaneRadius(sampleOrigins[2], sampleDirections[2]) -
+    ringPlaneRadius(sampleOrigins[3], sampleDirections[3]);
+  float footprint =
+    max(length(vec2(across1, across2)) * 4.0 / sqrt(10.0), 1e-4);
+  // Shade the rings once for the pixel, averaged over it. The samples smooth
+  // only the planet's edge and what hides the rings.
+  vec4 ring =
+    ringsAlong(ringed, bodyOrigin, bodyDirection, light.hole, footprint);
   vec4 c = vec4(0.0);
+  // Shade the samples in a loop, so that the shader has one copy of ringedRay.
   for (int i = 0; i < 4; i++) {
-    if (float(i) >= samples) break;
     c += ringedRay(
       ringed,
       sampleOrigins[i],
@@ -131,7 +114,7 @@ vec4 shadeRinged(Body body, vec2 pixel, vec3 origin, vec3 direction) {
       ring
     );
   }
-  c /= samples;
+  c /= 4.0;
   // The color is premultiplied, so a channel below 0 would darken what
   // shows behind the rings.
   return vec4(max(ringedPostProcess(c.rgb), 0.0), c.a);
