@@ -20,7 +20,7 @@ class DebugPanel extends StatelessWidget {
     // Scroll the controls when they are taller than the window.
     child: SingleChildScrollView(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        padding: const .symmetric(horizontal: 6, vertical: 2),
         child: SizedBox(
           width: _width,
           child: DefaultTextStyle.merge(
@@ -30,7 +30,7 @@ class DebugPanel extends StatelessWidget {
               fontFeatures: [FontFeature.tabularFigures()],
             ),
             child: const Column(
-              mainAxisSize: MainAxisSize.min,
+              mainAxisSize: .min,
               crossAxisAlignment: .stretch,
               children: [FpsCounter(), SceneDetailControl()],
             ),

@@ -78,7 +78,7 @@ class BodyTitle extends HookWidget {
                         )
                       : null,
                   child: Column(
-                    mainAxisSize: MainAxisSize.min,
+                    mainAxisSize: .min,
                     crossAxisAlignment: lean.titleAlignment,
                     children: [
                       ClipRect(
@@ -148,8 +148,8 @@ class BodyTitle extends HookWidget {
     LeaderLean lean, {
     required double textHeight,
   }) => Offset(switch (lean) {
-    LeaderLean.left => size.width - hitPadding,
-    LeaderLean.right => hitPadding,
+    .left => size.width - hitPadding,
+    .right => hitPadding,
   }, hitPadding + textHeight + _textToUnderlinePadding + _underlineWidth / 2);
 
   /// The height of the title's text.
@@ -178,18 +178,13 @@ class _WipeClipper extends CustomClipper<Rect> {
     final shownWidth = size.width * progress.value;
     const open = Rect.largest;
     return switch (lean) {
-      LeaderLean.left => Rect.fromLTRB(
+      .left => Rect.fromLTRB(
         size.width - shownWidth,
         open.top,
         open.right,
         open.bottom,
       ),
-      LeaderLean.right => Rect.fromLTRB(
-        open.left,
-        open.top,
-        shownWidth,
-        open.bottom,
-      ),
+      .right => Rect.fromLTRB(open.left, open.top, shownWidth, open.bottom),
     };
   }
 
@@ -200,8 +195,8 @@ class _WipeClipper extends CustomClipper<Rect> {
 
 extension on LeaderLean {
   CrossAxisAlignment get titleAlignment => switch (this) {
-    LeaderLean.left => CrossAxisAlignment.end,
-    LeaderLean.right => CrossAxisAlignment.start,
+    .left => CrossAxisAlignment.end,
+    .right => CrossAxisAlignment.start,
   };
 }
 
@@ -212,7 +207,7 @@ Widget bodyTitlePreview() => BodyTitle(
     title: 'Work',
     descriptor: '13 tenants · 1M+ downloads',
   ),
-  lean: LeaderLean.right,
+  lean: .right,
   reveal: TitleReveal.of(kAlwaysCompleteAnimation, index: 0, count: 1),
   isHighlighted: false,
   onHighlightChanged: (_) {},

@@ -58,7 +58,7 @@ class GasFlowTextures implements PlanetTextures {
       return shader.bakeAndDispose(width, rows);
     }
 
-    final pattern = bake(_TextureKind.pattern, columns: 1024, rows: 512);
+    final pattern = bake(.pattern, columns: 1024, rows: 512);
     return GasFlowTextures(
       pattern: pattern.shrinkAndDispose(
         128,
@@ -66,7 +66,7 @@ class GasFlowTextures implements PlanetTextures {
         hasColumnBorder: true,
         hasRowBorder: false,
       ),
-      velocity: bake(_TextureKind.velocity, columns: 256, rows: 128),
+      velocity: bake(.velocity, columns: 256, rows: 128),
     );
   }
 
@@ -105,7 +105,7 @@ enum _TextureKind {
 /// The flow's number in the gas shaders.
 extension GasFlowShaderValue on GasFlow {
   double get shaderValue => switch (this) {
-    GasFlow.streaks => 0,
-    GasFlow.vortices => 1,
+    .streaks => 0,
+    .vortices => 1,
   };
 }

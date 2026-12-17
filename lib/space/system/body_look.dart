@@ -100,7 +100,7 @@ final class RingedLook extends BodyLook {
     absorption: Rgb(0.45, 0.25, 0.15),
     ringLayout: (0, 0, 0, 0),
     turbulence: Turbulence(
-      flow: GasFlow.streaks,
+      flow: .streaks,
       maxBandShift: 0.221,
       contrast: 2,
       maxFlowLength: 1,
@@ -123,7 +123,7 @@ final class RingedLook extends BodyLook {
     ringFrequencies: (1.4, 0, 0, 0.6),
     ringOpacity: 1.7,
     turbulence: Turbulence(
-      flow: GasFlow.vortices,
+      flow: .vortices,
       maxBandShift: 0.52,
       contrast: 2,
       maxFlowLength: 1,
