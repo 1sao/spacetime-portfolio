@@ -46,7 +46,7 @@ final frameSnapshotListenableProvider =
           bodiesInPageOrder,
           elapsedSeconds: elapsedSeconds,
           screen: screen,
-          isSnappingBodies: isLandingShown,
+          config: FrameConfig(isSnappingBodies: isLandingShown),
         );
       }
 
@@ -73,21 +73,21 @@ extension on Shot {
     List<Body> bodies, {
     required double elapsedSeconds,
     required Screen screen,
-    required bool isSnappingBodies,
+    required FrameConfig config,
   }) => FrameSnapshot.of(
     bodies,
     elapsedSeconds: elapsedSeconds,
     clocks: clocks,
     screen: screen,
     camera: camera,
-    isSnappingBodies: isSnappingBodies,
+    config: config,
     outgoingFrame: switch (outgoingShot) {
       (:final shot, :final opacity) => (
         frame: shot.frameOf(
           bodies,
           elapsedSeconds: elapsedSeconds,
           screen: screen,
-          isSnappingBodies: isSnappingBodies,
+          config: config,
         ),
         opacity: opacity,
       ),

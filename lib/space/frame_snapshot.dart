@@ -12,7 +12,7 @@ class FrameSnapshot {
     required this.camera,
     required List<BodyPose> bodies,
     this.outgoingFrame,
-    this.isSnappingBodies = false,
+    this.config = const FrameConfig(),
   }) : bodies = List.unmodifiable(bodies);
 
   FrameSnapshot.of(
@@ -22,14 +22,14 @@ class FrameSnapshot {
     required Screen screen,
     required Camera camera,
     ({FrameSnapshot frame, double opacity})? outgoingFrame,
-    bool isSnappingBodies = false,
+    FrameConfig config = const FrameConfig(),
   }) : this(
          elapsedSeconds: elapsedSeconds,
          clocks: clocks,
          screen: screen,
          camera: camera,
          outgoingFrame: outgoingFrame,
-         isSnappingBodies: isSnappingBodies,
+         config: config,
          bodies: [
            for (final body in bodies)
              body.poseAt(
@@ -52,10 +52,17 @@ class FrameSnapshot {
   /// from 0 to 1. Null outside a crossfade.
   final ({FrameSnapshot frame, double opacity})? outgoingFrame;
 
-  /// Whether the scene keeps the pixels of the hole and the bodies the same as
-  /// the camera moves. True while the Landing shows.
-  final bool isSnappingBodies;
+  final FrameConfig config;
 
   /// In page order.
   final List<BodyPose> bodies;
+}
+
+/// How the scene draws a frame, apart from what the frame shows.
+class FrameConfig {
+  const FrameConfig({this.isSnappingBodies = false});
+
+  /// Whether the scene keeps the pixels of the hole and the bodies the same as
+  /// the camera moves. True while the Landing shows.
+  final bool isSnappingBodies;
 }
