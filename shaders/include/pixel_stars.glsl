@@ -9,7 +9,8 @@ uniform vec3 uStarChances;
 // The least distance from a cell's edge to its star, for each size, in the
 // face's units: a face is 2 across.
 uniform vec3 uStarMargins;
-// The step of the twinkles.
+// How many twinkle steps have passed. Each star adds its own phase, so that
+// the stars twinkle at different times.
 uniform float uTwinkleStep;
 // The shapes of medium and large stars (StarShapes), in tiles of
 // 2 * shapeReach + 1 art pixels: red is the tone plus 1, over 4.
@@ -210,7 +211,8 @@ float skyStarTone(vec3 ray, SkyScale scale) {
   return tone;
 }
 
-// The color of a star's square of tone, from 0 to 3.
+// The color of a star's square with tone, which is from 0 (dim) to 3
+// (bright).
 vec3 starColorOf(float tone) {
   return tone < 0.5 ? starColor0
     : tone < 1.5 ? starColor1
