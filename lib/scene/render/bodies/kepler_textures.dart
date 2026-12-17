@@ -41,7 +41,10 @@ class KeplerTextures implements PlanetTextures {
     // are left are too faint to show among a planet's few colors.
     return KeplerTextures._(
       bake(256, 0, layerStrength: 1, smallestCellTexels: 3),
-      bake(64, 1).shrinkAndDispose(8, 8),
+      bake(
+        64,
+        1,
+      ).shrinkAndDispose(8, 8, hasColumnBorder: true, hasRowBorder: true),
       bake(64, 2, layerStrength: 1, smallestCellTexels: 3),
     );
   }

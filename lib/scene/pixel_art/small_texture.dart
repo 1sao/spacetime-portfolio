@@ -8,13 +8,14 @@ extension SmallTexture on Image {
   /// bakes at the small size has noise instead, because the shader draws
   /// details that are smaller than a texel.
   ///
-  /// The border is one texel copied from the opposite edge, on the left and
-  /// right, and with [hasRowBorder] also at the top and bottom.
+  /// [hasColumnBorder] adds one texel on the left and the right, and
+  /// [hasRowBorder] one at the top and the bottom, each copied from the
+  /// opposite edge.
   Image shrinkAndDispose(
     int columns,
     int rows, {
-    bool hasColumnBorder = true,
-    bool hasRowBorder = true,
+    required bool hasColumnBorder,
+    required bool hasRowBorder,
   }) {
     final (borderX, borderY) = (hasColumnBorder ? 1 : 0, hasRowBorder ? 1 : 0);
     final source = Rect.fromLTRB(
@@ -27,7 +28,7 @@ extension SmallTexture on Image {
     final canvas = Canvas(recorder);
     // Medium quality reads the image's smaller copies, so it averages.
     final paint = Paint()
-      ..filterQuality = FilterQuality.medium
+      ..filterQuality = .medium
       ..isAntiAlias = false;
     for (var across = -borderX; across <= borderX; across++) {
       for (var down = -borderY; down <= borderY; down++) {

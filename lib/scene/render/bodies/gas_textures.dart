@@ -60,7 +60,12 @@ class GasFlowTextures implements PlanetTextures {
 
     final pattern = bake(_TextureKind.pattern, columns: 1024, rows: 512);
     return GasFlowTextures(
-      pattern: pattern.shrinkAndDispose(128, 64, hasRowBorder: false),
+      pattern: pattern.shrinkAndDispose(
+        128,
+        64,
+        hasColumnBorder: true,
+        hasRowBorder: false,
+      ),
       velocity: bake(_TextureKind.velocity, columns: 256, rows: 128),
     );
   }
