@@ -21,15 +21,15 @@ final sceneTexturesProvider = FutureProvider<SceneTextures>((ref) async {
     FragmentProgram.fromAsset(keplerTexturesAsset),
     FragmentProgram.fromAsset(holeTexturesAsset),
   ).wait;
-  // Compute the sky and the art colors before the wait for the hole's step:
-  // they take the CPU, and the step compiles on its own.
+  // Compute the sky and the art colors before the wait for the hole's step,
+  // so that the CPU works while the step compiles in the background.
   final sky = await Nebula.compute().toImage(
     ramps: nebulaRamps,
     change: ungraded,
   );
-  ref.own(sky.dispose);
+  ref.ownOrStop(sky.dispose);
   final art = await PixelArtTables.compute();
-  ref.own(art.dispose);
+  ref.ownOrStop(art.dispose);
   // A texture bakes when a shader first reads it, and the hole's layer reads
   // only the hole's textures. So the hole's step compiles the bakes it needs.
   await ref.read(shaderPrecompilerProvider).whenCompiled(SceneDetail.hole);
@@ -48,9 +48,9 @@ final sceneTexturesProvider = FutureProvider<SceneTextures>((ref) async {
 final _disposedError = StateError('The scene was disposed while it loaded.');
 
 extension on Ref {
-  /// Calls [dispose] when the provider is disposed, or at once if it already
-  /// is. Without this, an image made after the provider is gone would leak.
-  void own(void Function() dispose) {
+  /// Calls [dispose] when the provider is disposed. If it already is, calls
+  /// [dispose] now and throws, so that the load stops and nothing leaks.
+  void ownOrStop(void Function() dispose) {
     if (!mounted) {
       dispose();
       throw _disposedError;
@@ -75,8 +75,8 @@ class SceneTextures {
   final SkyImage sky;
   final PixelArtTables art;
 
-  /// Disposes all but [sky] and [art], which the provider disposes, because
-  /// they are ready before the other textures bake.
+  /// Disposes all but [sky] and [art]. The provider made those two before this
+  /// object, so it disposes them itself.
   void dispose() {
     gas.dispose();
     kepler.dispose();
