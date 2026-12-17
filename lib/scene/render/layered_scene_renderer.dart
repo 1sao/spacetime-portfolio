@@ -60,8 +60,8 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
       retry: (_, _) => null,
     );
 
-/// Draws the hole and the sky, then each body over them, the farthest first.
-/// Each layer has its own shader.
+/// Draws the stars, then the hole and the sky, then each body over them, the
+/// farthest first. Each layer has its own shader.
 class LayeredSceneRenderer implements SceneRenderer {
   /// [_bodyLayers] has a layer for each of [FrameSnapshot.bodies], or is empty
   /// if the bodies are not drawn.
@@ -154,15 +154,17 @@ class LayeredSceneRenderer implements SceneRenderer {
 }
 
 extension on HoleLook {
-  /// A little dimmer, so that the brightest gas keeps its tones.
-  ///
-  // TODO: The bodies' layers draw the hole's light in front of them without
-  // this. Use one look for both, once the change in the bodies is checked.
+  static const _diskDimming = 0.9;
+
+  // TODO: Give the bodies' layers the dimmer disk too. Until then, the hole's
+  //  light in front of a body is a little brighter than the disk around it.
+
+  /// This look with a dimmer disk, so that the brightest gas keeps its tones.
   HoleLook get dimmed => HoleLook(
     pull: pull,
     diskInnerColor: diskInnerColor,
     diskOuterColor: diskOuterColor,
-    diskBrightness: diskBrightness * 0.9,
+    diskBrightness: diskBrightness * _diskDimming,
     glowColor: glowColor,
     tint: tint,
     contrast: contrast,

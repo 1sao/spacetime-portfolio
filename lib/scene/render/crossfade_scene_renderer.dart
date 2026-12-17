@@ -16,8 +16,6 @@ class CrossfadeSceneRenderer implements SceneRenderer {
 
   final SceneRenderer current;
   final SceneRenderer outgoing;
-
-  /// Shows the outgoing frame in art pixels, in place of a fade.
   final Dissolve dissolve;
 
   @override
@@ -39,7 +37,8 @@ class CrossfadeSceneRenderer implements SceneRenderer {
       resolution.inDissolve(1 - opacity),
       parts: parts,
     );
-    // In a layer, so that the frame fades as one image, not layer by layer.
+    // Draw the outgoing frame in a layer, so that the dissolve removes the
+    // same pixels from all its layers.
     canvas.saveLayer(null, Paint());
     outgoing.paint(
       canvas,
