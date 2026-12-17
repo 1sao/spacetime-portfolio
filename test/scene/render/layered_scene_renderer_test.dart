@@ -132,8 +132,8 @@ void main() {
         );
         final without = await _render(renderer.paint, frameWithoutBodies());
 
-        // The pixels of the disk in front of the body, short of its edge. The
-        // body has a radius of 1.
+        // The lit pixels of the disk inside the body's circle on the screen,
+        // clear of the circle's edge. The body's radius is 1.
         final middle = camera.project(center, _screen)!;
         final radius =
             0.9 * camera.focalLength / camera.position.distanceTo(center);

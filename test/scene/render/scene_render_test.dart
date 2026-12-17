@@ -149,8 +149,9 @@ void main() {
       final renderer = await flatScene();
       const config = FrameConfig(isSnappingBodies: true);
       final camera = cameras['aimed at the hole']!;
-      // The picture moves, and the camera looks the same way, so the bodies
-      // keep their pixels from the first frame.
+      // Move the camera's target on the screen by 3.5 art pixels, and keep
+      // where it looks. The bodies look as in the first frame, so they keep
+      // its pixels and only move.
       final moved = Camera(
         target: camera.target,
         fromTarget: camera.fromTarget,

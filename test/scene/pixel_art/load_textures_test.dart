@@ -6,8 +6,9 @@ import 'package:spacetime_portfolio/scene/pixel_art/pixel_art_table.dart';
 import 'package:spacetime_portfolio/scene/pixel_art/ramps.dart';
 import 'package:spacetime_portfolio/space/system/system.dart';
 
-// The site computes these at load, and an error there stops the scene in the
-// browser only.
+// The site computes the nebula, the art color tables and the crossfade's
+// masks at load. An error there would show only in the browser, so these
+// tests run that code.
 void main() {
   testWidgets('the nebula bakes into an image of the sky in two rows of '
       'three faces', (tester) async {
