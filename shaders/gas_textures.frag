@@ -24,12 +24,13 @@
 uniform vec2 uResolution;
 uniform float uFlow;
 uniform float uKind;
-// How large the flow's shapes are. 1 is their usual size.
-uniform float uShapeSize;
 
 out vec4 fragColor;
 
 const float pi = 3.14159265;
+// How much larger the flow's shapes are than the GasFlow values give, so that
+// each shape covers more art pixels.
+const float shapeScale = 2.0;
 const int flowSteps = 24;
 
 // Lengths are in planet radii.
@@ -156,9 +157,9 @@ void main() {
   );
 
   GasFlow flow = uFlow < 0.5 ? streaks : vortices;
-  flow.frequency /= uShapeSize;
-  flow.shadeFrequency /= uShapeSize;
-  flow.stepTime *= uShapeSize;
+  flow.frequency /= shapeScale;
+  flow.shadeFrequency /= shapeScale;
+  flow.stepTime *= shapeScale;
   // Where the gas at point came from. One call of velocityAt for both kinds,
   // because Direct3D compiles a copy of it for each call.
   vec3 origin = point;

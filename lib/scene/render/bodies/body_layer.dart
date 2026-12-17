@@ -5,10 +5,8 @@ import 'package:vector_math/vector_math_64.dart' show Vector3;
 import '../../../space/camera/screen_extent.dart';
 import '../../../space/frame_snapshot.dart';
 import '../../../space/system/body_look.dart';
-import '../../pixel_art/drawn_disk.dart';
-import '../../pixel_art/drawn_shading.dart';
 import '../../pixel_art/held_body_views.dart';
-import '../../pixel_art/pixel_art_uniforms.dart';
+import '../../pixel_art/pixel_art_table.dart';
 import '../../pixel_art/pixel_grid.dart';
 import '../hole/hole_textures.dart';
 import '../hole/hole_uniforms.dart';
@@ -31,55 +29,45 @@ class BodyLayer {
   BodyLayer(
     FragmentProgram program,
     BodyLook look, {
-    required BodyLook drawnLook,
     required HoleLook holeLook,
     required Lighting lighting,
     required PlanetTextures? planetTextures,
     required HoleTextures holeTextures,
-    required DrawnShading drawnShading,
-    required DrawnDisk drawnDisk,
+    required PixelArtTable artTable,
   }) : this._(
          program.fragmentShader(),
-         drawnShading,
-         drawnDisk,
          look,
-         drawnLook,
          holeLook,
          lighting,
          planetTextures,
          holeTextures,
+         artTable,
        );
 
   BodyLayer._(
     this.fragmentShader,
-    DrawnShading drawnShading,
-    DrawnDisk drawnDisk,
-    this._look,
-    BodyLook drawnLook,
+    BodyLook look,
     HoleLook holeLook,
     Lighting lighting,
     PlanetTextures? planetTextures,
     HoleTextures holeTextures,
+    PixelArtTable artTable,
   ) : _images = [...?planetTextures?.images, ...holeTextures.images],
       _camera = CameraUniforms(fragmentShader),
-      _hole = HoleUniforms(fragmentShader, holeLook, drawnDisk: drawnDisk),
-      _body = BodyUniforms(fragmentShader, drawnLook, lighting),
-      _pixelArt = PixelArtUniforms(fragmentShader),
+      _hole = HoleUniforms(fragmentShader, holeLook),
+      _body = BodyUniforms(fragmentShader, look, lighting),
+      _artTable = artTable.image,
       _samplers = Samplers(fragmentShader) {
     planetTextures?.setSizes(fragmentShader);
-    drawnShading.setOn(fragmentShader, _look);
   }
 
   final FragmentShader fragmentShader;
-
-  /// The look of the system's own body, which has the colors of the pixel art.
-  final BodyLook _look;
 
   final List<Image> _images;
   final CameraUniforms _camera;
   final HoleUniforms _hole;
   final BodyUniforms _body;
-  final PixelArtUniforms _pixelArt;
+  final Image _artTable;
   final Samplers _samplers;
 
   /// The boxes that the body in [view] is drawn in, in the drawn scene's
@@ -136,10 +124,7 @@ class BodyLayer {
     _camera.set(frame, resolution, place: place);
     _hole.set(spinTime: holeSpinTime);
     _body.set(pose, frame.camera);
-    _samplers.set([
-      ..._images,
-      _pixelArt.set(resolution.pixelArt, body: _look),
-    ]);
+    _samplers.set([..._images, _artTable]);
   }
 
   void dispose() => fragmentShader.dispose();

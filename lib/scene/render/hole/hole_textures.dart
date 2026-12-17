@@ -16,12 +16,9 @@ class HoleTextures {
 
   /// Bakes the textures with [program] for [look].
   ///
-  /// A plain disk has so few texels that only its largest shapes are left.
-  factory HoleTextures.bake(
-    FragmentProgram program,
-    HoleLook look, {
-    bool isPlain = false,
-  }) {
+  /// Bake the disk with few texels, so that only its large shapes are left: an
+  /// art pixel cannot show the small ones.
+  factory HoleTextures.bake(FragmentProgram program, HoleLook look) {
     Image bake(int width, int height, int kind) {
       final shader = program.fragmentShader();
       shader
@@ -38,14 +35,12 @@ class HoleTextures {
     // (shaders/include/hole.glsl).
     final diskPattern = bake(1024, 1024, 0);
     return HoleTextures._(
-      isPlain
-          ? diskPattern.shrinkAndDispose(
-              48,
-              48,
-              hasColumnBorder: false,
-              hasRowBorder: false,
-            )
-          : diskPattern,
+      diskPattern.shrinkAndDispose(
+        48,
+        48,
+        hasColumnBorder: false,
+        hasRowBorder: false,
+      ),
       bake(512, 34, 1),
     );
   }

@@ -3,7 +3,7 @@
 
 // The hole over the sky, without bodies.
 
-#include "include/sky.glsl"
+#include "include/sky_lattice.glsl"
 #include "include/hole.glsl"
 #include "include/camera.glsl"
 #include "include/sphere.glsl"
@@ -11,18 +11,18 @@
 #include "include/hole_path.glsl"
 #include "include/hole_pass.glsl"
 #include "include/panorama.glsl"
-#include "include/cached_sky.glsl"
+#include "include/sky_image.glsl"
 #include "include/pixel_art.glsl"
 
-// 1 if stars are drawn under this layer, else 0. The sky under the stars lies
-// on their panorama.
-uniform float uIsOverStars;
-// The light, in its brightest channel, from which the hole's light covers the
-// sky. Fainter light leaves the sky as it is. 0 adds all light to the sky.
-uniform float uCoveringLight;
-// Over the shadow, the light of gas brighter than x, in its brightest channel,
-// rises to its power y. A y of 0 leaves it as it is.
-uniform vec2 uSolidGas;
+// The least light of the hole, from 0 to 1 in its brightest channel, that
+// hides the sky. Fainter light leaves the sky as it is.
+const float minCoveringLight = 0.22;
+// The least light of the gas over the shadow, from 0 to 1 in its brightest
+// channel, that is lifted. Fainter gas stays as it is.
+const float minLiftedGasLight = 0.03;
+// The power that the light of lifted gas rises to. Below 1, faint gas rises
+// most, and the tones keep their order.
+const float gasLiftExponent = 0.6;
 
 out vec4 fragColor;
 
@@ -38,7 +38,7 @@ void main() {
   HolePass pass = passHole(rayThrough(pixel));
   float unit = holeUnit(uDiskOuter);
   float sphere = uLensingRadius / unit;
-  // A hard caught-or-not test gives a jagged rim. A pixel within half a drawn
+  // A hard caught-or-not test gives a jagged rim. A pixel within half an art
   // pixel of the edge mixes the two colors of the ray at the edge.
   float along = -dot(uCamera, pass.direction);
   float edgeShare = uHoleShadowRadius / uLensingRadius;
@@ -90,35 +90,28 @@ void main() {
   // Lift faint gas over the shadow, because the disk's light grows with the
   // length of the ray in it: seen from above, the disk in front looks clear.
   float caughtBrightest = max(caught.r, max(caught.g, caught.b));
-  if (uSolidGas.y > 0.0 && caughtBrightest > uSolidGas.x) {
+  if (caughtBrightest > minLiftedGasLight) {
     caught = moreHue(
-      caught * pow(caughtBrightest, uSolidGas.y) / caughtBrightest
+      caught * pow(caughtBrightest, gasLiftExponent) / caughtBrightest
     );
   }
   vec3 notCaughtGraded = grade(light + notCaughtLight);
-  // With a covering light, the hole is an object in front of the sky, as in a
-  // drawing. Without one, the gas's light and the sky's add up. Give drawn gas
-  // more hue, because faint gas is nearly gray, and takes a gray sky's colors.
+  // Draw the hole's bright light in place of the sky, not added to it, so
+  // that the hole shows as an object in front of the sky.
   float brightest =
     max(notCaughtGraded.r, max(notCaughtGraded.g, notCaughtGraded.b));
-  float covers = uCoveringLight > 0.0 ? step(uCoveringLight, brightest) : 0.0;
-  vec3 sky = cachedSky(
-    uIsOverStars > 0.5 ? skyAfterHole(skyBeforeHole(pixel), pass) : direction
-  );
-  vec3 notCaught = min(
-    uCoveringLight > 0.0
-      ? mix(sky, moreHue(notCaughtGraded), covers)
-      : notCaughtGraded + sky,
-    1.0
-  );
+  float covers = step(minCoveringLight, brightest);
+  // Read the sky through the stars' panorama, so that the nebula keeps its
+  // place against the stars.
+  vec3 sky = skyImageAt(skyAfterHole(skyBeforeHole(pixel), pass));
+  // Give the hole's light more hue. Without this, faint gas is nearly gray,
+  // and takes the art colors of a gray sky.
+  vec3 notCaught = min(mix(sky, moreHue(notCaughtGraded), covers), 1.0);
   // Only the shadow and bright gas hide the stars. Elsewhere, this layer adds
   // its light to them.
-  float hidesStars = max(
-    shadowCoverage,
-    uCoveringLight > 0.0 ? covers : step(0.3, notCaughtGraded.r)
-  );
+  float hidesStars = max(shadowCoverage, covers);
   fragColor = vec4(
     pixelArtColor(mix(notCaught, caught, shadowCoverage)),
-    mix(1.0, hidesStars, uIsOverStars)
+    hidesStars
   );
 }

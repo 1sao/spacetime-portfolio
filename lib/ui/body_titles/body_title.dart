@@ -10,7 +10,6 @@ import '../previews.dart';
 import '../spacing.dart';
 import '../type.dart';
 import 'leader.dart';
-import 'leader_painter.dart';
 import 'title_reveal.dart';
 
 /// A link to [section] displayed for each body.
@@ -23,7 +22,6 @@ class BodyTitle extends HookWidget {
     required this.isHighlighted,
     required this.onHighlightChanged,
     required this.onTap,
-    this.hasPixelLabels = false,
   });
 
   final Section section;
@@ -32,11 +30,11 @@ class BodyTitle extends HookWidget {
   final bool isHighlighted;
   final ValueChanged<bool> onHighlightChanged;
   final VoidCallback onTap;
-  final bool hasPixelLabels;
 
   static const hitPadding = SiteSpacing.xs;
   static const _textToUnderlinePadding = 5.0;
   static const _underlineToDescriptorPadding = 6.0;
+  static const _underlineWidth = 1.5;
 
   @override
   Widget build(BuildContext context) {
@@ -93,13 +91,11 @@ class BodyTitle extends HookWidget {
                             border: Border(
                               bottom: BorderSide(
                                 color: SiteColors.signalAmber,
-                                width: LeaderPainter.strokeWidth,
+                                width: _underlineWidth,
                               ),
                             ),
                           ),
-                          child:
-                              hasPixelLabels &&
-                                  PixelText.canShow(title.toUpperCase())
+                          child: PixelText.canShow(title.toUpperCase())
                               ? PixelText(
                                   title.toUpperCase(),
                                   color: isHighlighted
@@ -151,16 +147,10 @@ class BodyTitle extends HookWidget {
     Size size,
     LeaderLean lean, {
     required double textHeight,
-  }) => Offset(
-    switch (lean) {
-      LeaderLean.left => size.width - hitPadding,
-      LeaderLean.right => hitPadding,
-    },
-    hitPadding +
-        textHeight +
-        _textToUnderlinePadding +
-        LeaderPainter.strokeWidth / 2,
-  );
+  }) => Offset(switch (lean) {
+    LeaderLean.left => size.width - hitPadding,
+    LeaderLean.right => hitPadding,
+  }, hitPadding + textHeight + _textToUnderlinePadding + _underlineWidth / 2);
 
   /// The height of the title's text.
   static double textHeightOf(BuildContext context) =>

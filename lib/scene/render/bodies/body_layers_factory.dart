@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../providers.dart';
 import '../../../space/system/body_look.dart';
-import '../../pixel_art/plain_shapes.dart';
 import '../loading/scene_detail.dart';
 import '../loading/scene_textures.dart';
 import '../looks.dart';
@@ -14,7 +13,6 @@ final bodyLayersFactoryProvider = FutureProvider.autoDispose
     .family<List<BodyLayer> Function(), SceneDetail>((ref, detail) async {
       if (detail == SceneDetail.hole) return () => const <BodyLayer>[];
       final looks = ref.watch(looksProvider);
-      final hasPlainShapes = ref.watch(hasPlainShapesProvider);
       final bodies = ref.watch(bodiesBySectionProvider).values;
       final hasFlatLook = bodies.any((body) => body.look is FlatLook);
       final (keplerProgram, ringedProgram, flatProgram, textures) = await (
@@ -29,22 +27,20 @@ final bodyLayersFactoryProvider = FutureProvider.autoDispose
       BodyLayer layerOf(BodyLook look) {
         final (program, planetTextures) = switch (look) {
           KeplerLook() => (keplerProgram, textures.kepler),
-          RingedLook() => (
+          RingedLook(:final turbulence) => (
             ringedProgram,
-            hasPlainShapes ? textures.largeGas : textures.gas,
+            textures.gas.of(turbulence.flow),
           ),
           FlatLook() => (flatProgram!, null),
         };
         return BodyLayer(
           program,
           look,
-          drawnLook: hasPlainShapes ? look.plain : look,
           holeLook: looks.hole,
-          lighting: hasPlainShapes ? looks.lighting.plain : looks.lighting,
+          lighting: looks.lighting,
           planetTextures: planetTextures,
           holeTextures: textures.hole,
-          drawnShading: hasPlainShapes ? .plain : .none,
-          drawnDisk: hasPlainShapes ? .plain : .none,
+          artTable: textures.art.ofBody(look),
         );
       }
 

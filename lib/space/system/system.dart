@@ -36,7 +36,7 @@ final Map<SectionId, Body> bodies = {
     spinRate: 0.77,
     obliquity: 0.4,
     look: KeplerLook.desert,
-    cameraDistanceInRadii: 10,
+    cameraDistanceInRadii: 7.2,
   ),
   SectionId.work: _body(
     alongLine: -7,
@@ -45,8 +45,8 @@ final Map<SectionId, Body> bodies = {
     tilt: -0.16,
     spinRate: 0.45,
     obliquity: 0.12,
-    look: RingedLook.paleTeal,
-    cameraDistanceInRadii: 10.5,
+    look: RingedLook.teal,
+    cameraDistanceInRadii: 7.56,
   ),
   SectionId.personal: _body(
     alongLine: 6.6,
@@ -55,8 +55,8 @@ final Map<SectionId, Body> bodies = {
     tilt: 0.34,
     spinRate: 0.59,
     obliquity: -0.2,
-    look: RingedLook.paleGold,
-    cameraDistanceInRadii: 11,
+    look: RingedLook.gold,
+    cameraDistanceInRadii: 7.92,
   ),
   SectionId.contact: _body(
     alongLine: 13.5,
@@ -66,7 +66,7 @@ final Map<SectionId, Body> bodies = {
     spinRate: 1,
     obliquity: 0.25,
     look: KeplerLook.ice,
-    cameraDistanceInRadii: 10,
+    cameraDistanceInRadii: 7.2,
   ),
 };
 

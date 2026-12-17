@@ -65,6 +65,6 @@ extension AppState on WidgetTester {
 
 Future<SceneTextures> _loadBlankScene(Ref ref) async {
   final textures = blankSceneTextures();
-  ref.onDispose(textures.dispose);
+  ref.onDispose(textures.disposeAll);
   return textures;
 }

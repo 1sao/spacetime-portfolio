@@ -18,15 +18,6 @@ const List<Section> sections = [
 
 const List<Credit> credits = [
   Credit(
-    workName: 'Star Nest',
-    usage: 'Sky shader',
-    author:
-        'Pablo Román Andrioli (Kali), with a noise clamp by Beibei Wang '
-        'and Huw Bowles',
-    licenseName: 'MIT',
-    licenseFile: 'star-nest.txt',
-  ),
-  Credit(
     workName: 'Black Hole',
     usage: 'Black hole shader',
     author: 'nethe550',

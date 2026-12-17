@@ -45,7 +45,6 @@ flutter:
     - shaders/kepler_textures.frag
     - shaders/gas_textures.frag
     - shaders/hole_textures.frag
-    - shaders/sky_cache.frag
   assets:
     - LICENSES/
     # Only for flutter test, which compiles the shaders again only when a listed
