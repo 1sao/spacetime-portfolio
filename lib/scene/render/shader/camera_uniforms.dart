@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import '../../../space/frame_snapshot.dart';
+import '../../pixel_art/pixel_grid.dart';
 import '../scene_resolution.dart';
 import 'checked_uniforms.dart';
 import 'uniform_values.dart';
@@ -11,7 +12,6 @@ class CameraUniforms {
     : _targetPixel = shader.getUniformVec2('uTargetPixel'),
       _pixelRatio = shader.getSingleUniformFloat('uPixelRatio'),
       _scale = shader.getSingleUniformFloat('uScale'),
-      _border = shader.getSingleUniformFloat('uBorder'),
       _focalLength = shader.getSingleUniformFloat('uFocalLength'),
       _position = shader.getUniformVec3('uCamera'),
       _forward = shader.getUniformVec3('uForward'),
@@ -21,22 +21,26 @@ class CameraUniforms {
   final UniformVec2Slot _targetPixel;
   final UniformFloatSlot _pixelRatio;
   final UniformFloatSlot _scale;
-  final UniformFloatSlot _border;
   final UniformFloatSlot _focalLength;
   final UniformVec3Slot _position;
   final UniformVec3Slot _forward;
   final UniformVec3Slot _right;
   final UniformVec3Slot _up;
 
-  void set(FrameSnapshot frame, SceneResolution resolution) {
+  /// [place] is where the layer is. Null leaves it where [frame] has it.
+  void set(
+    FrameSnapshot frame,
+    SceneResolution resolution, {
+    required GridPlace? place,
+  }) {
     final FrameSnapshot(:camera, :screen) = frame;
-    final SceneResolution(:pixelRatio, :scale, :border) = resolution;
+    final SceneResolution(:pixelRatio, :scale) = resolution;
     _pixelRatio.set(pixelRatio * scale);
     _scale.set(scale);
-    _border.set(border);
     _focalLength.set(camera.focalLength);
     final targetPixel = camera.targetPixel(screen);
-    _targetPixel.set(targetPixel.x, targetPixel.y);
+    final shift = place?.shift ?? Offset.zero;
+    _targetPixel.set(targetPixel.x + shift.dx, targetPixel.y + shift.dy);
     _position.setVector(camera.position);
     _forward.setVector(camera.forward);
     _right.setVector(camera.right);

@@ -1,8 +1,11 @@
 import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vector_math/vector_math_64.dart' show Vector3;
 
 import '../../space/frame_snapshot.dart';
+import '../pixel_art/pixel_grid.dart';
+import '../pixel_art/star_layer.dart';
 import 'bodies/body_layer.dart';
 import 'bodies/body_layers_factory.dart';
 import 'crossfade_scene_renderer.dart';
@@ -16,9 +19,12 @@ import 'scene_resolution.dart';
 final layeredSceneRendererProvider = FutureProvider.autoDispose
     .family<SceneRenderer, SceneDetail>(
       (ref, detail) async {
-        final look = ref.watch(looksProvider.select((looks) => looks.hole));
-        final (program, textures, createBodyLayers) = await (
+        final look = ref.watch(
+          looksProvider.select((looks) => looks.hole.dimmed),
+        );
+        final (program, starProgram, textures, createBodyLayers) = await (
           FragmentProgram.fromAsset(holeLayerAsset),
+          FragmentProgram.fromAsset(starLayerAsset),
           ref.watch(sceneTexturesProvider.future),
           ref.watch(bodyLayersFactoryProvider(detail).future),
         ).wait;
@@ -26,7 +32,12 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
           throw StateError('The scene was disposed while it loaded.');
         }
         LayeredSceneRenderer makeRenderer() {
-          final holeLayer = HoleLayer(program, look, textures: textures);
+          final holeLayer = HoleLayer(
+            program,
+            look,
+            starProgram: starProgram,
+            textures: textures,
+          );
           final bodyLayers = createBodyLayers();
           ref.onDispose(() {
             holeLayer.dispose();
@@ -42,14 +53,15 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
         return CrossfadeSceneRenderer(
           current: makeRenderer(),
           outgoing: makeRenderer(),
+          dissolve: textures.art.dissolve,
         );
       },
       // A shader that fails to load fails again, and a retry delays the scene.
       retry: (_, _) => null,
     );
 
-/// Draws the hole and the sky, then each body over them, the farthest first.
-/// Each layer has its own shader.
+/// Draws the stars, then the hole and the sky, then each body over them, the
+/// farthest first. Each layer has its own shader.
 class LayeredSceneRenderer implements SceneRenderer {
   /// [_bodyLayers] has a layer for each of [FrameSnapshot.bodies], or is empty
   /// if the bodies are not drawn.
@@ -66,8 +78,27 @@ class LayeredSceneRenderer implements SceneRenderer {
     required List<Rect> parts,
   }) {
     final FrameSnapshot(:bodies, :camera) = frame;
-    _holeLayer.set(frame, resolution);
-    canvas.drawParts(parts, _holeLayer.fragmentShader);
+    final holePlace = resolution.placeOnGrid(
+      frame,
+      Vector3.zero(),
+      drawnFrame: frame,
+      drawnCenter: Vector3.zero(),
+    );
+    final holeMove = holePlace?.move ?? Offset.zero;
+    final holeParts = resolution.layerParts(
+      const [Rect.largest],
+      parts: parts,
+      move: holeMove,
+    );
+    _holeLayer
+      ..set(frame, resolution, place: holePlace)
+      ..paintBehind(canvas, frame, resolution, parts: parts);
+    resolution.drawLayer(
+      canvas,
+      holeParts,
+      _holeLayer.fragmentShader,
+      move: holeMove,
+    );
     if (_bodyLayers.isEmpty) return;
 
     assert(
@@ -82,15 +113,60 @@ class LayeredSceneRenderer implements SceneRenderer {
       ..sort((a, b) => squaredDistanceTo(b).compareTo(squaredDistanceTo(a)));
     for (final index in farthestFirst) {
       final layer = _bodyLayers[index];
-      final pose = bodies[index];
-      final bodyParts = [
-        for (final box in layer.boxesOf(pose, frame, resolution))
-          for (final part in parts)
-            if (part.overlaps(box)) part.intersect(box),
-      ];
-      if (bodyParts.isEmpty) continue;
-      layer.set(pose, frame, resolution);
-      canvas.drawParts(bodyParts, layer.fragmentShader);
+      final view = resolution.viewOfBody(index, frame);
+      final place = resolution.placeOnGrid(
+        frame,
+        bodies[index].sphere.center,
+        drawnFrame: view.frame,
+        drawnCenter: view.pose.sphere.center,
+      );
+      final (:body, :bentRays, :bentRaysMove) = layer.boxesOf(
+        view,
+        resolution,
+        place: place,
+      );
+      final move = place?.move ?? Offset.zero;
+      final bodyParts = resolution.layerParts([body], parts: parts, move: move);
+      final bentRaysParts = resolution.layerParts(
+        bentRays,
+        parts: parts,
+        move: bentRaysMove,
+      );
+      if (bodyParts.isEmpty && bentRaysParts.isEmpty) continue;
+      layer.set(
+        view,
+        resolution,
+        place: place,
+        // The disk shows in front of the body too, where it turns as it does
+        // around the body.
+        holeSpinTime: frame.clocks.holeSpinTime,
+      );
+      resolution
+        ..drawLayer(canvas, bodyParts, layer.fragmentShader, move: move)
+        ..drawLayer(
+          canvas,
+          bentRaysParts,
+          layer.fragmentShader,
+          move: bentRaysMove,
+        );
     }
   }
+}
+
+extension on HoleLook {
+  static const _diskDimming = 0.9;
+
+  // TODO: Give the bodies' layers the dimmer disk too. Until then, the hole's
+  //  light in front of a body is a little brighter than the disk around it.
+
+  /// This look with a dimmer disk, so that the brightest gas keeps its tones.
+  HoleLook get dimmed => HoleLook(
+    pull: pull,
+    diskInnerColor: diskInnerColor,
+    diskOuterColor: diskOuterColor,
+    diskBrightness: diskBrightness * _diskDimming,
+    glowColor: glowColor,
+    tint: tint,
+    contrast: contrast,
+  );
 }

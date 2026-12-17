@@ -13,7 +13,6 @@ import 'package:spacetime_portfolio/scene/render/loading/scene_detail.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_textures.dart';
 import 'package:spacetime_portfolio/scene/render/looks.dart';
 import 'package:spacetime_portfolio/scene/render/scene_renderer.dart';
-import 'package:spacetime_portfolio/scene/render/scene_resolution.dart';
 import 'package:spacetime_portfolio/space/camera/camera.dart';
 import 'package:spacetime_portfolio/space/camera/direction_and_distance.dart';
 import 'package:spacetime_portfolio/space/clocks.dart';
@@ -40,9 +39,9 @@ void main() {
     Color(0xFF0000FF),
     Color(0xFFFF00FF),
   ];
-  // The disk, the jets and the glow would cover the shadow's edge.
+  // The disk and the glow would cover the shadow's edge.
   const looks = Looks(
-    hole: HoleLook(diskBrightness: 0, jetBrightness: 0, glowColor: Rgb.gray(0)),
+    hole: HoleLook(diskBrightness: 0, glowColor: Rgb.gray(0)),
   );
   // Large, and well off the view axis, so some disks are centered pixels
   // away from where their spheres' centers project (see _diskCenter).
@@ -263,6 +262,7 @@ void main() {
       final renderer = await _renderer(
         const Looks(
           lighting: Lighting(direct: Rgb.gray(0), ambient: Rgb.gray(0)),
+          hole: HoleLook(diskBrightness: 2),
         ),
         bodies: const [
           KeplerLook(air: Rgb.gray(0), glare: Rgb.gray(0)),
@@ -386,14 +386,16 @@ Future<SceneRenderer> _renderer(
       bodiesProvider.overrideWithValue({
         for (final (i, look) in bodies.indexed) ids[i]: _bodyWith(look),
       }),
-      // No test looks at the sky's stars, so baking them would be wasted.
-      sceneTexturesProvider.overrideWith((ref) {
+      // Give a sky of one color, and art colors that keep each color, so that
+      // a test sees the scene's own colors.
+      sceneTexturesProvider.overrideWith((ref) async {
         final textures = blankSceneTextures(
           gas: gasTextures,
           hole: holeTextures,
           skyColor: skyColor,
+          art: await ownColorTables(),
         );
-        ref.onDispose(textures.dispose);
+        ref.onDispose(textures.disposeAll);
         return textures;
       }),
     ],
@@ -444,10 +446,7 @@ Future<ByteData> _render(SceneRenderer renderer, FrameSnapshot frame) async {
   renderer.paint(
     Canvas(recorder),
     frame,
-    SceneResolution.sharp(
-      skyFocalLength: frame.camera.focalLength,
-      pixelRatio: 1,
-    ),
+    fullSizeResolution(skyFocalLength: frame.camera.focalLength),
     parts: [Rect.fromLTWH(0, 0, screen.width, screen.height)],
   );
   final picture = recorder.endRecording();
