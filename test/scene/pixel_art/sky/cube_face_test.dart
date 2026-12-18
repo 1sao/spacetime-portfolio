@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spacetime_portfolio/scene/pixel_art/cube_face.dart';
+import 'package:spacetime_portfolio/scene/pixel_art/sky/cube_face.dart';
 
-import '../../matchers.dart';
+import '../../../matchers.dart';
 
 void main() {
   test('each face faces its own middle', () {

@@ -9,9 +9,9 @@
 #include "include/sphere.glsl"
 #include "include/hole_path.glsl"
 #include "include/hole_pass.glsl"
-#include "include/panorama.glsl"
-#include "include/cube_face.glsl"
-#include "include/pixel_stars.glsl"
+#include "include/sky/panorama.glsl"
+#include "include/sky/cube_face.glsl"
+#include "include/sky/pixel_stars.glsl"
 
 out vec4 fragColor;
 

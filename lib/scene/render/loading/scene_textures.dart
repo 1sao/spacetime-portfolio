@@ -4,14 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../pixel_art/body_ramps.dart';
 import '../../pixel_art/hole_layer_ramps.dart';
-import '../../pixel_art/nebula.dart';
 import '../../pixel_art/pixel_art_table.dart';
 import '../../pixel_art/ramp.dart';
+import '../../pixel_art/sky/nebula.dart';
+import '../../pixel_art/sky/sky_image.dart';
 import '../bodies/gas_textures.dart';
 import '../bodies/kepler_textures.dart';
 import '../hole/hole_textures.dart';
 import '../looks.dart';
-import '../sky/sky_image.dart';
 import 'scene_detail.dart';
 import 'shader_precompiler.dart';
 

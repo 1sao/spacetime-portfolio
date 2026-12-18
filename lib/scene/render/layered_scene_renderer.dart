@@ -6,7 +6,7 @@ import 'package:vector_math/vector_math_64.dart' show Vector3;
 import '../../space/frame_snapshot.dart';
 import '../pixel_art/art_pixel_grid.dart';
 import '../pixel_art/held_body_views.dart';
-import '../pixel_art/star_layer.dart';
+import '../pixel_art/sky/star_layer.dart';
 import 'bodies/body_layer.dart';
 import 'bodies/body_layers_factory.dart';
 import 'crossfade_scene_renderer.dart';

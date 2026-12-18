@@ -124,8 +124,10 @@ lib/
                screen's size and the page's measurements, one file
                each, with the framings they use
     pixel_art/ the art colors, the drawing of each layer small and its
-               growth to the screen, the crossfade, the stars, the nebula,
-               and the letters of the body titles
+               growth to the screen, the crossfade and the letters of the
+               body titles
+      sky/     the cube of faces that holds the sky, the nebula and its
+               image, the sky's panorama and the stars
     render/    the renderers, the look of the hole and the light on the
                bodies, and the parts of the screen that the page hides
       loading/ the scene's detail, its textures, the compiling of its
@@ -134,7 +136,6 @@ lib/
       shader/  the typed uniform layouts, the samplers and the image
                helpers that the shaders share
       hole/    the hole's layer, its uniforms and its textures
-      sky/     the sky's image
       bodies/  the bodies' layers, their uniforms, light and textures
   ui/          the site's page (the Landing and the reading screen), the
                license and privacy pages, the colors and the type
@@ -167,6 +168,7 @@ lib/
                adds the licenses in LICENSES/ to Flutter's license page
 shaders/       the layers, and the shaders that bake their textures
   include/     the files that they include
+    sky/       the sky's cube faces, panorama, image and stars
 fonts/         the two bundled fonts
 LICENSES/      the license texts of works by other authors, one file each,
                whose first line is the name of the work

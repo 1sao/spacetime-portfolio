@@ -9,9 +9,9 @@
 #include "include/hole_light.glsl"
 #include "include/hole_path.glsl"
 #include "include/hole_pass.glsl"
-#include "include/panorama.glsl"
-#include "include/cube_face.glsl"
-#include "include/sky_image.glsl"
+#include "include/sky/panorama.glsl"
+#include "include/sky/cube_face.glsl"
+#include "include/sky/sky_image.glsl"
 #include "include/pixel_art.glsl"
 
 // The least light of the hole, from 0 to 1 in its brightest channel, that

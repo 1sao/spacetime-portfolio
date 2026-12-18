@@ -1,5 +1,5 @@
 // A face of the cube around the camera, on which the sky is stored. Mirrors
-// lib/scene/pixel_art/cube_face.dart.
+// lib/scene/pixel_art/sky/cube_face.dart.
 //
 // A place on a face is given by two angles from the face's middle, across
 // and along it, each from -pi/4 to pi/4. Equal angles, not equal steps on the

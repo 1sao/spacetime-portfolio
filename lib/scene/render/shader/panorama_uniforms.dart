@@ -2,9 +2,9 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import '../../../space/frame_snapshot.dart';
-import '../../pixel_art/sky_panorama.dart';
+import '../../pixel_art/sky/sky_panorama.dart';
 
-/// The uniforms of `shaders/include/panorama.glsl`.
+/// The uniforms of `shaders/include/sky/panorama.glsl`.
 class PanoramaUniforms {
   PanoramaUniforms(FragmentShader shader)
     : _turn = shader.getUniformVec2('uPanoramaTurn'),

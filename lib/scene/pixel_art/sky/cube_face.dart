@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:vector_math/vector_math_64.dart' show Vector3;
 
 /// A face of the cube around the camera, on which the sky is stored. Mirrors
-/// `shaders/include/cube_face.glsl`.
+/// `shaders/include/sky/cube_face.glsl`.
 ///
 /// A direction through a face is given by its two angles from the face's
 /// middle, across and along the face, each from -pi/4 to pi/4. Equal angles,

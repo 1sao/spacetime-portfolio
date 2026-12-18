@@ -7,7 +7,7 @@ import 'cube_face.dart';
 
 /// The faces of the cube around the camera, each cut into [cellsAcrossFace]
 /// by [cellsAcrossFace] cells of equal angle. Mirrors the cells of
-/// `shaders/include/sky_image.glsl`.
+/// `shaders/include/sky/sky_image.glsl`.
 ///
 /// A place on a face is counted in cells across and along it, from the
 /// face's corner at -pi/4 on both angles. The middle of the cell in column x

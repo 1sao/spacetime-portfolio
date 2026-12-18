@@ -2,9 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:spacetime_portfolio/scene/pixel_art/body_ramps.dart';
 import 'package:spacetime_portfolio/scene/pixel_art/crossfade.dart';
 import 'package:spacetime_portfolio/scene/pixel_art/hole_layer_ramps.dart';
-import 'package:spacetime_portfolio/scene/pixel_art/nebula.dart';
 import 'package:spacetime_portfolio/scene/pixel_art/pixel_art_table.dart';
 import 'package:spacetime_portfolio/scene/pixel_art/ramp.dart';
+import 'package:spacetime_portfolio/scene/pixel_art/sky/nebula.dart';
 import 'package:spacetime_portfolio/space/system/system.dart';
 
 // The site computes the nebula, the art color tables and the crossfade's

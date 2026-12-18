@@ -4,12 +4,12 @@ import 'package:spacetime_portfolio/scene/pixel_art/art_pixel_grid.dart';
 import 'package:spacetime_portfolio/scene/pixel_art/crossfade.dart';
 import 'package:spacetime_portfolio/scene/pixel_art/pixel_art_table.dart';
 import 'package:spacetime_portfolio/scene/pixel_art/ramp.dart';
+import 'package:spacetime_portfolio/scene/pixel_art/sky/sky_image.dart';
 import 'package:spacetime_portfolio/scene/render/bodies/gas_textures.dart';
 import 'package:spacetime_portfolio/scene/render/bodies/kepler_textures.dart';
 import 'package:spacetime_portfolio/scene/render/hole/hole_textures.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_textures.dart';
 import 'package:spacetime_portfolio/scene/render/shader/blank_image.dart';
-import 'package:spacetime_portfolio/scene/render/sky/sky_image.dart';
 
 SceneTextures blankSceneTextures({
   GasTextures? gas,

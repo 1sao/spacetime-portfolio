@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 /// The shapes of the medium and large stars, in one row of tiles for
-/// `shaders/include/pixel_stars.glsl`.
+/// `shaders/include/sky/pixel_stars.glsl`.
 ///
 /// Each tile is [_reach] * 2 + 1 art pixels across, with the star's middle in
 /// its middle. The tiles are the medium stars with even and odd phases, then

@@ -2,14 +2,14 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
-import '../../space/rgb.dart';
-import '../render/shader/image_of_pixels.dart';
-import '../render/sky/sky_image.dart';
+import '../../../space/rgb.dart';
+import '../../render/shader/image_of_pixels.dart';
+import '../hole_layer_ramps.dart';
+import '../ramp.dart';
 import 'cube_face.dart';
-import 'hole_layer_ramps.dart';
 import 'nebula_look.dart';
 import 'puffs.dart';
-import 'ramp.dart';
+import 'sky_image.dart';
 import 'sky_map.dart';
 
 /// The sky's clouds: a few tones of light, cold or warm, built of round

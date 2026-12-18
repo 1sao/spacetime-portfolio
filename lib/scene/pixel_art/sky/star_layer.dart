@@ -1,16 +1,16 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import '../../space/frame_snapshot.dart';
-import '../../space/system/system.dart';
-import '../render/hole/lensing_radius.dart';
-import '../render/looks.dart';
-import '../render/shader/camera_uniforms.dart';
-import '../render/shader/checked_uniforms.dart';
-import '../render/shader/panorama_uniforms.dart';
-import '../render/shader/samplers.dart';
-import '../render/shader/uniform_values.dart';
-import 'art_pixel_grid.dart';
+import '../../../space/frame_snapshot.dart';
+import '../../../space/system/system.dart';
+import '../../render/hole/lensing_radius.dart';
+import '../../render/looks.dart';
+import '../../render/shader/camera_uniforms.dart';
+import '../../render/shader/checked_uniforms.dart';
+import '../../render/shader/panorama_uniforms.dart';
+import '../../render/shader/samplers.dart';
+import '../../render/shader/uniform_values.dart';
+import '../art_pixel_grid.dart';
 import 'sky_panorama.dart';
 import 'star_shapes.dart';
 

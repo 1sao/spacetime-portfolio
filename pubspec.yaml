@@ -54,6 +54,8 @@ flutter:
     # Linux, so no build includes these files.
     - path: shaders/include/
       platforms: [linux]
+    - path: shaders/include/sky/
+      platforms: [linux]
   fonts:
     - family: Saira
       fonts:

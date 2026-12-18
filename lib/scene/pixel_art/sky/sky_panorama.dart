@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import '../../space/frame_snapshot.dart';
+import '../../../space/frame_snapshot.dart';
 
 /// Where the camera looks on a panorama of the sky: a picture of all
 /// directions, in which the camera's turn left or right and its tilt up or
