@@ -65,18 +65,28 @@ class FaceGrid {
   ];
 }
 
-/// A cell of a [FaceGrid].
+/// A cell of a [FaceGrid], as [SkyMap.forEachCell] passes it.
+///
+/// One object moves from cell to cell. Keep a cell's face, x, y or index, not
+/// the cell: after the call that gets it, it is another cell. One object for
+/// all cells makes a load over millions of cells faster.
 class SkyCell {
-  SkyCell(this.grid, this.face, {required this.x, required this.y})
-    : index = grid.indexOf(face, x: x, y: y);
+  SkyCell._(this.grid);
 
   final FaceGrid grid;
-  final CubeFace face;
-  final int x;
-  final int y;
+
+  CubeFace get face => _face;
+  CubeFace _face = CubeFace.right;
+
+  int get x => _x;
+  int _x = 0;
+
+  int get y => _y;
+  int _y = 0;
 
   /// In [SkyMap.values].
-  final int index;
+  int get index => _index;
+  int _index = 0;
 
   /// The direction through the cell's middle, of length 1.
   Vector3 get direction => grid.directionAt(face, x: x + 0.5, y: y + 0.5);
@@ -136,10 +146,16 @@ class SkyMap {
   /// Calls [action] on each cell, face by face and row by row.
   void forEachCell(void Function(SkyCell cell) action) {
     final across = grid.cellsAcrossFace;
+    final cell = SkyCell._(grid);
     for (final face in CubeFace.values) {
+      cell._face = face;
       for (var y = 0; y < across; y++) {
+        cell._y = y;
         for (var x = 0; x < across; x++) {
-          action(SkyCell(grid, face, x: x, y: y));
+          cell
+            .._x = x
+            .._index = grid.indexOf(face, x: x, y: y);
+          action(cell);
         }
       }
     }
