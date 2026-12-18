@@ -87,57 +87,16 @@ vec3 directionAt(CubeFace face, vec2 place) {
   return normalize(face.middle + slope.x * face.across + slope.y * face.up);
 }
 
-// Where the ray in direction ray comes from in the sky, from the star in
-// direction star, in art pixels of the panorama with no hole.
+// The whole art pixels from the star in direction star to this pixel, whose
+// ray comes from direction ray, on the panorama with no hole.
 //
 // Measure on the panorama, not in the camera's view, because the panorama
 // stretches the sky sideways away from its horizon. Measured in the camera's
-// view, that stretch would stretch the stars too. Past a pole, where the
-// panorama shows the sky upside down, the offset is upside down too, and
-// SkyScale turns it back.
-vec2 skyOffsetFrom(vec3 star, vec3 ray) {
+// view, that stretch would stretch the stars too.
+vec2 offsetFrom(vec3 star, vec3 ray) {
   vec2 turn = panoramaAnglesOf(star) - panoramaAnglesOf(ray);
   turn.x = mod(turn.x + holePi, 2.0 * holePi) - holePi;
-  return screenOffsetOf(turn * uFocalLength) * uScale;
-}
-
-// How the screen's art pixels map to the sky's, around the pixel whose ray
-// comes from direction ray. rayRight and rayDown are those of the pixels to
-// the right and below.
-struct SkyScale {
-  // From the sky's art pixels to the screen's.
-  mat2 screenPerSky;
-  // How much larger the hole makes the sky here, by area.
-  float magnification;
-};
-
-SkyScale skyScaleAt(vec3 ray, vec3 rayRight, vec3 rayDown) {
-  // The sky's art pixels for each art pixel of the screen, on each axis.
-  mat2 skyPerScreen =
-    mat2(skyOffsetFrom(ray, rayRight), skyOffsetFrom(ray, rayDown));
-  float determinant = skyPerScreen[0][0] * skyPerScreen[1][1] -
-    skyPerScreen[1][0] * skyPerScreen[0][1];
-  float size = max(abs(determinant), 1e-6);
-  mat2 screenPerSky = mat2(
-    skyPerScreen[1][1], -skyPerScreen[0][1],
-    -skyPerScreen[1][0], skyPerScreen[0][0]
-  ) / (sign(determinant) * size);
-  return SkyScale(screenPerSky, 1.0 / size);
-}
-
-// The whole art pixels from the star in direction star to this pixel, whose
-// ray comes from direction ray.
-//
-// Each square of a star gets one whole offset, so that a star keeps its shape
-// wherever it is on the grid. Where the hole makes the sky larger, the star
-// grows with it. Where the hole makes it smaller, the star keeps
-// its size on the screen: thinner than an art pixel, most pixels would miss it.
-vec2 offsetFrom(vec3 star, vec3 ray, SkyScale scale) {
-  vec2 sky = skyOffsetFrom(star, ray);
-  vec2 screen = scale.screenPerSky * sky;
-  float screenLength = length(screen);
-  if (screenLength > 0.0) screen *= min(length(sky) / screenLength, 1.0);
-  return floor(screen + 0.5);
+  return floor(screenOffsetOf(turn * uFocalLength) * uScale + 0.5);
 }
 
 // 1 or 2 for a moment when the star is larger, -1 when it is smaller, and 0
@@ -178,11 +137,8 @@ float toneAt(vec2 offset, float size, float kind, float phase) {
 
 // The tone of the stars at random places on the sky that this pixel shows, or
 // -1 for none. ray is the direction that its ray comes from, after the hole
-// bends it, and scale is the hole's stretch there.
-float skyStarTone(vec3 ray, SkyScale scale) {
-  // Where the hole makes the sky much smaller, its stars would crowd: leave
-  // them out, or make them dimmer.
-  if (scale.magnification < 0.2) return -1.0;
+// bends it.
+float skyStarTone(vec3 ray) {
   CubeFace face = faceOf(ray);
   vec2 place = placeOn(face, ray);
   float tone = -1.0;
@@ -200,7 +156,7 @@ float skyStarTone(vec3 ray, SkyScale scale) {
       tone = max(
         tone,
         toneAt(
-          offsetFrom(directionAt(face, starPlace), ray, scale),
+          offsetFrom(directionAt(face, starPlace), ray),
           float(size),
           more.x,
           floor(more.y * 997.0)
@@ -208,7 +164,6 @@ float skyStarTone(vec3 ray, SkyScale scale) {
       );
     }
   }
-  if (tone >= 0.0 && scale.magnification < 0.6) tone = max(tone - 1.0, 0.0);
   return tone;
 }
 
