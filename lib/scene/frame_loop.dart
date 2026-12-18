@@ -2,8 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
+import '../space/camera/camera.dart';
 import '../space/frame_snapshot.dart';
 import '../space/scroll/scroll_script.dart';
+import '../space/system/body.dart';
 import 'framing/focal_lengths.dart';
 import 'framing/scene_screen.dart';
 import 'framing/scroll_script_provider.dart';
@@ -30,25 +32,6 @@ final frameSnapshotListenableProvider =
 
       var lastElapsedSeconds = clock.value.elapsedSeconds;
 
-      FrameSnapshot frameOf(
-        Shot shot, {
-        required double elapsedSeconds,
-        required int twinkleStep,
-        ({FrameSnapshot frame, double opacity})? outgoingFrame,
-      }) => FrameSnapshot.of(
-        bodiesInPageOrder,
-        elapsedSeconds: elapsedSeconds,
-        clocks: shot.clocks,
-        screen: screen,
-        camera: shot.camera,
-        outgoingFrame: outgoingFrame,
-        config: FrameConfig(
-          isSnappingBodies: script.isLandingAt(scroll.pageOffset.value),
-          skyFocalLength: skyFocalLength,
-        ),
-        twinkleStep: twinkleStep,
-      );
-
       FrameSnapshot currentSnapshot() {
         final SceneTime(:elapsedSeconds, :spinDrift, :twinkleStep) =
             clock.value;
@@ -62,22 +45,15 @@ final frameSnapshotListenableProvider =
           ),
         );
         lastElapsedSeconds = elapsedSeconds;
-        final outgoingFrame = switch (shot.outgoingShot) {
-          (shot: final outgoing, :final opacity) => (
-            frame: frameOf(
-              outgoing,
-              elapsedSeconds: elapsedSeconds,
-              twinkleStep: twinkleStep,
-            ),
-            opacity: opacity,
-          ),
-          null => null,
-        };
-        return frameOf(
-          shot,
+        return shot.frameOf(
+          bodiesInPageOrder,
           elapsedSeconds: elapsedSeconds,
+          screen: screen,
+          config: FrameConfig(
+            isSnappingBodies: script.isLandingAt(scroll.pageOffset.value),
+            skyFocalLength: skyFocalLength,
+          ),
           twinkleStep: twinkleStep,
-          outgoingFrame: outgoingFrame,
         );
       }
 
@@ -98,3 +74,36 @@ final frameSnapshotListenableProvider =
       });
       return currentFrame;
     });
+
+extension on Shot {
+  /// This shot's frame, and its outgoing shot's frame, which shares its
+  /// time, config and twinkles.
+  FrameSnapshot frameOf(
+    List<Body> bodies, {
+    required double elapsedSeconds,
+    required Screen screen,
+    required FrameConfig config,
+    required int twinkleStep,
+  }) => FrameSnapshot.of(
+    bodies,
+    elapsedSeconds: elapsedSeconds,
+    clocks: clocks,
+    screen: screen,
+    camera: camera,
+    config: config,
+    twinkleStep: twinkleStep,
+    outgoingFrame: switch (outgoingShot) {
+      (:final shot, :final opacity) => (
+        frame: shot.frameOf(
+          bodies,
+          elapsedSeconds: elapsedSeconds,
+          screen: screen,
+          config: config,
+          twinkleStep: twinkleStep,
+        ),
+        opacity: opacity,
+      ),
+      null => null,
+    },
+  );
+}
