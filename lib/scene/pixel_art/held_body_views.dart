@@ -16,6 +16,10 @@ typedef BodyView = ({FrameSnapshot frame, BodyPose pose});
 ///
 /// Every small turn of a body or of the camera moves a few of its colors past
 /// the middle of an art pixel, so without this, its pixels never stand still.
+///
+/// A body near the hole is drawn from each frame as it comes. The lens
+/// magnifies the body's moves, so a held view would leave the body's bent
+/// image still and then make it jump.
 class HeldBodyViews {
   /// In art pixels.
   static const _maxMove = 1.0;
@@ -57,10 +61,10 @@ class _Appearance {
     required this.axis,
     required this.surface,
     required this.light,
-    required this.hole,
   });
 
-  /// Null if the body is not fully in front of the camera.
+  /// Null if the body is not fully in front of the camera, or is near the
+  /// hole.
   static _Appearance? of(BodyView view, double scale) {
     final (frame: FrameSnapshot(:camera), :pose) = view;
     final BodyPose(:sphere, :spinAxis, :spinAngle, :reach) = pose;
@@ -74,8 +78,10 @@ class _Appearance {
     Vector3 seen(Vector3 direction) =>
         Vector3(direction.dot(right), direction.dot(up), direction.dot(back));
 
-    final side = spinAxis.anyPerpendicular;
     final artPixels = camera.focalLength * scale / depth;
+    if (_isNearHole(view, scale, reach: reach * artPixels)) return null;
+
+    final side = spinAxis.anyPerpendicular;
     return _Appearance._(
       radius: sphere.radius * artPixels,
       reach: reach * artPixels,
@@ -84,13 +90,12 @@ class _Appearance {
         side * math.cos(spinAngle) + spinAxis.cross(side) * math.sin(spinAngle),
       ),
       light: seen(-sphere.center.normalized()),
-      hole: _holeFrom(view, scale, reach: reach * artPixels),
     );
   }
 
-  /// From the body to the hole, in art pixels, if the hole bends the rays to
-  /// the body or its disk is in front of the body. Null if not.
-  static Vector2? _holeFrom(
+  /// Whether the hole bends the rays to the body, or its disk is in front of
+  /// the body. [reach] is in art pixels.
+  static bool _isNearHole(
     BodyView view,
     double scale, {
     required double reach,
@@ -98,10 +103,10 @@ class _Appearance {
     final (frame: FrameSnapshot(:camera, :screen), :pose) = view;
     final center = pose.sphere.center;
     // In front of the hole, a ray meets the body before it bends.
-    if (center.dot(camera.forward) <= 0) return null;
+    if (center.dot(camera.forward) <= 0) return false;
     final body = camera.project(center, screen);
     final hole = camera.project(Vector3.zero(), screen);
-    if (body == null || hole == null) return null;
+    if (body == null || hole == null) return false;
     final fromBody = (hole - body) * scale;
     final holeReach =
         camera.projectedRadius(
@@ -109,7 +114,7 @@ class _Appearance {
           math.max(lensingRadius, holeDiskOuterRadius),
         ) *
         scale;
-    return fromBody.length < holeReach + reach ? fromBody : null;
+    return fromBody.length < holeReach + reach;
   }
 
   /// In art pixels.
@@ -124,7 +129,6 @@ class _Appearance {
   final Vector3 surface;
 
   final Vector3 light;
-  final Vector2? hole;
 
   /// About how far the picture's points move between this look and [next], in
   /// art pixels.
@@ -135,14 +139,6 @@ class _Appearance {
     );
     final ringMove = axis.distanceTo(next.axis) * next.reach;
     final growth = 2 * (next.radius - radius).abs();
-    final holeMove = switch ((hole, next.hole)) {
-      (null, null) => 0.0,
-      (final hole?, final nextHole?) => hole.distanceTo(nextHole),
-      _ => double.infinity,
-    };
-    return math.max(
-      math.max(turn * next.radius, ringMove),
-      math.max(growth, holeMove),
-    );
+    return math.max(math.max(turn * next.radius, ringMove), growth);
   }
 }

@@ -67,12 +67,11 @@ void main() {
     expect(viewOf(turned).frame, same(turned));
   });
 
-  test('a body behind the hole gets a new view as soon as the hole moves in '
-      'front of it', () {
+  test('a body behind the hole gets a new view on every frame', () {
     final views = HeldBodyViews();
     views.viewOf(0, frame(bodyCenter: behind), scale: 1 / 5);
 
-    final moved = frame(bodyCenter: behind, azimuth: 0.04);
+    final moved = frame(bodyCenter: behind, azimuth: 0.0001);
 
     expect(views.viewOf(0, moved, scale: 1 / 5).frame, same(moved));
   });
