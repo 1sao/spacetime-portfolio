@@ -13,10 +13,8 @@ class FrameSnapshot {
     required List<BodyPose> bodies,
     required this.config,
     this.outgoingFrame,
-    double? cameraYaw,
     this.twinkleStep = 0,
-  }) : bodies = List.unmodifiable(bodies),
-       cameraYaw = cameraYaw ?? camera.yaw;
+  }) : bodies = List.unmodifiable(bodies);
 
   FrameSnapshot.of(
     List<Body> bodies, {
@@ -26,7 +24,6 @@ class FrameSnapshot {
     required Camera camera,
     required FrameConfig config,
     ({FrameSnapshot frame, double opacity})? outgoingFrame,
-    double? cameraYaw,
     int twinkleStep = 0,
   }) : this(
          elapsedSeconds: elapsedSeconds,
@@ -35,7 +32,6 @@ class FrameSnapshot {
          camera: camera,
          outgoingFrame: outgoingFrame,
          config: config,
-         cameraYaw: cameraYaw,
          twinkleStep: twinkleStep,
          bodies: [
            for (final body in bodies)
@@ -60,10 +56,6 @@ class FrameSnapshot {
   final ({FrameSnapshot frame, double opacity})? outgoingFrame;
 
   final FrameConfig config;
-
-  /// The [Camera.yaw] of [camera], with the whole turns that it made from
-  /// frame to frame. It goes on past π rather than jumping back a turn.
-  final double cameraYaw;
 
   /// How many times the stars have twinkled. Both frames of a crossfade get
   /// the same count, so that their stars twinkle together.
