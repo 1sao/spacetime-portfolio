@@ -35,4 +35,8 @@ abstract final class SiteColors {
   /// Everything that points at the sky, links or measures: titles,
   /// leaders, links, the focus ring and the moving pointers on scales.
   static const signalAmber = Color(0xFFF2A54C);
+
+  /// The beam that sweeps over a body title as it appears: [signalAmber],
+  /// dimmed on [deepSpace].
+  static const beamAmber = Color(0xFF6B4520);
 }

@@ -17,6 +17,7 @@ import 'leader.dart';
 import 'leader_painter.dart';
 import 'leaders_provider.dart';
 import 'title_reveal.dart';
+import 'title_reveal_style.dart';
 
 /// The titles of the bodies, with leaders from the bodies to them. They show
 /// while the bodies are lined up.
@@ -66,21 +67,30 @@ class _TitlesAndLeaders extends HookConsumerWidget {
     final leaders = ref.watch(leadersListenableProvider);
     final highlightedBody = ref.watch(highlightedBodyProvider);
 
+    final revealStyle = ref.watch(titleRevealStyleProvider);
+
     final sectionCount = bodiesBySection.length;
     final reveal = useAnimationController(
-      duration: TitleReveal.durationOf(sectionCount),
+      duration: TitleReveal.durationOf(sectionCount, revealStyle),
     );
     final reveals = useMemoized(
       () => [
         for (var index = 0; index < sectionCount; index++)
-          TitleReveal.of(reveal, index: index, count: sectionCount),
+          TitleReveal.of(
+            reveal,
+            index: index,
+            count: sectionCount,
+            style: revealStyle,
+          ),
       ],
-      [reveal, sectionCount],
+      [reveal, sectionCount, revealStyle],
     );
+    // Play the reveal again when its style changes, so that styles can be
+    // compared.
     useEffect(() {
-      reveal.forward();
+      reveal.forward(from: 0);
       return null;
-    }, [reveal]);
+    }, [reveal, revealStyle]);
 
     // When the titles go away, no hover or focus event ends, so clear the
     // highlight here.

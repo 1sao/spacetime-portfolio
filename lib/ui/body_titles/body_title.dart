@@ -11,6 +11,7 @@ import '../spacing.dart';
 import '../type.dart';
 import 'leader.dart';
 import 'title_reveal.dart';
+import 'title_reveal_style.dart';
 
 /// A link to [section] displayed for each body.
 class BodyTitle extends HookWidget {
@@ -40,13 +41,57 @@ class BodyTitle extends HookWidget {
   Widget build(BuildContext context) {
     final hasKeyboardFocus = useState(false);
     final type = context.type;
-    final title = section.title;
+    final title = section.title.toUpperCase();
     final descriptor = section.descriptor;
+    final squareSize = PixelText.squareSizeOf(
+      MediaQuery.devicePixelRatioOf(context),
+    );
+    final isPixelText = PixelText.canShow(title);
+    final squareReveal = isPixelText ? reveal.style.squares : null;
+    final underlinedTitle = Container(
+      padding: const EdgeInsets.only(bottom: _textToUnderlinePadding),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            // Keep the line's room, but let _SteppedUnderlinePainter paint
+            // it, a square at a time.
+            color: squareReveal == null
+                ? SiteColors.signalAmber
+                : const Color(0x00000000),
+            width: _underlineWidth,
+          ),
+        ),
+      ),
+      child: isPixelText
+          ? PixelText(
+              title,
+              color: isHighlighted
+                  ? SiteColors.lampWhite
+                  : SiteColors.signalAmber,
+              height: textHeightOf(context),
+              reveal: squareReveal == null
+                  ? null
+                  : PixelTextReveal(
+                      pattern: squareReveal,
+                      progress: reveal.title,
+                      isFromRight: lean == .left,
+                      leadingColor: SiteColors.lampWhite,
+                      beamColor: SiteColors.beamAmber,
+                    ),
+            )
+          : Text(
+              title,
+              softWrap: false,
+              style: isHighlighted
+                  ? type.bodyTitle.copyWith(color: SiteColors.lampWhite)
+                  : type.bodyTitle,
+            ),
+    );
 
     return Semantics(
       container: true,
       link: true,
-      label: [title, ?descriptor].join(': '),
+      label: [section.title, ?descriptor].join(': '),
       child: FocusableActionDetector(
         onShowFocusHighlight: (isShown) {
           hasKeyboardFocus.value = isShown;
@@ -81,45 +126,27 @@ class BodyTitle extends HookWidget {
                     mainAxisSize: .min,
                     crossAxisAlignment: lean.titleAlignment,
                     children: [
-                      ClipRect(
-                        clipper: _WipeClipper(reveal.title, lean),
-                        child: Container(
-                          padding: const EdgeInsets.only(
-                            bottom: _textToUnderlinePadding,
+                      if (squareReveal == null)
+                        ClipRect(
+                          clipper: _WipeClipper(reveal.title, lean),
+                          child: underlinedTitle,
+                        )
+                      else
+                        CustomPaint(
+                          foregroundPainter: _SteppedUnderlinePainter(
+                            reveal.underline,
+                            lean,
+                            stepWidth: squareSize,
+                            lineWidth: _underlineWidth,
                           ),
-                          decoration: const BoxDecoration(
-                            border: Border(
-                              bottom: BorderSide(
-                                color: SiteColors.signalAmber,
-                                width: _underlineWidth,
-                              ),
-                            ),
-                          ),
-                          child: PixelText.canShow(title.toUpperCase())
-                              ? PixelText(
-                                  title.toUpperCase(),
-                                  color: isHighlighted
-                                      ? SiteColors.lampWhite
-                                      : SiteColors.signalAmber,
-                                  height: textHeightOf(context),
-                                )
-                              : Text(
-                                  title.toUpperCase(),
-                                  softWrap: false,
-                                  style: isHighlighted
-                                      ? type.bodyTitle.copyWith(
-                                          color: SiteColors.lampWhite,
-                                        )
-                                      : type.bodyTitle,
-                                ),
+                          child: underlinedTitle,
                         ),
-                      ),
                       // TODO: Hide the descriptors that do not fit, without
                       // letting them flicker as the bodies move.
                       if (descriptor != null) ...[
                         const SizedBox(height: _underlineToDescriptorPadding),
                         FadeTransition(
-                          opacity: reveal.title,
+                          opacity: reveal.descriptor,
                           child: Text(
                             descriptor,
                             softWrap: false,
@@ -193,6 +220,45 @@ class _WipeClipper extends CustomClipper<Rect> {
       oldClipper.progress != progress || oldClipper.lean != lean;
 }
 
+/// Paints the line under the title from its leader's end on, in whole steps of
+/// [stepWidth].
+class _SteppedUnderlinePainter extends CustomPainter {
+  _SteppedUnderlinePainter(
+    this.shownFraction,
+    this.lean, {
+    required this.stepWidth,
+    required this.lineWidth,
+  }) : super(repaint: shownFraction);
+
+  final Animation<double> shownFraction;
+  final LeaderLean lean;
+  final double stepWidth;
+  final double lineWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final shownWidth = shownFraction.value >= 1
+        ? size.width
+        : (size.width * shownFraction.value / stepWidth).floor() * stepWidth;
+    if (shownWidth <= 0) return;
+    final left = switch (lean) {
+      .left => size.width - shownWidth,
+      .right => 0.0,
+    };
+    canvas.drawRect(
+      Rect.fromLTWH(left, size.height - lineWidth, shownWidth, lineWidth),
+      Paint()..color = SiteColors.signalAmber,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SteppedUnderlinePainter oldDelegate) =>
+      oldDelegate.shownFraction != shownFraction ||
+      oldDelegate.lean != lean ||
+      oldDelegate.stepWidth != stepWidth ||
+      oldDelegate.lineWidth != lineWidth;
+}
+
 extension on LeaderLean {
   CrossAxisAlignment get titleAlignment => switch (this) {
     .left => CrossAxisAlignment.end,
@@ -208,7 +274,12 @@ Widget bodyTitlePreview() => BodyTitle(
     descriptor: '13 tenants · 1M+ downloads',
   ),
   lean: .right,
-  reveal: TitleReveal.of(kAlwaysCompleteAnimation, index: 0, count: 1),
+  reveal: TitleReveal.of(
+    kAlwaysCompleteAnimation,
+    index: 0,
+    count: 1,
+    style: .wipe,
+  ),
   isHighlighted: false,
   onHighlightChanged: (_) {},
   onTap: () {},
