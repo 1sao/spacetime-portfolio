@@ -2,7 +2,6 @@ import '../camera/camera.dart';
 import '../camera/camera_turn.dart';
 import '../clocks.dart';
 import '../range.dart';
-import '../scene_softness.dart';
 import '../station/station.dart';
 
 /// Which station the page shows at each scroll offset.
@@ -68,16 +67,9 @@ class ScrollScript {
       ? double.infinity
       : stations[landingIndex].scrollOffsets.end;
 
-  /// How far [scrollTime] is from the Landing's scroll time to the first
-  /// section's: 0 is at the Landing, 1 is at the first section or past it.
-  /// A script with only the Landing gives 0.
-  double landingDepartureFractionAt(double scrollTime) {
-    if (stations.length == 1) return 0;
-    return Range(
-      stations[landingIndex].scrollTime,
-      stations[landingIndex + 1].scrollTime,
-    ).fractionAt(scrollTime);
-  }
+  /// Whether the Landing shows at [scrollOffset].
+  bool isLandingAt(double scrollOffset) =>
+      scrollOffset <= landingEndScrollOffset;
 }
 
 /// What the scene shows at one moment: the clocks, the station, and the
@@ -88,7 +80,6 @@ class Shot {
     required this.station,
     required this._cameraAt,
     this.outgoingShot,
-    this.softness = SceneSoftness.sharp,
   });
 
   final Clocks clocks;
@@ -101,8 +92,6 @@ class Shot {
   /// The shot that fades into this one, and how much of it still shows,
   /// from 0 to 1. Null outside a crossfade.
   final ({Shot shot, double opacity})? outgoingShot;
-
-  final SceneSoftness softness;
 
   late final Camera camera = _cameraAt(clocks.orbitTime);
 
@@ -140,13 +129,11 @@ class Shot {
     PositionedStation? station,
     Camera Function(double orbitTime)? cameraAt,
     ({Shot shot, double opacity})? outgoingShot,
-    SceneSoftness? softness,
   }) => Shot(
     clocks: clocks ?? this.clocks,
     station: station ?? this.station,
     cameraAt: cameraAt ?? _cameraAt,
     outgoingShot: outgoingShot ?? this.outgoingShot,
-    softness: softness ?? this.softness,
   );
 }
 
