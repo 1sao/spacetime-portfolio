@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'arrival_control.dart';
 import 'fps_counter.dart';
 import 'scene_detail_control.dart';
 
@@ -32,7 +33,7 @@ class DebugPanel extends StatelessWidget {
             child: const Column(
               mainAxisSize: .min,
               crossAxisAlignment: .stretch,
-              children: [FpsCounter(), SceneDetailControl()],
+              children: [FpsCounter(), SceneDetailControl(), ArrivalControl()],
             ),
           ),
         ),

@@ -313,8 +313,9 @@ range of the scroll, and the ranges meet end to end.
   Each frame, decorators change it in order: the line-up of the bodies in
   the arrival at the Landing, the station change, the drag on the
   Landing's sky, a slow sway away from the Landing, a small turn toward
-  the cursor on the Landing, the camera's tilt down in the arrival, and
-  the spin of a highlighted body.
+  the cursor on the Landing, the camera's move in the arrival, and the
+  spin of a highlighted body. The move is a swing-in, a dolly zoom or a
+  tilt down; the debug panel picks one.
 - **Reading.** When the Landing does not show and the page has not
   scrolled for a moment, the camera's sway stops, and so does the spin of
   the bodies and of the disk. The stars twinkle more slowly.

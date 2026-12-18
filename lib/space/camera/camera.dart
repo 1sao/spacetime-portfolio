@@ -108,6 +108,32 @@ class Camera {
     roll: roll,
   );
 
+  /// This camera with [angle], in rad, added to its [roll]. The target stays
+  /// at the same screen point.
+  Camera rolledBy(double angle) => Camera(
+    target: target,
+    fromTarget: fromTarget,
+    focalLength: focalLength,
+    screenPoint: screenPoint,
+    roll: roll + angle,
+  );
+
+  /// This camera [factor] times as far from its target, with [factor] times
+  /// its focal length. Points as far from the camera as the target keep
+  /// their place on the screen. Farther points move out from the target, and
+  /// nearer points move in. [factor] must be more than 0.
+  Camera dollyZoomedBy(double factor) => Camera(
+    target: target,
+    fromTarget: DirectionAndDistance(
+      azimuth: fromTarget.azimuth,
+      elevation: fromTarget.elevation,
+      distance: fromTarget.distance * factor,
+    ),
+    focalLength: focalLength * factor,
+    screenPoint: screenPoint,
+    roll: roll,
+  );
+
   /// This camera turned up by [angle], in rad, about its own right axis. Its
   /// target moves, and its elevation can pass [maxElevation].
   Camera turnedUp(double angle) {

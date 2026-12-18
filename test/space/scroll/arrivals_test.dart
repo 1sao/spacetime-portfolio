@@ -1,0 +1,50 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:spacetime_portfolio/space/camera/camera.dart';
+import 'package:spacetime_portfolio/space/scroll/arrival.dart';
+import 'package:spacetime_portfolio/space/scroll/dolly_zoom_arrival.dart';
+import 'package:spacetime_portfolio/space/scroll/swing_in_arrival.dart';
+
+import '../../matchers.dart';
+import 'scripts.dart';
+
+void main() {
+  final landing = wideWindowScript().shotAt(0, spinDrift: 0);
+
+  Camera cameraOf(Arrival arrival, {required double remaining}) =>
+      arrival.shotAt(landing, remaining: remaining).camera;
+
+  for (final arrival in <Arrival>[
+    const SwingInArrival(),
+    const DollyZoomArrival(),
+  ]) {
+    test('${arrival.runtimeType} starts away from the shot and ends on it', () {
+      final start = cameraOf(arrival, remaining: 1);
+      final end = cameraOf(arrival, remaining: 0);
+      expect(
+        start.position.distanceTo(landing.camera.position),
+        greaterThan(1),
+      );
+      expect(end.position.distanceTo(landing.camera.position), nearlyEquals(0));
+      expect(end.forward.distanceTo(landing.camera.forward), nearlyEquals(0));
+      expect(end.focalLength, nearlyEquals(landing.camera.focalLength));
+      expect(end.roll, nearlyEquals(landing.camera.roll));
+    });
+  }
+
+  test('the swing-in keeps the camera at its distance from its target', () {
+    expect(
+      cameraOf(const SwingInArrival(), remaining: 0.6).fromTarget.distance,
+      nearlyEquals(landing.camera.fromTarget.distance),
+    );
+  });
+
+  test('the dolly zoom keeps the target the same size on the screen', () {
+    final start = cameraOf(const DollyZoomArrival(), remaining: 1);
+    expect(
+      start.focalLength / start.fromTarget.distance,
+      nearlyEquals(
+        landing.camera.focalLength / landing.camera.fromTarget.distance,
+      ),
+    );
+  });
+}

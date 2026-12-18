@@ -137,4 +137,45 @@ void main() {
       }
     }
   });
+
+  test('rolledBy adds to the roll and keeps the target on its pixel', () {
+    const screen = Screen(width: 400, height: 800);
+    final camera = cameraWith(roll: 0.3);
+    final rolled = camera.rolledBy(0.5);
+    expect(rolled.roll, nearlyEquals(0.8));
+    expect(
+      rolled.position.distanceTo(camera.position),
+      nearlyEquals(0),
+    );
+    expect(
+      rolled.project(camera.target, screen)!.distanceTo(
+        camera.targetPixel(screen),
+      ),
+      nearlyEquals(0),
+    );
+  });
+
+  test("dollyZoomedBy keeps a point at the target's depth on its pixel, and "
+      'moves a farther point away from the target', () {
+    const screen = Screen(width: 400, height: 800);
+    final camera = cameraWith(roll: 0.6);
+    final zoomed = camera.dollyZoomedBy(3);
+    final atTargetDepth = camera.target + camera.right * 2 + camera.up;
+    final far = camera.target + camera.forward * 40 + camera.right * 2;
+    expect(
+      zoomed.position.distanceTo(camera.target),
+      nearlyEquals(3 * camera.fromTarget.distance),
+    );
+    expect(
+      zoomed.project(atTargetDepth, screen)!.distanceTo(
+        camera.project(atTargetDepth, screen)!,
+      ),
+      nearlyEquals(0),
+    );
+    final targetPixel = camera.targetPixel(screen);
+    expect(
+      zoomed.project(far, screen)!.distanceTo(targetPixel),
+      greaterThan(camera.project(far, screen)!.distanceTo(targetPixel)),
+    );
+  });
 }
