@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'fps_counter.dart';
 import 'scene_detail_control.dart';
+import 'title_reveal_control.dart';
 
 const hasDebugPanel = bool.fromEnvironment(
   'DEBUG_PANEL',
@@ -32,7 +33,11 @@ class DebugPanel extends StatelessWidget {
             child: const Column(
               mainAxisSize: .min,
               crossAxisAlignment: .stretch,
-              children: [FpsCounter(), SceneDetailControl()],
+              children: [
+                FpsCounter(),
+                SceneDetailControl(),
+                TitleRevealControl(),
+              ],
             ),
           ),
         ),
