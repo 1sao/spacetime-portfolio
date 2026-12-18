@@ -11,8 +11,8 @@ class FrameSnapshot {
     required this.screen,
     required this.camera,
     required List<BodyPose> bodies,
+    required this.config,
     this.outgoingFrame,
-    this.config = const FrameConfig(),
     double? cameraYaw,
     this.twinkleStep = 0,
   }) : bodies = List.unmodifiable(bodies),
@@ -24,8 +24,8 @@ class FrameSnapshot {
     required Clocks clocks,
     required Screen screen,
     required Camera camera,
+    required FrameConfig config,
     ({FrameSnapshot frame, double opacity})? outgoingFrame,
-    FrameConfig config = const FrameConfig(),
     double? cameraYaw,
     int twinkleStep = 0,
   }) : this(
@@ -77,7 +77,7 @@ class FrameSnapshot {
 class FrameConfig {
   const FrameConfig({
     this.isSnappingBodies = false,
-    this.skyFocalLength = 1000,
+    required this.skyFocalLength,
   });
 
   /// Whether the scene keeps the pixels of the hole and the bodies the same as
@@ -85,7 +85,6 @@ class FrameConfig {
   final bool isSnappingBodies;
 
   /// The focal length that the stars are placed for. It stays the same
-  /// between framings. The default, 1000, is the one that the stars' counts
-  /// are for.
+  /// between framings.
   final double skyFocalLength;
 }

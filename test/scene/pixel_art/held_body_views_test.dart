@@ -30,6 +30,7 @@ void main() {
     camera: camera.turnedAboutTarget(
       CameraTurn(azimuth: azimuth, elevation: 0),
     ),
+    config: FrameConfig(skyFocalLength: camera.focalLength),
     bodies: [
       BodyPose(
         sphere: Sphere.centerRadius(bodyCenter, 1),

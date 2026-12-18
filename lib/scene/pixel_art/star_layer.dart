@@ -34,8 +34,10 @@ class StarLayer {
   }
 
   /// How many small, medium and large stars the whole sky has, at a sky focal
-  /// length of 1000.
+  /// length of [_countsFocalLength].
   static const _counts = [1800, 240, 45];
+
+  static const _countsFocalLength = 1000.0;
 
   /// For each size, the art pixels from a star's middle square to its
   /// farthest one, with one to spare.
@@ -87,7 +89,10 @@ class StarLayer {
     _camera.set(frame, grid, drawnToSnapped: drawnToSnapped);
     // A shorter focal length shows more of the sky, so the sky gets fewer
     // stars, and the screen has as many as before.
-    final countScale = math.pow(frame.config.skyFocalLength / 1000, 2);
+    final countScale = math.pow(
+      frame.config.skyFocalLength / _countsFocalLength,
+      2,
+    );
     // In radians, in the middle of the screen.
     final artPixelAngle = 1 / (grid.scale * frame.camera.focalLength);
     final cells = <double>[];

@@ -128,7 +128,7 @@ void main() {
           final frame = _frame(
             camera,
             bodies,
-            config: FrameConfig(isSnappingBodies: isSnappingBodies),
+            isSnappingBodies: isSnappingBodies,
           );
           final pixels = await _renderPixelArt(renderer, frame);
           _expectDisksAtProjection(
@@ -147,7 +147,6 @@ void main() {
       'the camera moved it', (tester) async {
     await tester.runAsync(() async {
       final renderer = await flatScene();
-      const config = FrameConfig(isSnappingBodies: true);
       final camera = cameras['aimed at the hole']!;
       // Move the camera's target on the screen by 3.5 art pixels, and keep
       // where it looks. The bodies look as in the first frame, so they keep
@@ -158,10 +157,13 @@ void main() {
         focalLength: camera.focalLength,
         screenPoint: Vector2(0.5 + 3.5 * artPixelSize / _screen.width, 0.5),
       );
-      await _renderPixelArt(renderer, _frame(camera, bodies, config: config));
+      await _renderPixelArt(
+        renderer,
+        _frame(camera, bodies, isSnappingBodies: true),
+      );
       final pixels = await _renderPixelArt(
         renderer,
-        _frame(moved, bodies, config: config),
+        _frame(moved, bodies, isSnappingBodies: true),
       );
       _expectDisksAtProjection(
         pixels,
@@ -469,13 +471,16 @@ FrameSnapshot _frame(
   Camera camera,
   List<Sphere> bodies, {
   double spinAngle = 0,
-  FrameConfig config = const FrameConfig(),
+  bool isSnappingBodies = false,
 }) => FrameSnapshot(
   elapsedSeconds: 0,
   clocks: const Clocks(scrollTime: 0),
   screen: _screen,
   camera: camera,
-  config: config,
+  config: FrameConfig(
+    isSnappingBodies: isSnappingBodies,
+    skyFocalLength: camera.focalLength,
+  ),
   bodies: [
     for (final sphere in bodies)
       BodyPose(

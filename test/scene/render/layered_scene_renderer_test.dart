@@ -60,6 +60,7 @@ void main() {
     clocks: const Clocks(scrollTime: 0).advance(spinTime: 1),
     screen: _screen,
     camera: camera,
+    config: const FrameConfig(skyFocalLength: 400),
     bodies: poses,
   );
 
