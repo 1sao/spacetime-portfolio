@@ -143,10 +143,7 @@ class _Appearance {
       (null, null) => 0.0,
       (final hole?, final nextHole?) => math.max(
         (nextHole.fromBody.length - hole.fromBody.length).abs(),
-        // The bent image always lies in the same direction from the hole as
-        // the body, but out near the lensing sphere's edge. So when the body
-        // goes around the hole by some angle, so does the image, on that
-        // larger circle, where the same angle is a longer move.
+        // The lensed body moves farther when turned around the hole.
         _angleBetween(hole.fromBody, nextHole.fromBody) *
             math.max(nextHole.fromBody.length, nextHole.lensingRadius),
       ),
