@@ -4,8 +4,7 @@ import 'package:vector_math/vector_math_64.dart' show Vector3;
 
 import 'sky_noise.dart';
 
-/// How the nebula looks: everything that a pixel artist would change about
-/// it.
+/// How the nebula looks: its shapes, colors and light.
 class NebulaLook {
   const NebulaLook({
     required this.cellsAcrossFace,
@@ -163,7 +162,7 @@ class SideLightLook {
   final double strength;
 }
 
-/// The round puffs that a pixel artist builds the clouds of.
+/// The round puffs that the clouds are built of.
 class PuffLook {
   PuffLook({
     required this.puffsAcrossFace,

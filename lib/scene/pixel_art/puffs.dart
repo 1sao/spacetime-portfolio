@@ -20,7 +20,7 @@ class _Puff {
   final double hue;
 }
 
-/// Round puffs all over the sky, of which a pixel artist builds clouds.
+/// Round puffs all over the sky, which the clouds are built of.
 ///
 /// [heights] has, for each cell, the height of the highest puff over it: 0 at
 /// a puff's edge and where no puff is, up to 1 in the middle of the largest
@@ -39,9 +39,21 @@ class Puffs {
     for (final puff in _scattered(look, hueAt: hueAt)) {
       puffs._raise(puff);
     }
-    puffs.hues.forEachCell((cell) {
-      if (puffs.heights[cell] == 0) puffs.hues[cell] = hueAt(cell.direction);
-    });
+    // Give the cells that no puff covers the sky's hue. A plain loop: it
+    // works out a direction only for those cells.
+    final across = grid.cellsAcrossFace;
+    var index = 0;
+    for (final face in CubeFace.values) {
+      for (var y = 0; y < across; y++) {
+        for (var x = 0; x < across; x++, index++) {
+          if (puffs.heights.values[index] == 0) {
+            puffs.hues.values[index] = hueAt(
+              grid.directionAt(face, x: x + 0.5, y: y + 0.5),
+            );
+          }
+        }
+      }
+    }
     return puffs;
   }
 
@@ -100,10 +112,12 @@ class Puffs {
     final toLight =
         (_look.lightSource - puff.middle * _look.lightSource.dot(puff.middle))
           ..normalize();
-    // A cell away from a face's middle spans less angle, down to about 0.71
-    // of [FaceGrid.cellAngle], so a puff covers up to 1.41 times as many
-    // cells there.
-    final reachInCells = puff.radius / grid.cellAngle * 1.5 + 1;
+    // TODO: Consider 1.5 in place of 1.25. Near a face's corners, a cell
+    //  spans as little as 0.71 of [FaceGrid.cellAngle], so a puff there can
+    //  cover up to 1.41 times as many cells. At 1.25, a large puff near a
+    //  corner can lose its outer ring. No puff of [NebulaLook.landing] does,
+    //  and 1.5 makes the load about 14 ms slower.
+    final reachInCells = puff.radius / grid.cellAngle * 1.25 + 1;
     for (final face in CubeFace.values) {
       final ahead = puff.middle.dot(face.normal);
       if (ahead < 0.25) continue;

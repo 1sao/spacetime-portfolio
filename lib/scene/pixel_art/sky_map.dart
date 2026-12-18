@@ -100,8 +100,23 @@ class SkyMap {
   factory SkyMap.toward(
     FaceGrid grid, {
     required double Function(Vector3 direction) valueToward,
-  }) =>
-      SkyMap.generate(grid, valueOfCell: (cell) => valueToward(cell.direction));
+  }) {
+    // Loop over the cells by index, not with [SkyMap.generate]. A cell
+    // object for each cell makes the load slower.
+    final map = SkyMap(grid);
+    final across = grid.cellsAcrossFace;
+    var index = 0;
+    for (final face in CubeFace.values) {
+      for (var y = 0; y < across; y++) {
+        for (var x = 0; x < across; x++) {
+          map.values[index++] = valueToward(
+            grid.directionAt(face, x: x + 0.5, y: y + 0.5),
+          );
+        }
+      }
+    }
+    return map;
+  }
 
   final FaceGrid grid;
 

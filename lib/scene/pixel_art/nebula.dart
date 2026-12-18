@@ -12,8 +12,8 @@ import 'puffs.dart';
 import 'ramp.dart';
 import 'sky_map.dart';
 
-/// The sky's clouds, as a pixel artist would draw them: a few tones of light,
-/// cold or warm, built of round puffs.
+/// The sky's clouds: a few tones of light, cold or warm, built of round
+/// puffs.
 class Nebula {
   Nebula._(this._look, {required this._cloudLight, required this._hues});
 
@@ -174,8 +174,7 @@ class Nebula {
   static const _stepsPerTone = 64;
 
   /// The part of the way from one tone to the next where their colors blend,
-  /// from 0 to 1. On the rest of the way, the color stays flat, as a pixel
-  /// artist paints it.
+  /// from 0 to 1. On the rest of the way, the color stays flat.
   static const _seamWidth = 0.2;
 
   /// The faces of the sky in two rows of three, with [pixelAt] each cell's
