@@ -40,7 +40,7 @@ float lightPerLength(float r, float sphere) {
 }
 
 // The disk's pattern at point, in hole units, as the disk turns: about 0.5
-// on average, up to about 1.2.
+// on average, up to 1.
 float diskPatternAt(vec3 point) {
   float angle = uDiskAngle - dot(point.xz, point.xz) * 0.6;
   float cosAngle = cos(angle);
