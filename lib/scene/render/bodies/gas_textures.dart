@@ -1,7 +1,6 @@
 import 'dart:ui';
 
 import '../../../space/system/turbulence.dart';
-import '../../pixel_art/small_texture.dart';
 import '../shader/baked_image.dart';
 import '../shader/blank_image.dart';
 import '../shader/checked_uniforms.dart';
@@ -15,8 +14,8 @@ class GasTextures {
 
   /// Draws the textures with [program], `shaders/gas_textures.frag`.
   ///
-  /// Bake the gas's patterns with few texels, so that only the large shapes
-  /// are left: an art pixel cannot show the small ones.
+  /// The gas's patterns have few texels, and only shapes large enough for
+  /// them: an art pixel cannot show smaller ones.
   factory GasTextures.bake(FragmentProgram program) => GasTextures(
     streaks: GasFlowTextures._bake(program, .streaks),
     vortices: GasFlowTextures._bake(program, .vortices),
@@ -58,14 +57,8 @@ class GasFlowTextures implements PlanetTextures {
       return shader.bakeAndDispose(width, rows);
     }
 
-    final pattern = bake(.pattern, columns: 1024, rows: 512);
     return GasFlowTextures(
-      pattern: pattern.shrinkAndDispose(
-        128,
-        64,
-        hasColumnBorder: true,
-        hasRowBorder: false,
-      ),
+      pattern: bake(.pattern, columns: 128, rows: 64),
       velocity: bake(.velocity, columns: 256, rows: 128),
     );
   }

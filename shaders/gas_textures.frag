@@ -32,6 +32,10 @@ const float pi = 3.14159265;
 // each shape covers more art pixels.
 const float shapeScale = 2.0;
 const int flowSteps = 24;
+// Each layer of noise is twice as fine as the one before. Only those whose
+// shapes cover at least two texels of the 128 by 64 pattern.
+const int flowLayers = 2;
+const int shadeLayers = 1;
 
 // Lengths are in planet radii.
 struct GasFlow {
@@ -123,7 +127,7 @@ vec3 velocityAt(GasFlow flow, vec3 point) {
   vec3 slope = vec3(0.0);
   vec3 frequency = flow.frequency;
   float amplitude = 1.0;
-  for (int octave = 0; octave < 3; octave++) {
+  for (int octave = 0; octave < flowLayers; octave++) {
     slope += amplitude * frequency * noise(point * frequency + 17.0).yzw;
     frequency *= 2.0;
     amplitude *= 0.2;
@@ -138,7 +142,7 @@ float shadeAt(GasFlow flow, vec3 point) {
   vec3 p = point * flow.shadeFrequency;
   float shade = 0.0;
   float amplitude = 1.0;
-  for (int octave = 0; octave < 4; octave++) {
+  for (int octave = 0; octave < shadeLayers; octave++) {
     shade += amplitude * noise(p).x;
     p *= 2.0;
     amplitude *= 0.5;

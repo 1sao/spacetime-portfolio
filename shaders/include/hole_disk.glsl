@@ -63,17 +63,9 @@ float simplex(vec3 p) {
     dot(m * m, vec4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
 }
 
-// Two octaves of nethe550's fbm.
-float fbm2(vec3 p) {
-  const float s = 0.479425538604203; // sin(0.5)
-  const float c = 0.877582561890373; // cos(0.5)
-  const mat3 rot = mat3(c, 0.0, s, 0.0, 1.0, 0.0, -s, 0.0, c);
-  float value = simplex(p);
-  p = rot * (p * vec3(3.5, 4.125, 3.1)) + vec3(100.0);
-  return value + simplex(p) * 0.5;
-}
-
-// The disk's brightness at uv, a point on the disk from 0 to 1 across.
+// The disk's brightness at uv, a point on the disk from 0 to 1 across. Only
+// the coarse layer of nethe550's noise: its finer layer is smaller than a
+// texel of the disk's texture.
 float diskPattern(vec2 uv) {
-  return max(0.0, fbm2(vec3(uv * 10.0, 0.0)) * 0.5 + 0.5);
+  return max(0.0, simplex(vec3(uv * 10.0, 0.0)) * 0.5 + 0.5);
 }

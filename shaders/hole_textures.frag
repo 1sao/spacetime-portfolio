@@ -35,7 +35,8 @@ vec4 encode(float x) {
 void main() {
   vec2 frag = FlutterFragCoord().xy;
   if (uKind < 0.5) {
-    // The pattern reaches about 1.2, so the texture holds half of it.
+    // The pattern reaches 1, and the texture holds half of it, as
+    // hole_light.glsl reads it.
     fragColor = vec4(diskPattern(frag / uResolution) * 0.5, 0.0, 0.0, 1.0);
     return;
   }
