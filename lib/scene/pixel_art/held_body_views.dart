@@ -88,9 +88,10 @@ class _Appearance {
     );
   }
 
-  /// From the body to the hole, in art pixels, if the hole bends the rays to
-  /// the body or its disk is in front of the body. Null if not.
-  static Vector2? _holeFrom(
+  /// From the body to the hole, and the radius of the lensing sphere, in art
+  /// pixels, if the hole bends the rays to the body or its disk is in front of
+  /// the body. Null if not.
+  static _Hole? _holeFrom(
     BodyView view,
     double scale, {
     required double reach,
@@ -103,13 +104,16 @@ class _Appearance {
     final hole = camera.project(Vector3.zero(), screen);
     if (body == null || hole == null) return null;
     final fromBody = (hole - body) * scale;
+    final lensing = camera.projectedRadius(Vector3.zero(), lensingRadius);
     final holeReach =
         camera.projectedRadius(
           Vector3.zero(),
           math.max(lensingRadius, holeDiskOuterRadius),
         ) *
         scale;
-    return fromBody.length < holeReach + reach ? fromBody : null;
+    return fromBody.length < holeReach + reach
+        ? (fromBody: fromBody, lensingRadius: lensing * scale)
+        : null;
   }
 
   /// In art pixels.
@@ -124,7 +128,7 @@ class _Appearance {
   final Vector3 surface;
 
   final Vector3 light;
-  final Vector2? hole;
+  final _Hole? hole;
 
   /// About how far the picture's points move between this look and [next], in
   /// art pixels.
@@ -137,7 +141,15 @@ class _Appearance {
     final growth = 2 * (next.radius - radius).abs();
     final holeMove = switch ((hole, next.hole)) {
       (null, null) => 0.0,
-      (final hole?, final nextHole?) => hole.distanceTo(nextHole),
+      (final hole?, final nextHole?) => math.max(
+        (nextHole.fromBody.length - hole.fromBody.length).abs(),
+        // The bent image always lies in the same direction from the hole as
+        // the body, but out near the lensing sphere's edge. So when the body
+        // goes around the hole by some angle, so does the image, on that
+        // larger circle, where the same angle is a longer move.
+        _angleBetween(hole.fromBody, nextHole.fromBody) *
+            math.max(nextHole.fromBody.length, nextHole.lensingRadius),
+      ),
       _ => double.infinity,
     };
     return math.max(
@@ -146,3 +158,10 @@ class _Appearance {
     );
   }
 }
+
+/// In art pixels.
+typedef _Hole = ({Vector2 fromBody, double lensingRadius});
+
+/// In radians, from 0 to pi.
+double _angleBetween(Vector2 a, Vector2 b) =>
+    math.atan2(a.cross(b), a.dot(b)).abs();

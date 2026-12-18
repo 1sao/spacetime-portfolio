@@ -48,6 +48,9 @@ void main() {
   /// right of it on the screen.
   final behind = camera.position.normalized() * -14 + Vector3(5, 0, 0);
 
+  /// Behind the hole, a little above it on the screen.
+  final nearHole = camera.position.normalized() * -14 + Vector3(0, 0.3, 0);
+
   test('a body keeps its view until it has turned by about an art pixel', () {
     final views = HeldBodyViews();
     final first = frame(bodyCenter: beside);
@@ -75,6 +78,22 @@ void main() {
     final moved = frame(bodyCenter: behind, azimuth: 0.04);
 
     expect(views.viewOf(0, moved, scale: 1 / 5).frame, same(moved));
+  });
+
+  test('a body near the hole keeps its view only while its bent image moves '
+      'less than an art pixel', () {
+    final views = HeldBodyViews();
+    final first = frame(bodyCenter: nearHole);
+    BodyView viewOf(FrameSnapshot frame) =>
+        views.viewOf(0, frame, scale: 1 / 5);
+    viewOf(first);
+
+    // Each turn moves the body around the hole by less than an art pixel. Out
+    // at the lensing sphere's edge, the second one moves its bent image more.
+    final littleTurned = frame(bodyCenter: nearHole, azimuth: 0.0002);
+    expect(viewOf(littleTurned).frame, same(first));
+    final turned = frame(bodyCenter: nearHole, azimuth: 0.002);
+    expect(viewOf(turned).frame, same(turned));
   });
 
   test('a crossfade between two views keeps both', () {
