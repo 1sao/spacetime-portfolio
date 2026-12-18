@@ -120,8 +120,8 @@ void main() {
     final (frame: outgoing, opacity: _) = frame.outgoingFrame!;
     expect(outgoing.twinkleStep, frame.twinkleStep);
     expect(
-      outgoing.cameraYaw,
-      nearlyEquals(beforeFade.cameraYaw),
+      outgoing.camera.yaw,
+      nearlyEquals(beforeFade.camera.yaw),
       reason: 'The outgoing view is the one shown before the fade.',
     );
   });

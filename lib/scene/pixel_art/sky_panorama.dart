@@ -9,13 +9,11 @@ import '../../space/frame_snapshot.dart';
 /// other stars as the camera turns.
 abstract final class SkyPanorama {
   /// Where the camera of [frame] looks on the panorama, in logical pixels:
-  /// minus its yaw and minus its pitch, each times its focal length. The yaw
-  /// counts whole turns, so that the panorama's pixels do not jump by a turn
-  /// when the camera looks along -z.
+  /// minus its yaw and minus its pitch, each times its focal length.
   static Offset turnOf(FrameSnapshot frame) {
-    final FrameSnapshot(:camera, :cameraYaw) = frame;
+    final camera = frame.camera;
     final pitch = math.asin(camera.forward.y.clamp(-1.0, 1.0));
-    return Offset(-cameraYaw, -pitch) * camera.focalLength;
+    return Offset(-camera.yaw, -pitch) * camera.focalLength;
   }
 
   /// The pixel of the screen, in logical pixels, that shows the panorama's

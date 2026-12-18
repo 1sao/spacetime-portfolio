@@ -34,13 +34,10 @@ final frameSnapshotListenableProvider =
 
       var lastElapsedSeconds = clock.value.elapsedSeconds;
       final twinkles = _Twinkles();
-      double? lastYaw;
-      double? lastOutgoingYaw;
 
       FrameSnapshot frameOf(
         Shot shot, {
         required double elapsedSeconds,
-        required double cameraYaw,
         required int twinkleStep,
         ({FrameSnapshot frame, double opacity})? outgoingFrame,
       }) => FrameSnapshot.of(
@@ -54,7 +51,6 @@ final frameSnapshotListenableProvider =
           isSnappingBodies: script.isLandingAt(scroll.pageOffset.value),
           skyFocalLength: skyFocalLength,
         ),
-        cameraYaw: cameraYaw,
         twinkleStep: twinkleStep,
       );
 
@@ -74,30 +70,20 @@ final frameSnapshotListenableProvider =
           elapsedSeconds,
           isReading: isReading.value,
         );
-        // Count the outgoing view's turns from its own last yaw. On the first
-        // frame of a crossfade, it has none: it was the current view until
-        // then, so its turns go on from the current view's last yaw.
-        final yawBeforeFade = lastOutgoingYaw ?? lastYaw;
-        final yaw = lastYaw = shot.camera.yaw.withTurnsNear(lastYaw);
-        ({FrameSnapshot frame, double opacity})? outgoingFrame;
-        lastOutgoingYaw = null;
-        if (shot.outgoingShot case (shot: final outgoing, :final opacity)) {
-          final outgoingYaw = lastOutgoingYaw = outgoing.camera.yaw
-              .withTurnsNear(yawBeforeFade);
-          outgoingFrame = (
+        final outgoingFrame = switch (shot.outgoingShot) {
+          (shot: final outgoing, :final opacity) => (
             frame: frameOf(
               outgoing,
               elapsedSeconds: elapsedSeconds,
-              cameraYaw: outgoingYaw,
               twinkleStep: twinkleStep,
             ),
             opacity: opacity,
-          );
-        }
+          ),
+          null => null,
+        };
         return frameOf(
           shot,
           elapsedSeconds: elapsedSeconds,
-          cameraYaw: yaw,
           twinkleStep: twinkleStep,
           outgoingFrame: outgoingFrame,
         );
@@ -120,15 +106,6 @@ final frameSnapshotListenableProvider =
       });
       return currentFrame;
     });
-
-extension on double {
-  /// This angle, in rad, plus the whole turns that bring it nearest to
-  /// [angle]. When [angle] is null, this angle.
-  double withTurnsNear(double? angle) => switch (angle) {
-    final angle? => angle + (this - angle + math.pi) % (2 * math.pi) - math.pi,
-    null => this,
-  };
-}
 
 /// Adds up the stars' twinkles frame by frame, because the rate changes when
 /// the visitor starts or stops reading. The elapsed time times the rate would
