@@ -120,4 +120,16 @@ void main() {
       ['#${hexRgb.padLeft(6, '0')}'],
     );
   });
+
+  test('every image of the loading notice is a file in web/', () {
+    final sources = [
+      for (final image in page.querySelectorAll('#loading-notice img'))
+        image.attributes['src'],
+    ];
+    expect(sources, isNotEmpty);
+    expect(
+      {for (final src in sources) src: File('web/$src').existsSync()},
+      {for (final src in sources) src: true},
+    );
+  });
 }
