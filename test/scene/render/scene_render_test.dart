@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spacetime_portfolio/content/content.dart';
 import 'package:spacetime_portfolio/providers.dart';
+import 'package:spacetime_portfolio/scene/pixel_art/pixel_art.dart';
+import 'package:spacetime_portfolio/scene/pixel_art/pixel_art_painting.dart';
 import 'package:spacetime_portfolio/scene/render/bodies/gas_textures.dart';
 import 'package:spacetime_portfolio/scene/render/hole/hole_textures.dart';
 import 'package:spacetime_portfolio/scene/render/layered_scene_renderer.dart';
@@ -13,7 +15,6 @@ import 'package:spacetime_portfolio/scene/render/loading/scene_detail.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_textures.dart';
 import 'package:spacetime_portfolio/scene/render/looks.dart';
 import 'package:spacetime_portfolio/scene/render/scene_renderer.dart';
-import 'package:spacetime_portfolio/scene/render/scene_resolution.dart';
 import 'package:spacetime_portfolio/space/camera/camera.dart';
 import 'package:spacetime_portfolio/space/camera/direction_and_distance.dart';
 import 'package:spacetime_portfolio/space/clocks.dart';
@@ -40,9 +41,9 @@ void main() {
     Color(0xFF0000FF),
     Color(0xFFFF00FF),
   ];
-  // The disk, the jets and the glow would cover the shadow's edge.
+  // The disk and the glow would cover the shadow's edge.
   const looks = Looks(
-    hole: HoleLook(diskBrightness: 0, jetBrightness: 0, glowColor: Rgb.gray(0)),
+    hole: HoleLook(diskBrightness: 0, glowColor: Rgb.gray(0)),
   );
   // Large, and well off the view axis, so some disks are centered pixels
   // away from where their spheres' centers project (see _diskCenter).
@@ -106,25 +107,71 @@ void main() {
       for (final MapEntry(key: name, value: camera) in cameras.entries) {
         final frame = _frame(camera, bodies);
         final pixels = await _render(renderer, frame);
+        _expectDisksAtProjection(
+          pixels,
+          camera,
+          disks,
+          tolerance: 0.25,
+          reason: name,
+        );
+      }
+    });
+  });
 
-        for (final (disk, sphere, color) in disks) {
-          final drawn = _centroid(
-            pixels,
-            _screen,
-            color,
-            // The hole is drawn inside the lensing sphere.
-            straightTo: disk == 'the hole' ? null : (camera, sphere),
+  for (final isSnappingBodies in [false, true]) {
+    final snapping = isSnappingBodies ? ', with the bodies snapped' : '';
+    testWidgets('in pixel art$snapping, the hole and the bodies are within an '
+        'art pixel of the CPU projection', (tester) async {
+      await tester.runAsync(() async {
+        final renderer = await flatScene();
+        for (final MapEntry(key: name, value: camera) in cameras.entries) {
+          final frame = _frame(
+            camera,
+            bodies,
+            isSnappingBodies: isSnappingBodies,
           );
-          final expected = _diskCenter(camera, sphere, _screen);
-          expect(drawn, isNotNull, reason: '$name: $disk is drawn');
-          expect(expected, isNotNull, reason: '$name: $disk is in front');
-          expect(
-            drawn!.distanceTo(expected!),
-            lessThan(0.25),
-            reason: '$name: $disk at $drawn, expected at $expected',
+          final pixels = await _renderPixelArt(renderer, frame);
+          _expectDisksAtProjection(
+            pixels,
+            camera,
+            disks,
+            tolerance: artPixelSize,
+            reason: name,
           );
         }
-      }
+      });
+    });
+  }
+
+  testWidgets('in pixel art, a body held from the last frame is drawn where '
+      'the camera moved it', (tester) async {
+    await tester.runAsync(() async {
+      final renderer = await flatScene();
+      final camera = cameras['aimed at the hole']!;
+      // Move the camera's target on the screen by 3.5 art pixels, and keep
+      // where it looks. The bodies look as in the first frame, so they keep
+      // its pixels and only move.
+      final moved = Camera(
+        target: camera.target,
+        fromTarget: camera.fromTarget,
+        focalLength: camera.focalLength,
+        screenPoint: Vector2(0.5 + 3.5 * artPixelSize / _screen.width, 0.5),
+      );
+      await _renderPixelArt(
+        renderer,
+        _frame(camera, bodies, isSnappingBodies: true),
+      );
+      final pixels = await _renderPixelArt(
+        renderer,
+        _frame(moved, bodies, isSnappingBodies: true),
+      );
+      _expectDisksAtProjection(
+        pixels,
+        moved,
+        disks,
+        tolerance: artPixelSize,
+        reason: 'moved',
+      );
     });
   });
 
@@ -263,6 +310,7 @@ void main() {
       final renderer = await _renderer(
         const Looks(
           lighting: Lighting(direct: Rgb.gray(0), ambient: Rgb.gray(0)),
+          hole: HoleLook(diskBrightness: 2),
         ),
         bodies: const [
           KeplerLook(air: Rgb.gray(0), glare: Rgb.gray(0)),
@@ -386,12 +434,14 @@ Future<SceneRenderer> _renderer(
       bodiesProvider.overrideWithValue({
         for (final (i, look) in bodies.indexed) ids[i]: _bodyWith(look),
       }),
-      // No test looks at the sky's stars, so baking them would be wasted.
-      sceneTexturesProvider.overrideWith((ref) {
+      // Give a sky of one color, and art colors that keep each color, so that
+      // a test sees the scene's own colors.
+      sceneTexturesProvider.overrideWith((ref) async {
         final textures = blankSceneTextures(
           gas: gasTextures,
           hole: holeTextures,
           skyColor: skyColor,
+          art: await ownColorTables(),
         );
         ref.onDispose(textures.dispose);
         return textures;
@@ -421,11 +471,16 @@ FrameSnapshot _frame(
   Camera camera,
   List<Sphere> bodies, {
   double spinAngle = 0,
+  bool isSnappingBodies = false,
 }) => FrameSnapshot(
   elapsedSeconds: 0,
   clocks: const Clocks(scrollTime: 0),
   screen: _screen,
   camera: camera,
+  config: FrameConfig(
+    isSnappingBodies: isSnappingBodies,
+    skyFocalLength: camera.focalLength,
+  ),
   bodies: [
     for (final sphere in bodies)
       BodyPose(
@@ -437,6 +492,60 @@ FrameSnapshot _frame(
   ],
 );
 
+/// Expects each of [disks] drawn within [tolerance] pixels of its projection
+/// by [camera].
+void _expectDisksAtProjection(
+  ByteData pixels,
+  Camera camera,
+  List<(String, Sphere, Color)> disks, {
+  required double tolerance,
+  required String reason,
+}) {
+  for (final (disk, sphere, color) in disks) {
+    final drawn = _centroid(
+      pixels,
+      _screen,
+      color,
+      // The hole is drawn inside the lensing sphere.
+      straightTo: disk == 'the hole' ? null : (camera, sphere),
+    );
+    final expected = _diskCenter(camera, sphere, _screen);
+    expect(drawn, isNotNull, reason: '$reason: $disk is drawn');
+    expect(expected, isNotNull, reason: '$reason: $disk is in front');
+    expect(
+      drawn!.distanceTo(expected!),
+      lessThan(tolerance),
+      reason: '$reason: $disk at $drawn, expected at $expected',
+    );
+  }
+}
+
+/// [frame] drawn as the site draws it, at a pixel ratio of 1.
+Future<ByteData> _renderPixelArt(
+  SceneRenderer renderer,
+  FrameSnapshot frame,
+) async {
+  final screen = frame.screen;
+  final size = Size(screen.width, screen.height);
+  final recorder = PictureRecorder();
+  renderer.paintPixelArt(
+    Canvas(recorder),
+    size,
+    frame,
+    pixelRatio: 1,
+    hiddenRects: const [],
+  );
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(
+    screen.width.toInt(),
+    screen.height.toInt(),
+  );
+  picture.dispose();
+  final pixels = await image.toByteData();
+  image.dispose();
+  return pixels!;
+}
+
 Future<ByteData> _render(SceneRenderer renderer, FrameSnapshot frame) async {
   final screen = frame.screen;
   final recorder = PictureRecorder();
@@ -444,10 +553,7 @@ Future<ByteData> _render(SceneRenderer renderer, FrameSnapshot frame) async {
   renderer.paint(
     Canvas(recorder),
     frame,
-    SceneResolution.sharp(
-      skyFocalLength: frame.camera.focalLength,
-      pixelRatio: 1,
-    ),
+    fullSizeGrid,
     parts: [Rect.fromLTWH(0, 0, screen.width, screen.height)],
   );
   final picture = recorder.endRecording();

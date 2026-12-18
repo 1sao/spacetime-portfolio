@@ -19,6 +19,9 @@ class Samplers {
     for (final (index, image) in images.indexed) {
       // Low filter quality because the planets and the hole read between
       // texels.
+      // TODO: Read the art tables without smoothing. Their colors are read at
+      //  texel centers, so smoothing can only blend neighboring colors where a
+      //  GPU computes the coordinates with low precision.
       _shader.setImageSampler(index, image, filterQuality: FilterQuality.low);
     }
   }

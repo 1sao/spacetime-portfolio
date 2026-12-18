@@ -28,7 +28,13 @@ uniform float uKind;
 out vec4 fragColor;
 
 const float pi = 3.14159265;
+// How much larger the flow's shapes are than the GasFlow values give, so that
+// each shape covers more art pixels.
+const float shapeScale = 2.0;
 const int flowSteps = 24;
+// The pattern's samples across and down each texel. Its finest shapes are
+// smaller than a texel, so a texel holds their average.
+const int patternSamples = 4;
 
 // Lengths are in planet radii.
 struct GasFlow {
@@ -144,30 +150,45 @@ float shadeAt(GasFlow flow, vec3 point) {
 }
 
 void main() {
-  vec2 texel = FlutterFragCoord().xy;
-  float longitude = (texel.x - 1.0) / (uResolution.x - 2.0) * 2.0 * pi;
-  float latitude = (texel.y / uResolution.y - 0.5) * pi;
-  vec3 point = vec3(
-    sin(longitude) * cos(latitude),
-    sin(latitude),
-    cos(longitude) * cos(latitude)
-  );
-
   GasFlow flow = uFlow < 0.5 ? streaks : vortices;
-  // Where the gas at point came from. One call of velocityAt for both kinds,
-  // because Direct3D compiles a copy of it for each call.
-  vec3 origin = point;
+  flow.frequency /= shapeScale;
+  flow.shadeFrequency /= shapeScale;
+  flow.stepTime *= shapeScale;
+
+  int samples = uKind > 0.5 ? 1 : patternSamples;
+  vec2 pattern = vec2(0.0);
   vec3 velocity = vec3(0.0);
-  for (int i = 0; i < flowSteps; i++) {
-    velocity = velocityAt(flow, origin);
-    if (uKind > 0.5) break;
-    origin = normalize(origin - velocity * flow.stepTime);
+  for (int index = 0; index < patternSamples * patternSamples; index++) {
+    if (index >= samples * samples) break;
+    // Where in the texel this sample is, from -0.5 to 0.5 each way.
+    float across = mod(float(index), float(samples));
+    float down = floor(float(index) / float(samples));
+    vec2 offset = (vec2(across, down) + 0.5) / float(samples) - 0.5;
+    vec2 texel = FlutterFragCoord().xy + offset;
+    float longitude = (texel.x - 1.0) / (uResolution.x - 2.0) * 2.0 * pi;
+    float latitude = (texel.y / uResolution.y - 0.5) * pi;
+    vec3 point = vec3(
+      sin(longitude) * cos(latitude),
+      sin(latitude),
+      cos(longitude) * cos(latitude)
+    );
+
+    // Where the gas at point came from. One call of velocityAt for both
+    // kinds, because Direct3D compiles a copy of it for each call.
+    vec3 origin = point;
+    for (int i = 0; i < flowSteps; i++) {
+      velocity = velocityAt(flow, origin);
+      if (uKind > 0.5) break;
+      origin = normalize(origin - velocity * flow.stepTime);
+    }
+    float shift = clamp((origin.y - point.y) / flow.maxShift, -1.0, 1.0);
+    pattern += vec2(shift, shadeAt(flow, origin));
   }
   if (uKind > 0.5) {
     vec3 stored = clamp(velocity / flow.maxSpeed, -1.0, 1.0);
     fragColor = vec4(stored * 0.5 + 0.5, 1.0);
     return;
   }
-  float shift = clamp((origin.y - point.y) / flow.maxShift, -1.0, 1.0);
-  fragColor = vec4(vec2(shift, shadeAt(flow, origin)) * 0.5 + 0.5, 0.5, 1.0);
+  pattern /= float(samples * samples);
+  fragColor = vec4(pattern * 0.5 + 0.5, 0.5, 1.0);
 }
