@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,7 +7,6 @@ import '../space/scroll/scroll_script.dart';
 import 'framing/focal_lengths.dart';
 import 'framing/scene_screen.dart';
 import 'framing/scroll_script_provider.dart';
-import 'is_reading.dart';
 import 'page_scroll.dart';
 import 'scene_clock.dart';
 import 'shots/shot_decorators_provider.dart';
@@ -23,7 +20,6 @@ final frameSnapshotListenableProvider =
       final script = ref.watch(scrollScriptProvider);
       final shotDecorators = ref.watch(shotDecoratorsProvider);
       final screen = ref.watch(sceneScreenProvider);
-      final isReading = ref.watch(isReadingProvider);
       final skyFocalLength = ref.watch(
         focalLengthsProvider.select((focalLengths) => focalLengths.sky),
       );
@@ -33,7 +29,6 @@ final frameSnapshotListenableProvider =
           .toList();
 
       var lastElapsedSeconds = clock.value.elapsedSeconds;
-      final twinkles = _Twinkles();
 
       FrameSnapshot frameOf(
         Shot shot, {
@@ -55,7 +50,8 @@ final frameSnapshotListenableProvider =
       );
 
       FrameSnapshot currentSnapshot() {
-        final SceneTime(:elapsedSeconds, :spinDrift) = clock.value;
+        final SceneTime(:elapsedSeconds, :spinDrift, :twinkleStep) =
+            clock.value;
         final shot = shotDecorators.fold(
           script.shotAt(scroll.pageOffset.value, spinDrift: spinDrift),
           (shot, decorator) => decorator.decorate(
@@ -66,10 +62,6 @@ final frameSnapshotListenableProvider =
           ),
         );
         lastElapsedSeconds = elapsedSeconds;
-        final twinkleStep = twinkles.advanceTo(
-          elapsedSeconds,
-          isReading: isReading.value,
-        );
         final outgoingFrame = switch (shot.outgoingShot) {
           (shot: final outgoing, :final opacity) => (
             frame: frameOf(
@@ -92,7 +84,7 @@ final frameSnapshotListenableProvider =
       final currentFrame = ValueNotifier(currentSnapshot());
       void showNewFrame() => currentFrame.value = currentSnapshot();
 
-      final changes = Listenable.merge([clock, scroll, isReading]);
+      final changes = Listenable.merge([clock, scroll]);
       changes.addListener(showNewFrame);
       for (final decorator in shotDecorators) {
         clock.addTickReason(decorator.isTickNeeded);
@@ -106,24 +98,3 @@ final frameSnapshotListenableProvider =
       });
       return currentFrame;
     });
-
-/// Adds up the stars' twinkles frame by frame, because the rate changes when
-/// the visitor starts or stops reading. The elapsed time times the rate would
-/// jump at each change.
-class _Twinkles {
-  static const _perSecond = 6.0;
-  static const _perSecondWhileReading = 1.5;
-
-  var _twinkles = 0.0;
-  double? _lastSeconds;
-
-  /// Adds the twinkles up to [elapsedSeconds], at the rate for [isReading],
-  /// and returns the whole twinkles so far.
-  int advanceTo(double elapsedSeconds, {required bool isReading}) {
-    final lastSeconds = _lastSeconds ?? elapsedSeconds;
-    final perSecond = isReading ? _perSecondWhileReading : _perSecond;
-    _twinkles += math.max(elapsedSeconds - lastSeconds, 0) * perSecond;
-    _lastSeconds = math.max(elapsedSeconds, lastSeconds);
-    return _twinkles.floor();
-  }
-}
