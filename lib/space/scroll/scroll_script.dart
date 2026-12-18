@@ -72,14 +72,15 @@ class ScrollScript {
       scrollOffset <= landingEndScrollOffset;
 }
 
-/// What the scene shows at one moment: the clocks, the station, and the
-/// camera.
+/// What the scene shows at one moment: the clocks, the station, the camera,
+/// and how much of the loading cover is left.
 class Shot {
   Shot({
     required this.clocks,
     required this.station,
     required this._cameraAt,
     this.outgoingShot,
+    this.loadingCoverOpacity = 0,
   });
 
   final Clocks clocks;
@@ -92,6 +93,10 @@ class Shot {
   /// The shot that fades into this one, and how much of it still shows,
   /// from 0 to 1. Null outside a crossfade.
   final ({Shot shot, double opacity})? outgoingShot;
+
+  /// The share of the scene's art pixels that a cover in the loading
+  /// notice's color still hides, from 0 to 1.
+  final double loadingCoverOpacity;
 
   late final Camera camera = _cameraAt(clocks.orbitTime);
 
@@ -129,11 +134,13 @@ class Shot {
     PositionedStation? station,
     Camera Function(double orbitTime)? cameraAt,
     ({Shot shot, double opacity})? outgoingShot,
+    double? loadingCoverOpacity,
   }) => Shot(
     clocks: clocks ?? this.clocks,
     station: station ?? this.station,
     cameraAt: cameraAt ?? _cameraAt,
     outgoingShot: outgoingShot ?? this.outgoingShot,
+    loadingCoverOpacity: loadingCoverOpacity ?? this.loadingCoverOpacity,
   );
 }
 

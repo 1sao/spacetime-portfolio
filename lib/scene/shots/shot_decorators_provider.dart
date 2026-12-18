@@ -10,6 +10,7 @@ import '../../space/scroll/dolly_zoom_arrival.dart';
 import '../../space/scroll/follow_cursor_shot_decorator.dart';
 import '../../space/scroll/highlight_spin_shot_decorator.dart';
 import '../../space/scroll/line_up_arrival.dart';
+import '../../space/scroll/loading_cover_arrival.dart';
 import '../../space/scroll/shot_decorator.dart';
 import '../../space/scroll/station_change_shot_decorator.dart';
 import '../../space/scroll/swing_in_arrival.dart';
@@ -36,6 +37,13 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
     isSceneShownProvider(SceneDetail.full),
   );
 
+  // Start the cover as the hole shows, because the loading notice leaves
+  // then.
+  final loadingCover = ArrivalShotDecorator(
+    const LoadingCoverArrival(),
+    isSceneShown: ref.valueListenable(isSceneShownProvider(SceneDetail.hole)),
+    isMotionReduced: isMotionReduced,
+  );
   final lineUp = ArrivalShotDecorator(
     const LineUpArrival(),
     isSceneShown: isSceneShown,
@@ -78,6 +86,7 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
     isMotionReduced: isMotionReduced,
   );
   ref.onDispose(() {
+    loadingCover.dispose();
     lineUp.dispose();
     stationChange.dispose();
     stationChangeInputs.dispose();
@@ -87,6 +96,7 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
     highlightSpin.dispose();
   });
   return List.unmodifiable([
+    loadingCover,
     lineUp,
     stationChange,
     drag,

@@ -17,3 +17,8 @@ void removeLoadingNotice() {
     ((num _) => notice.classList.add('is-hidden')).toJS,
   );
 }
+
+/// Removes the host page's loading notice with no fade, for a scene that
+/// shows the notice's color in its first frame.
+void removeLoadingNoticeAtOnce() =>
+    web.document.getElementById('loading-notice')?.remove();

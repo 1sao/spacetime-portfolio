@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:html/parser.dart' as html;
 import 'package:spacetime_portfolio/app.dart';
+import 'package:spacetime_portfolio/scene/render/loading/loading_cover_color.dart';
 
 void main() {
   final page = html.parse(File('web/index.html').readAsStringSync());
@@ -101,6 +102,22 @@ void main() {
     expect(
       File('web/telemetry_config.js').readAsStringSync(),
       contains('window.telemetryConfig = null;'),
+    );
+  });
+
+  test("the scene's loading cover has the loading notice's color", () {
+    final styles = page.querySelectorAll('style').map((style) => style.text);
+    final noticeBackground = RegExp(
+      r'#loading-notice\s*\{[^}]*background:\s*(#\w+)',
+    );
+    final hexRgb = (loadingCoverColor.toARGB32() & 0xFFFFFF).toRadixString(16);
+    expect(
+      [
+        for (final css in styles)
+          for (final match in noticeBackground.allMatches(css))
+            match[1]!.toLowerCase(),
+      ],
+      ['#${hexRgb.padLeft(6, '0')}'],
     );
   });
 }

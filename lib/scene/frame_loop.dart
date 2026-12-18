@@ -92,6 +92,7 @@ extension on Shot {
     camera: camera,
     config: config,
     twinkleStep: twinkleStep,
+    loadingCoverOpacity: loadingCoverOpacity,
     outgoingFrame: switch (outgoingShot) {
       (:final shot, :final opacity) => (
         frame: shot.frameOf(
