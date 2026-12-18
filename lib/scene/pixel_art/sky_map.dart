@@ -1,90 +1,249 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:vector_math/vector_math_64.dart';
+import 'package:vector_math/vector_math_64.dart' show Vector3;
 
-/// One number for each cell of the sky's lattice
-/// (`shaders/include/sky_lattice.glsl`): the faces of a cube around the
-/// camera, each of [cells] by [cells].
+import 'cube_face.dart';
+
+/// The faces of the cube around the camera, each cut into [cellsAcrossFace]
+/// by [cellsAcrossFace] cells of equal angle. Mirrors the cells of
+/// `shaders/include/sky_image.glsl`.
+///
+/// A place on a face is counted in cells across and along it, from the
+/// face's corner at -pi/4 on both angles. The middle of the cell in column x
+/// and row y is at x + 0.5 and y + 0.5.
+class FaceGrid {
+  const FaceGrid({required this.cellsAcrossFace});
+
+  final int cellsAcrossFace;
+
+  int get cellCount =>
+      CubeFace.values.length * cellsAcrossFace * cellsAcrossFace;
+
+  /// The index of the cell in column [x] and row [y] of [face], in a list of
+  /// all cells, face by face and row by row in a face.
+  int indexOf(CubeFace face, {required int x, required int y}) =>
+      (face.index * cellsAcrossFace + y) * cellsAcrossFace + x;
+
+  /// The face that [direction] goes through, and the place on it.
+  ({CubeFace face, double x, double y}) placeOf(Vector3 direction) {
+    final face = CubeFace.facing(direction);
+    final (:x, :y) = placeOn(face, direction);
+    return (face: face, x: x, y: y);
+  }
+
+  /// The place on [face] that [direction] goes through. For a direction
+  /// through another face, the place is past this face's edge.
+  ({double x, double y}) placeOn(CubeFace face, Vector3 direction) {
+    final angles = face.anglesOf(direction);
+    return (x: placeOfAngle(angles.across), y: placeOfAngle(angles.along));
+  }
+
+  /// The direction through a place on [face], of length 1.
+  Vector3 directionAt(CubeFace face, {required double x, required double y}) =>
+      face.directionAt(
+        acrossAngle: angleOfPlace(x),
+        alongAngle: angleOfPlace(y),
+      );
+
+  /// The place across or along a face at [angle] from its middle.
+  double placeOfAngle(double angle) =>
+      angle / cellAngle + 0.5 * cellsAcrossFace;
+
+  /// The angle from a face's middle to [place] across or along it.
+  double angleOfPlace(double place) =>
+      (place - 0.5 * cellsAcrossFace) * cellAngle;
+
+  /// The angle that a cell spans across a face's middle.
+  double get cellAngle => math.pi / 2 / cellsAcrossFace;
+
+  /// For each column, or row, the tangent of the angle from a face's middle to
+  /// the cells' middles: how far the cells' directions lean across the face.
+  List<double> get cellMiddleSlopes => [
+    for (var cell = 0; cell < cellsAcrossFace; cell++)
+      math.tan(angleOfPlace(cell + 0.5)),
+  ];
+}
+
+/// A cell of a [FaceGrid].
+class SkyCell {
+  SkyCell(this.grid, this.face, {required this.x, required this.y})
+    : index = grid.indexOf(face, x: x, y: y);
+
+  final FaceGrid grid;
+  final CubeFace face;
+  final int x;
+  final int y;
+
+  /// In [SkyMap.values].
+  final int index;
+
+  /// The direction through the cell's middle, of length 1.
+  Vector3 get direction => grid.directionAt(face, x: x + 0.5, y: y + 0.5);
+}
+
+/// One number for each cell of a [FaceGrid].
 class SkyMap {
-  SkyMap(this.cells) : values = Float32List(6 * cells * cells);
+  SkyMap(this.grid) : values = Float32List(grid.cellCount);
 
-  /// Each cell has the value of [valueToward] in the direction through its
-  /// middle.
-  factory SkyMap.toward(
-    int cells,
-    double Function(Vector3 direction) valueToward,
-  ) {
-    final map = SkyMap(cells);
-    for (var face = 0; face < 6; face++) {
-      for (var y = 0; y < cells; y++) {
-        for (var x = 0; x < cells; x++) {
-          map.values[map.indexOf(face, x, y)] = valueToward(
-            map.directionOf(face, x, y),
-          );
-        }
-      }
-    }
+  /// Each cell has [valueOfCell] that cell.
+  factory SkyMap.generate(
+    FaceGrid grid, {
+    required double Function(SkyCell cell) valueOfCell,
+  }) {
+    final map = SkyMap(grid);
+    map.forEachCell((cell) => map.values[cell.index] = valueOfCell(cell));
     return map;
   }
 
-  /// Across a face.
-  final int cells;
+  /// Each cell has [valueToward] the direction through its middle.
+  factory SkyMap.toward(
+    FaceGrid grid, {
+    required double Function(Vector3 direction) valueToward,
+  }) =>
+      SkyMap.generate(grid, valueOfCell: (cell) => valueToward(cell.direction));
 
-  /// Face by face, and row by row in a face.
+  final FaceGrid grid;
+
+  /// In the order of [FaceGrid.indexOf].
   final Float32List values;
 
-  int indexOf(int face, int x, int y) => (face * cells + y) * cells + x;
+  double operator [](SkyCell cell) {
+    assert(cell.grid.cellsAcrossFace == grid.cellsAcrossFace);
+    return values[cell.index];
+  }
+
+  void operator []=(SkyCell cell, double value) {
+    assert(cell.grid.cellsAcrossFace == grid.cellsAcrossFace);
+    values[cell.index] = value;
+  }
+
+  /// Calls [action] on each cell, face by face and row by row.
+  void forEachCell(void Function(SkyCell cell) action) {
+    final across = grid.cellsAcrossFace;
+    for (final face in CubeFace.values) {
+      for (var y = 0; y < across; y++) {
+        for (var x = 0; x < across; x++) {
+          action(SkyCell(grid, face, x: x, y: y));
+        }
+      }
+    }
+  }
+
+  /// The value in [direction], blended between the nearest four cells.
+  double valueToward(Vector3 direction) {
+    final (:face, :x, :y) = grid.placeOf(direction);
+    return valueAt(face, x: x, y: y);
+  }
+
+  /// The value at the middle of [cell], a cell of a grid that is a whole
+  /// number of times as fine, blended between the nearest four cells.
+  double valueAtMiddleOf(SkyCell cell) {
+    final factor = cell.grid.cellsAcrossFace ~/ grid.cellsAcrossFace;
+    assert(factor * grid.cellsAcrossFace == cell.grid.cellsAcrossFace);
+    return valueAt(
+      cell.face,
+      x: (cell.x + 0.5) / factor,
+      y: (cell.y + 0.5) / factor,
+    );
+  }
+
+  /// The value at a place on [face], blended between the nearest four cells.
+  double valueAt(CubeFace face, {required double x, required double y}) {
+    final across = grid.cellsAcrossFace;
+    final (left, top) = ((x - 0.5).floor(), (y - 0.5).floor());
+    final (rightShare, downShare) = (x - 0.5 - left, y - 0.5 - top);
+    final isAwayFromEdges =
+        left >= 0 && top >= 0 && left < across - 1 && top < across - 1;
+    if (isAwayFromEdges) {
+      final index = grid.indexOf(face, x: left, y: top);
+      return _blend(
+        values[index],
+        values[index + 1],
+        values[index + across],
+        values[index + across + 1],
+        rightShare: rightShare,
+        downShare: downShare,
+      );
+    }
+    return _blend(
+      _valueAcrossEdges(face, left, top),
+      _valueAcrossEdges(face, left + 1, top),
+      _valueAcrossEdges(face, left, top + 1),
+      _valueAcrossEdges(face, left + 1, top + 1),
+      rightShare: rightShare,
+      downShare: downShare,
+    );
+  }
+
+  /// Four values in a square, blended at [rightShare] of the way across it
+  /// and [downShare] of the way down, each from 0 to 1.
+  static double _blend(
+    double topLeft,
+    double topRight,
+    double bottomLeft,
+    double bottomRight, {
+    required double rightShare,
+    required double downShare,
+  }) =>
+      (topLeft * (1 - rightShare) + topRight * rightShare) * (1 - downShare) +
+      (bottomLeft * (1 - rightShare) + bottomRight * rightShare) * downShare;
 
   SkyMap map(double Function(double value) change) {
-    final result = SkyMap(cells);
+    final result = SkyMap(grid);
     for (var i = 0; i < values.length; i++) {
       result.values[i] = change(values[i]);
     }
     return result;
   }
 
-  /// Each cell is the average of [factor] by [factor] of these.
-  SkyMap shrunk(int factor) {
-    final result = SkyMap(cells ~/ factor);
+  /// Each cell is the average of the [factor] by [factor] cells of this map
+  /// that it covers.
+  SkyMap shrunk({required int factor}) {
+    assert(grid.cellsAcrossFace % factor == 0);
+    final result = SkyMap(
+      FaceGrid(cellsAcrossFace: grid.cellsAcrossFace ~/ factor),
+    );
     final share = 1 / (factor * factor);
-    for (var face = 0; face < 6; face++) {
-      for (var y = 0; y < cells; y++) {
-        for (var x = 0; x < cells; x++) {
-          result.values[result.indexOf(face, x ~/ factor, y ~/ factor)] +=
-              values[indexOf(face, x, y)] * share;
-        }
-      }
-    }
+    forEachCell((cell) {
+      final coarse = result.grid.indexOf(
+        cell.face,
+        x: cell.x ~/ factor,
+        y: cell.y ~/ factor,
+      );
+      result.values[coarse] += values[cell.index] * share;
+    });
     return result;
   }
 
-  /// Each cell becomes the average of the nine cells that are [reach] apart.
-  SkyMap blurred(int reach) {
-    final result = SkyMap(cells);
-    for (var face = 0; face < 6; face++) {
-      for (var y = 0; y < cells; y++) {
-        for (var x = 0; x < cells; x++) {
+  /// Each cell becomes the average of itself and the eight cells around it
+  /// that are [reach] apart.
+  SkyMap blurred({required int reach}) {
+    final across = grid.cellsAcrossFace;
+    final result = SkyMap(grid);
+    for (final face in CubeFace.values) {
+      for (var y = 0; y < across; y++) {
+        for (var x = 0; x < across; x++) {
+          final index = grid.indexOf(face, x: x, y: y);
           var sum = 0.0;
-          final index = indexOf(face, x, y);
-          if (x >= reach &&
+          final isAwayFromEdges =
+              x >= reach &&
               y >= reach &&
-              x < cells - reach &&
-              y < cells - reach) {
+              x < across - reach &&
+              y < across - reach;
+          if (isAwayFromEdges) {
             for (var down = -reach; down <= reach; down += reach) {
-              final row = index + down * cells;
+              final row = index + down * across;
               sum += values[row - reach] + values[row] + values[row + reach];
             }
-            result.values[index] = sum / 9;
-            continue;
-          }
-          for (var i = 0; i < 9; i++) {
-            sum +=
-                values[_indexAcrossFaces(
-                  face,
-                  x + (i % 3 - 1) * reach,
-                  y + (i ~/ 3 - 1) * reach,
-                )];
+          } else {
+            for (var i = 0; i < 9; i++) {
+              sum += _valueAcrossEdges(
+                face,
+                x + (i % 3 - 1) * reach,
+                y + (i ~/ 3 - 1) * reach,
+              );
+            }
           }
           result.values[index] = sum / 9;
         }
@@ -93,36 +252,15 @@ class SkyMap {
     return result;
   }
 
-  /// The value at a place in cells from the face's corner, blended between the
-  /// nearest four.
-  double sampleAt(int face, double x, double y) {
-    final left = (x - 0.5).floor();
-    final top = (y - 0.5).floor();
-    final (across, along) = (x - 0.5 - left, y - 0.5 - top);
-    if (left >= 0 && top >= 0 && left < cells - 1 && top < cells - 1) {
-      final index = indexOf(face, left, top);
-      return (values[index] * (1 - across) + values[index + 1] * across) *
-              (1 - along) +
-          (values[index + cells] * (1 - across) +
-                  values[index + cells + 1] * across) *
-              along;
-    }
-    double at(int x, int y) => values[_indexAcrossFaces(face, x, y)];
-    return (at(left, top) * (1 - across) + at(left + 1, top) * across) *
-            (1 - along) +
-        (at(left, top + 1) * (1 - across) + at(left + 1, top + 1) * across) *
-            along;
-  }
-
   /// The value that [share] of the cells are below.
   double quantile(double share) {
     final sorted = Float32List.fromList(values)..sort();
     return sorted[(share * (sorted.length - 1)).round()];
   }
 
-  /// The values that each of [shares] of the cells are below, from about
-  /// [_quantileSamples] of the cells, which is near enough and sorts much
-  /// faster.
+  /// The values that each of [shares] of the cells are below, measured on
+  /// about [_quantileSamples] of the cells, which is near enough and sorts
+  /// much faster.
   List<double> quantilesAt(List<double> shares) {
     final stride = math.max(1, values.length ~/ _quantileSamples);
     final sorted = Float32List.fromList([
@@ -133,67 +271,21 @@ class SkyMap {
     ];
   }
 
-  /// The direction through the middle of a cell, of length 1.
-  Vector3 directionOf(int face, int x, int y) =>
-      directionAt(face, x + 0.5, y + 0.5);
-
-  /// The direction through a place in cells from the face's corner, of length
-  /// 1.
-  Vector3 directionAt(int face, double x, double y) {
-    final (normal, across, along) = _faces[face];
-    double slope(double place) =>
-        math.tan((place - 0.5 * cells) * (math.pi / 2 / cells));
-    return (normal + across * slope(x) + along * slope(y)).normalized();
-  }
-
-  /// The normal of a face, and the axes across and along it.
-  static (Vector3 normal, Vector3 across, Vector3 along) axesOf(int face) =>
-      _faces[face];
-
   static const _quantileSamples = 30000;
 
-  /// The value in [direction], blended between the nearest four cells.
-  double valueToward(Vector3 direction) {
-    final (:face, :x, :y) = _placeOf(direction);
-    return sampleAt(face, x, y);
-  }
-
-  /// A cell past the face's edge is on the next face, so that a blur leaves no
-  /// seam.
-  int _indexAcrossFaces(int face, int x, int y) {
-    if (x >= 0 && y >= 0 && x < cells && y < cells) return indexOf(face, x, y);
-    final place = _placeOf(directionOf(face, x, y));
-    return indexOf(
+  /// The value of the cell in column [x] and row [y] of [face]. Past an edge
+  /// of [face], read the cell on the face that the cell's direction goes
+  /// through. Without this, a blend or a blur shows a seam at each edge.
+  double _valueAcrossEdges(CubeFace face, int x, int y) {
+    final across = grid.cellsAcrossFace;
+    if (x >= 0 && y >= 0 && x < across && y < across) {
+      return values[grid.indexOf(face, x: x, y: y)];
+    }
+    final place = grid.placeOf(grid.directionAt(face, x: x + 0.5, y: y + 0.5));
+    return values[grid.indexOf(
       place.face,
-      place.x.floor().clamp(0, cells - 1),
-      place.y.floor().clamp(0, cells - 1),
-    );
-  }
-
-  /// The face that [direction] meets, and where, in cells from its corner.
-  ({int face, double x, double y}) _placeOf(Vector3 direction) {
-    final size = direction.clone()..absolute();
-    final face = size.x >= size.y && size.x >= size.z
-        ? (direction.x > 0 ? 0 : 1)
-        : size.y >= size.z
-        ? (direction.y > 0 ? 2 : 3)
-        : (direction.z > 0 ? 4 : 5);
-    final (normal, across, along) = _faces[face];
-    double place(Vector3 axis) =>
-        math.atan(direction.dot(axis) / direction.dot(normal)) /
-            (math.pi / 2 / cells) +
-        0.5 * cells;
-    return (face: face, x: place(across), y: place(along));
+      x: place.x.floor().clamp(0, across - 1),
+      y: place.y.floor().clamp(0, across - 1),
+    )];
   }
 }
-
-/// `faceBasis` in `shaders/include/sky_lattice.glsl`: each face's normal,
-/// across and along.
-final _faces = <(Vector3, Vector3, Vector3)>[
-  (Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)),
-  (Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0)),
-  (Vector3(0, 1, 0), Vector3(1, 0, 0), Vector3(0, 0, 1)),
-  (Vector3(0, -1, 0), Vector3(1, 0, 0), Vector3(0, 0, -1)),
-  (Vector3(0, 0, 1), Vector3(-1, 0, 0), Vector3(0, 1, 0)),
-  (Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(0, 1, 0)),
-];

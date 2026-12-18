@@ -2,12 +2,12 @@ import 'dart:ui';
 
 import '../../../space/frame_snapshot.dart';
 import '../../pixel_art/art_pixel_grid.dart';
-import '../../pixel_art/sky_panorama.dart';
 import '../../pixel_art/star_layer.dart';
 import '../loading/scene_textures.dart';
 import '../looks.dart';
 import '../shader/camera_uniforms.dart';
 import '../shader/checked_uniforms.dart';
+import '../shader/panorama_uniforms.dart';
 import '../shader/samplers.dart';
 import 'hole_uniforms.dart';
 

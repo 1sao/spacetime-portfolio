@@ -3,7 +3,6 @@
 
 // The hole over the sky, without bodies.
 
-#include "include/sky_lattice.glsl"
 #include "include/hole.glsl"
 #include "include/camera.glsl"
 #include "include/sphere.glsl"
@@ -11,6 +10,7 @@
 #include "include/hole_path.glsl"
 #include "include/hole_pass.glsl"
 #include "include/panorama.glsl"
+#include "include/cube_face.glsl"
 #include "include/sky_image.glsl"
 #include "include/pixel_art.glsl"
 

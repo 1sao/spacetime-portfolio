@@ -30,20 +30,3 @@ abstract final class SkyPanorama {
     );
   }
 }
-
-/// The uniforms of `shaders/include/panorama.glsl`.
-class PanoramaUniforms {
-  PanoramaUniforms(FragmentShader shader)
-    : _turn = shader.getUniformVec2('uPanoramaTurn'),
-      _roll = shader.getUniformVec2('uPanoramaRoll');
-
-  final UniformVec2Slot _turn;
-  final UniformVec2Slot _roll;
-
-  void set(FrameSnapshot frame) {
-    final turn = SkyPanorama.turnOf(frame);
-    final roll = frame.camera.roll;
-    _turn.set(turn.dx, turn.dy);
-    _roll.set(math.cos(roll), math.sin(roll));
-  }
-}

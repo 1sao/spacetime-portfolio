@@ -10,31 +10,36 @@
 #include "include/hole_path.glsl"
 #include "include/hole_pass.glsl"
 #include "include/panorama.glsl"
+#include "include/cube_face.glsl"
 #include "include/pixel_stars.glsl"
 
 out vec4 fragColor;
 
 // The sky's direction at fragCoord, after the hole bends the ray there.
-vec3 skyDirectionThrough(vec2 fragCoord) {
+vec3 skyThrough(vec2 fragCoord) {
   vec2 pixel = pixelAt(fragCoord);
   return skyAfterHole(skyBeforeHole(pixel), passHole(rayThrough(pixel)));
 }
 
-void main() {
-  vec2 fragCoord = FlutterFragCoord().xy;
+SkyRays skyRaysAt(vec2 fragCoord) {
   vec2 right = fragCoord + vec2(1.0, 0.0);
   vec2 down = fragCoord + vec2(0.0, 1.0);
-  HolePass pass = passHole(rayThrough(pixelAt(fragCoord)));
+  vec2 pixel = pixelAt(fragCoord);
+  HolePass pass = passHole(rayThrough(pixel));
+  vec3 here = skyBeforeHole(pixel);
   // Take the rays next to an unbent ray as unbent too, so they need no passes.
-  vec3 ray = skyBeforeHole(pixelAt(fragCoord));
-  vec3 rayRight = skyBeforeHole(pixelAt(right));
-  vec3 rayDown = skyBeforeHole(pixelAt(down));
-  if (pass.isBent) {
-    ray = skyAfterHole(ray, pass);
-    rayRight = skyDirectionThrough(right);
-    rayDown = skyDirectionThrough(down);
+  if (!pass.isBent) {
+    return SkyRays(
+      here,
+      skyBeforeHole(pixelAt(right)),
+      skyBeforeHole(pixelAt(down))
+    );
   }
-  SkyScale scale = skyScaleAt(ray, rayRight, rayDown);
-  float tone = skyStarTone(ray, scale);
-  fragColor = tone < 0.0 ? vec4(0.0) : vec4(starColorOf(tone), 1.0);
+  return SkyRays(skyAfterHole(here, pass), skyThrough(right), skyThrough(down));
+}
+
+void main() {
+  SkyRays rays = skyRaysAt(FlutterFragCoord().xy);
+  float tone = skyStarTone(rays, skyStretchAt(rays));
+  fragColor = tone == noStar ? vec4(0.0) : vec4(starColorOf(tone), 1.0);
 }

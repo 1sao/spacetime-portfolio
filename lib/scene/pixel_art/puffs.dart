@@ -2,170 +2,180 @@ import 'dart:math' as math;
 
 import 'package:vector_math/vector_math_64.dart' show Vector3;
 
+import 'cube_face.dart';
+import 'nebula_look.dart';
 import 'sky_map.dart';
+
+/// A round puff on the sky.
+class _Puff {
+  const _Puff({required this.middle, required this.radius, required this.hue});
+
+  /// The direction of its middle, of length 1.
+  final Vector3 middle;
+
+  /// In radians.
+  final double radius;
+
+  /// Below 0 is cold, and 0 or more is warm.
+  final double hue;
+}
 
 /// Round puffs all over the sky, of which a pixel artist builds clouds.
 ///
 /// [heights] has, for each cell, the height of the highest puff over it: 0 at
 /// a puff's edge and where no puff is, up to 1 in the middle of the largest
-/// puffs. [shades] has how much light that puff gets there from a point of the
-/// sky: from -1 on its far side to 1 on the side toward the point. [hues] has
-/// that puff's hue, from cold to warm, and where no puff is, the sky's.
+/// puffs. [shades] has how much light that puff gets there from
+/// [PuffLook.lightSource]: from -1 on its far side to 1 on the side toward
+/// it. [hues] has that puff's hue, from cold to warm, and where no puff is,
+/// the sky's.
 class Puffs {
-  Puffs._(this.heights, this.shades, this.hues);
-
-  /// [lightSource] is the direction of the point that lights the puffs.
   /// [hueAt] gives the hue of the sky in a direction, from cold to warm.
   factory Puffs.over(
-    int cells, {
-    required Vector3 lightSource,
+    FaceGrid grid, {
+    required PuffLook look,
     required double Function(Vector3 direction) hueAt,
   }) {
-    final heights = SkyMap(cells);
-    final shades = SkyMap(cells);
-    final hues = SkyMap(cells);
-    final random = math.Random(_seed);
-    final slopes = [
-      for (var cell = 0; cell < cells; cell++)
-        math.tan((cell + 0.5 - 0.5 * cells) * (math.pi / 2 / cells)),
-    ];
-    final grid = SkyMap(_grid);
-    for (var face = 0; face < 6; face++) {
-      for (var y = 0; y < _grid; y++) {
-        for (var x = 0; x < _grid; x++) {
-          final middle = grid.directionAt(
-            face,
-            x + random.nextDouble(),
-            y + random.nextDouble(),
-          );
-          final radius =
-              _minRadius +
-              (_maxRadius - _minRadius) *
-                  math.pow(random.nextDouble(), 1.5).toDouble();
-          // Move the hue of each puff a little, so that cold and warm puffs
-          // mix where cold and warm clouds meet.
-          final hue =
-              hueAt(middle) + _maxHueChange * (2 * random.nextDouble() - 1);
-          _addPuff(
-            middle,
-            radius,
-            hue: hue,
-            lightSource: lightSource,
-            slopes: slopes,
-            heights: heights,
-            shades: shades,
-            hues: hues,
-          );
-        }
-      }
+    final puffs = Puffs._(grid, look);
+    for (final puff in _scattered(look, hueAt: hueAt)) {
+      puffs._raise(puff);
     }
-    for (var face = 0; face < 6; face++) {
-      for (var y = 0; y < cells; y++) {
-        for (var x = 0; x < cells; x++) {
-          final index = hues.indexOf(face, x, y);
-          if (heights.values[index] == 0) {
-            hues.values[index] = hueAt(hues.directionOf(face, x, y));
-          }
-        }
-      }
-    }
-    return Puffs._(heights, shades, hues);
+    puffs.hues.forEachCell((cell) {
+      if (puffs.heights[cell] == 0) puffs.hues[cell] = hueAt(cell.direction);
+    });
+    return puffs;
   }
 
-  /// The puffs across a face: one in each square of a grid of this many
-  /// squares, at a random place in it.
-  static const _grid = 56;
-
-  /// In radians.
-  static const _minRadius = 0.72 * math.pi / 180;
-  static const _maxRadius = 2 * math.pi / 180;
-
-  /// The most that a puff's hue differs from the sky's at its middle, from
-  /// cold to warm. 1 is about the range from the sky's coldest clouds to its
-  /// warmest.
-  static const _maxHueChange = 0.3;
-
-  /// The same puffs on every visit.
-  static const _seed = 7;
-
-  /// The light's angle from the sky toward the viewer: at 0, the light comes
-  /// from straight ahead and every puff is lightest in its middle.
-  static const _lightAngle = 50 * math.pi / 180;
+  Puffs._(FaceGrid grid, this._look)
+    : heights = SkyMap(grid),
+      shades = SkyMap(grid),
+      hues = SkyMap(grid),
+      _slopes = grid.cellMiddleSlopes;
 
   final SkyMap heights;
   final SkyMap shades;
   final SkyMap hues;
 
-  static void _addPuff(
-    Vector3 middle,
-    double radius, {
-    required double hue,
-    required Vector3 lightSource,
-    required List<double> slopes,
-    required SkyMap heights,
-    required SkyMap shades,
-    required SkyMap hues,
-  }) {
-    final cells = heights.cells;
-    final cosRadius = math.cos(radius);
-    final height = radius / _maxRadius;
-    // Toward the light along the sky, at the puff's middle.
-    final toLight = (lightSource - middle * lightSource.dot(middle))
-      ..normalize();
-    final (sideLight, frontLight) = (
-      math.sin(_lightAngle) / math.sin(radius),
-      math.cos(_lightAngle),
-    );
-    // A cell spans about the same angle across the whole face, a little more
-    // near its corners.
-    final reach = radius / (math.pi / 2 / cells) * 1.25 + 1;
-    for (var face = 0; face < 6; face++) {
-      final (normal, across, along) = SkyMap.axesOf(face);
-      final ahead = middle.dot(normal);
-      if (ahead < 0.25) continue;
-      double placeAlong(Vector3 axis) =>
-          math.atan(middle.dot(axis) / ahead) / (math.pi / 2 / cells) +
-          0.5 * cells;
-      final (x, y) = (placeAlong(across), placeAlong(along));
-      final (left, right) = (
-        math.max(0, (x - reach).floor()),
-        math.min(cells - 1, (x + reach).ceil()),
-      );
-      final (top, bottom) = (
-        math.max(0, (y - reach).floor()),
-        math.min(cells - 1, (y + reach).ceil()),
-      );
-      if (left > right || top > bottom) continue;
-      final (middleAcross, middleAlong) = (
-        middle.dot(across),
-        middle.dot(along),
-      );
-      final (lightAhead, lightAcross, lightAlong) = (
-        toLight.dot(normal),
-        toLight.dot(across),
-        toLight.dot(along),
-      );
-      for (var row = top; row <= bottom; row++) {
-        final slopeY = slopes[row];
-        var index = heights.indexOf(face, left, row);
-        for (var column = left; column <= right; column++, index++) {
-          final slopeX = slopes[column];
-          final length = math.sqrt(1 + slopeX * slopeX + slopeY * slopeY);
-          final cosine =
-              (ahead + slopeX * middleAcross + slopeY * middleAlong) / length;
-          if (cosine <= cosRadius) continue;
-          // From 0 in the middle to 1 at the edge, squared.
-          final edgeShare = (1 - cosine) / (1 - cosRadius);
-          final rise = math.sqrt(1 - edgeShare);
-          if (height * rise <= heights.values[index]) continue;
-          heights.values[index] = height * rise;
-          hues.values[index] = hue;
-          final towardLight =
-              (lightAhead + slopeX * lightAcross + slopeY * lightAlong) /
-              length;
-          shades.values[index] = (towardLight * sideLight + rise * frontLight)
-              .clamp(-1.0, 1.0);
+  final PuffLook _look;
+
+  /// [FaceGrid.cellMiddleSlopes] of [heights]'s grid.
+  final List<double> _slopes;
+
+  /// One puff in each square of a grid of [PuffLook.puffsAcrossFace] squares
+  /// across each face, at a random place in it, the same on every visit.
+  static Iterable<_Puff> _scattered(
+    PuffLook look, {
+    required double Function(Vector3 direction) hueAt,
+  }) sync* {
+    final random = math.Random(look.seed);
+    final squares = FaceGrid(cellsAcrossFace: look.puffsAcrossFace);
+    for (final face in CubeFace.values) {
+      for (var y = 0; y < look.puffsAcrossFace; y++) {
+        for (var x = 0; x < look.puffsAcrossFace; x++) {
+          final middle = squares.directionAt(
+            face,
+            x: x + random.nextDouble(),
+            y: y + random.nextDouble(),
+          );
+          final radius =
+              look.minRadius +
+              (look.maxRadius - look.minRadius) *
+                  math.pow(random.nextDouble(), 1.5).toDouble();
+          // Move the hue of each puff a little, so that cold and warm puffs
+          // mix where cold and warm clouds meet.
+          final hueChange = look.maxHueChange * (2 * random.nextDouble() - 1);
+          yield _Puff(
+            middle: middle,
+            radius: radius,
+            hue: hueAt(middle) + hueChange,
+          );
         }
+      }
+    }
+  }
+
+  /// Raises the cells under [puff] that it is higher than.
+  void _raise(_Puff puff) {
+    final grid = heights.grid;
+    // Toward the light along the sky, at the puff's middle.
+    final toLight =
+        (_look.lightSource - puff.middle * _look.lightSource.dot(puff.middle))
+          ..normalize();
+    // A cell away from a face's middle spans less angle, down to about 0.71
+    // of [FaceGrid.cellAngle], so a puff covers up to 1.41 times as many
+    // cells there.
+    final reachInCells = puff.radius / grid.cellAngle * 1.5 + 1;
+    for (final face in CubeFace.values) {
+      final ahead = puff.middle.dot(face.normal);
+      if (ahead < 0.25) continue;
+      final (:x, :y) = grid.placeOn(face, puff.middle);
+      final columns = _cellsWithin(x - reachInCells, x + reachInCells);
+      final rows = _cellsWithin(y - reachInCells, y + reachInCells);
+      if (columns == null || rows == null) continue;
+      _raiseOn(face, puff, toLight: toLight, columns: columns, rows: rows);
+    }
+  }
+
+  /// The cells across a face from [from] to [to], or null if none.
+  ({int first, int last})? _cellsWithin(double from, double to) {
+    final first = math.max(0, from.floor());
+    final last = math.min(heights.grid.cellsAcrossFace - 1, to.ceil());
+    return first <= last ? (first: first, last: last) : null;
+  }
+
+  void _raiseOn(
+    CubeFace face,
+    _Puff puff, {
+    required Vector3 toLight,
+    required ({int first, int last}) columns,
+    required ({int first, int last}) rows,
+  }) {
+    final cosRadius = math.cos(puff.radius);
+    final peakHeight = puff.radius / _look.maxRadius;
+    final (sideWeight, frontWeight) = (
+      math.sin(_look.lightAngle) / math.sin(puff.radius),
+      math.cos(_look.lightAngle),
+    );
+    // A cell's direction is (normal + across * slopeX + along * slopeY) / its
+    // length, so each dot product below is a sum of three.
+    final (middleAhead, middleAcross, middleAlong) = (
+      puff.middle.dot(face.normal),
+      puff.middle.dot(face.across),
+      puff.middle.dot(face.along),
+    );
+    final (lightAhead, lightAcross, lightAlong) = (
+      toLight.dot(face.normal),
+      toLight.dot(face.across),
+      toLight.dot(face.along),
+    );
+    for (var row = rows.first; row <= rows.last; row++) {
+      final slopeY = _slopes[row];
+      var index = heights.grid.indexOf(face, x: columns.first, y: row);
+      for (
+        var column = columns.first;
+        column <= columns.last;
+        column++, index++
+      ) {
+        final slopeX = _slopes[column];
+        final length = math.sqrt(1 + slopeX * slopeX + slopeY * slopeY);
+        final cosine =
+            (middleAhead + slopeX * middleAcross + slopeY * middleAlong) /
+            length;
+        if (cosine <= cosRadius) continue;
+        // The square of the distance from the puff's middle, as a share of
+        // its radius: 0 in the middle, 1 at the edge. With it, rise draws a
+        // half sphere.
+        final edgeShareSquared = (1 - cosine) / (1 - cosRadius);
+        final rise = math.sqrt(1 - edgeShareSquared);
+        if (peakHeight * rise <= heights.values[index]) continue;
+        heights.values[index] = peakHeight * rise;
+        hues.values[index] = puff.hue;
+        final leanTowardLight =
+            (lightAhead + slopeX * lightAcross + slopeY * lightAlong) / length;
+        shades.values[index] =
+            (leanTowardLight * sideWeight + rise * frontWeight).clamp(
+              -1.0,
+              1.0,
+            );
       }
     }
   }
