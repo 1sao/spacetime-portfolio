@@ -30,10 +30,28 @@ final sceneTexturesProvider = FutureProvider<SceneTextures>((ref) async {
   // so that the CPU works while the step compiles in the background.
   // Take the art tables' contrast and saturation out of the sky's colors, so
   // that each sky color maps back to its own art color.
+  final nebulaWatch = Stopwatch()..start();
   final sky = await Nebula.compute().toImage(
     ramps: skyRamps,
     lightToStore: (color) => color.withoutPixelArtContrastAndSaturation,
   );
+  // ignore: avoid_print
+  print('NEBULA_LOAD ${nebulaWatch.elapsedMilliseconds}');
+  Future.delayed(const Duration(seconds: 8), () async {
+    final times = <int>[];
+    for (var round = 0; round < 10; round++) {
+      final watch = Stopwatch()..start();
+      final image = await Nebula.compute().toImage(
+        ramps: skyRamps,
+        lightToStore: (color) => color.withoutPixelArtContrastAndSaturation,
+      );
+      times.add(watch.elapsedMilliseconds);
+      image.dispose();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+    // ignore: avoid_print
+    print('NEBULA_BENCH $times');
+  });
   final stopOwningSky = ref.ownOrStop(sky.dispose);
   final art = await PixelArtTables.compute(
     holeLayer: holeLayerRamps,
