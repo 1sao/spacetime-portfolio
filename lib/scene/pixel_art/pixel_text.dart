@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 
+import 'square_reveal.dart';
+
 /// Capital letters drawn with squares. It has no semantics.
 class PixelText extends StatelessWidget {
   const PixelText(
@@ -10,6 +12,7 @@ class PixelText extends StatelessWidget {
     super.key,
     required this.color,
     required this.height,
+    this.reveal,
   });
 
   /// The size of the letters' squares, in logical pixels: about 2, and whole
@@ -28,6 +31,9 @@ class PixelText extends StatelessWidget {
   /// Of the line. The letters are in its middle.
   final double height;
 
+  /// Shows the letters a few squares at a time. With null, they all show.
+  final PixelTextReveal? reveal;
+
   static bool canShow(String text) =>
       text.split('').every((letter) => letter == ' ' || _font[letter] != null);
 
@@ -40,31 +46,74 @@ class PixelText extends StatelessWidget {
             squareSize,
         height,
       ),
-      painter: _PixelTextPainter(text, color, squareSize),
+      painter: _PixelTextPainter(text, color, squareSize, reveal),
     );
   }
 }
 
+/// How [PixelText] shows its letters a few squares at a time: with [pattern],
+/// as [progress] runs from 0 to 1.
+class PixelTextReveal {
+  const PixelTextReveal({
+    required this.pattern,
+    required this.progress,
+    required this.isFromRight,
+    required this.leadingColor,
+    required this.beamColor,
+  });
+
+  final SquareReveal pattern;
+  final Animation<double> progress;
+
+  /// Whether the reveal starts at the right end of the text.
+  final bool isFromRight;
+
+  /// Of the squares of [RevealedSquareKind.leading].
+  final Color leadingColor;
+
+  /// Of the squares of [RevealedSquareKind.beam].
+  final Color beamColor;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PixelTextReveal &&
+      other.pattern == pattern &&
+      other.progress == progress &&
+      other.isFromRight == isFromRight &&
+      other.leadingColor == leadingColor &&
+      other.beamColor == beamColor;
+
+  @override
+  int get hashCode =>
+      Object.hash(pattern, progress, isFromRight, leadingColor, beamColor);
+}
+
 class _PixelTextPainter extends CustomPainter {
-  _PixelTextPainter(this.text, this.color, this.squareSize);
+  _PixelTextPainter(this.text, this.color, this.squareSize, this.reveal)
+    : super(repaint: reveal?.progress);
 
   final String text;
   final Color color;
   final double squareSize;
+  final PixelTextReveal? reveal;
 
   static const _shadow = Color(0xFF150B1C);
 
-  late final _squares = Squares(squareSize, [
+  late final List<Cell> _cells = [
     for (final (index, letter) in text.split('').indexed)
       for (final (row, bits) in (_font[letter] ?? const <int>[]).indexed)
         for (var column = 0; column < PixelText._glyphWidth; column++)
           if (bits >> (PixelText._glyphWidth - 1 - column) & 1 == 1)
-            Offset(
-              (index * (PixelText._glyphWidth + PixelText._letterSpace) +
-                      column) *
-                  squareSize,
-              row * squareSize,
+            (
+              column:
+                  index * (PixelText._glyphWidth + PixelText._letterSpace) +
+                  column,
+              row: row,
             ),
+  ];
+
+  late final _squares = Squares(squareSize, [
+    for (final cell in _cells) cell.topLeft(squareSize),
   ]);
 
   @override
@@ -73,10 +122,61 @@ class _PixelTextPainter extends CustomPainter {
         .floorToDouble();
     canvas
       ..save()
-      ..translate(squareSize, top + squareSize);
-    _squares.draw(canvas, _shadow);
-    canvas.translate(-squareSize, -squareSize);
-    _squares.draw(canvas, color);
+      ..translate(0, top);
+    final reveal = this.reveal;
+    if (reveal == null || reveal.progress.value >= 1) {
+      _paintWithShadow(canvas, _squares, color);
+    } else {
+      _paintRevealed(canvas, reveal);
+    }
+    canvas.restore();
+  }
+
+  void _paintRevealed(Canvas canvas, PixelTextReveal reveal) {
+    final shown = reveal.pattern.squaresAt(
+      reveal.progress.value,
+      squares: _cells,
+      columns:
+          text.length * (PixelText._glyphWidth + PixelText._letterSpace) -
+          PixelText._letterSpace,
+      rows: PixelText._glyphHeight,
+      groupColumns: PixelText._glyphWidth + PixelText._letterSpace,
+      isFromRight: reveal.isFromRight,
+    );
+    Squares squaresOf(RevealedSquareKind kind, int size) =>
+        Squares(size * squareSize, [
+          for (final square in shown)
+            if (square.kind == kind && square.size == size)
+              square.cell.topLeft(squareSize),
+        ]);
+    final sizes = {for (final square in shown) square.size};
+    final lettersByColor = [
+      for (final size in sizes) ...[
+        (squaresOf(.settled, size), color),
+        (squaresOf(.leading, size), reveal.leadingColor),
+      ],
+    ];
+    // The beam lies under the letters, and has no shadow.
+    squaresOf(.beam, 1).draw(canvas, reveal.beamColor);
+    _paintShadows(canvas, [for (final (squares, _) in lettersByColor) squares]);
+    for (final (squares, color) in lettersByColor) {
+      squares.draw(canvas, color);
+    }
+  }
+
+  void _paintWithShadow(Canvas canvas, Squares squares, Color color) {
+    _paintShadows(canvas, [squares]);
+    squares.draw(canvas, color);
+  }
+
+  // Paint every shadow before any letter, so that no shadow covers a letter.
+  void _paintShadows(Canvas canvas, List<Squares> letters) {
+    canvas
+      ..save()
+      ..translate(squareSize, squareSize);
+    for (final squares in letters) {
+      squares.draw(canvas, _shadow);
+    }
     canvas.restore();
   }
 
@@ -84,7 +184,13 @@ class _PixelTextPainter extends CustomPainter {
   bool shouldRepaint(_PixelTextPainter oldDelegate) =>
       oldDelegate.text != text ||
       oldDelegate.color != color ||
-      oldDelegate.squareSize != squareSize;
+      oldDelegate.squareSize != squareSize ||
+      oldDelegate.reveal != reveal;
+}
+
+extension on Cell {
+  Offset topLeft(double squareSize) =>
+      Offset(column * squareSize, row * squareSize);
 }
 
 /// Squares of [size], in logical pixels, drawn with one call.
