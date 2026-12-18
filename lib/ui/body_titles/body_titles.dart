@@ -114,7 +114,13 @@ class _TitlesAndLeaders extends HookConsumerWidget {
     return Stack(
       fit: .expand,
       children: [
-        CustomPaint(painter: LeaderPainter(leaders, reveals)),
+        CustomPaint(
+          painter: LeaderPainter(
+            leaders,
+            reveals,
+            devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+          ),
+        ),
         for (final (index, MapEntry(key: section, value: body))
             in bodiesBySection.entries.indexed)
           BodyHitCircle(

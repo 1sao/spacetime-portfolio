@@ -7,18 +7,28 @@
 // lib/scene/render/bodies/kepler_textures.dart. Each one tiles, and has a
 // border of one texel copied from the opposite edge, so that bilinear
 // filtering wraps (Flutter's samplers clamp).
-//   uKind 0: the surface, 1024 texels. R: streaks, for the clouds. G:
+//   uKind 0: the surface, 256 texels. R: streaks, for the clouds. G:
 //            rounded blobs with dark gaps between, for the land. B:
 //            slow changes that set how much land is dry and how much the
 //            clouds swirl.
-//   uKind 1: noise in each channel, 64 texels.
-//   uKind 2: dark patches for the land in its red channel, 512 texels.
+//   uKind 1: noise in each channel, 8 texels.
+//   uKind 2: dark patches for the land in its red channel, 64 texels.
 // uResolution is the texels across, with the border.
 
 #include <flutter/runtime_effect.glsl>
 
 uniform vec2 uResolution;
 uniform float uKind;
+// The strength of each layer of fbm, compared with the layer before.
+uniform float uLayerStrength;
+// The size below which fbm leaves out a layer: the layer's cells, in texels
+// of the land.
+uniform float uSmallestCellTexels;
+// How many times as densely as the land the planet reads the clouds and the
+// dark patches. Scale uSmallestCellTexels by these, so that they keep no
+// smaller shapes than the land.
+const float cloudDensity = 4.0;
+const float patchDensity = 2.0;
 
 out vec4 fragColor;
 
@@ -53,16 +63,23 @@ float gnoise(vec2 p, vec2 per, float seed) {
   return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
-float fbm(vec2 p, vec2 per, float seed) {
-  float s = 0.0;
-  float amp = 0.5;
+float fbm(vec2 p, vec2 per, float seed, float smallestCellTexels) {
+  float sum = 0.0;
+  float strength = 0.5;
+  float squaredStrengths = 0.0;
+  float cellTexels = (uResolution.x - 2.0) / max(per.x, per.y);
   for (int k = 0; k < 7; k++) {
-    s += amp * gnoise(p, per, seed + float(k) * 17.0);
+    if (k > 0 && cellTexels < smallestCellTexels) break;
+    sum += strength * gnoise(p, per, seed + float(k) * 17.0);
+    squaredStrengths += strength * strength;
     p *= 2.0;
     per *= 2.0;
-    amp *= 0.5;
+    strength *= uLayerStrength;
+    cellTexels *= 0.5;
   }
-  return s;
+  // Keep the spread of the seven layers at half strength each, because the
+  // textures below are tuned to it.
+  return sum * 0.57735 / sqrt(squaredStrengths);
 }
 
 // The fbm above has a standard deviation of about 0.12. Each texture below
@@ -73,8 +90,12 @@ float fbm(vec2 p, vec2 per, float seed) {
 float clouds(vec2 uv) {
   vec2 per = vec2(3.0, 12.0);
   vec2 p = uv * per;
-  vec2 w = vec2(fbm(p, per, 1.0), fbm(p + 5.2, per, 2.0));
-  float v = fbm(p + w * 1.5, per, 3.0);
+  float smallest = uSmallestCellTexels * cloudDensity;
+  vec2 w = vec2(
+    fbm(p, per, 1.0, smallest),
+    fbm(p + 5.2, per, 2.0, smallest)
+  );
+  float v = fbm(p + w * 1.5, per, 3.0, smallest);
   return clamp(0.28 + 1.83 * v, 0.0, 1.0);
 }
 
@@ -84,8 +105,8 @@ float land(vec2 uv) {
   const float cells = 6.0;
   vec2 p = uv * cells;
   p += 0.6 * vec2(
-    fbm(uv * 4.0, vec2(4.0), 7.0),
-    fbm(uv * 4.0 + 3.1, vec2(4.0), 8.0)
+    fbm(uv * 4.0, vec2(4.0), 7.0, uSmallestCellTexels),
+    fbm(uv * 4.0 + 3.1, vec2(4.0), 8.0, uSmallestCellTexels)
   );
   vec2 i = floor(p);
   vec2 f = p - i;
@@ -112,14 +133,19 @@ float land(vec2 uv) {
     smoothstep(0.02, 0.25, sqrt(d2) - sqrt(d1));
   float bright = hash12(id + 37.0);
   float z = mix(0.08, 0.06 + 0.72 * pow(bright, 1.5), stone);
-  z += 0.2 * fbm(uv * 16.0, vec2(16.0), 9.0);
+  z += 0.2 * fbm(uv * 16.0, vec2(16.0), 9.0, uSmallestCellTexels);
   return clamp(z, 0.0, 1.0);
 }
 
 // Dark patches: red median 0.30, quartiles 0.23 and 0.40; green and blue
 // 0.73 and 0.52 of it.
 vec3 rust(vec2 uv) {
-  float n = fbm(uv * 8.0, vec2(8.0), 13.0);
+  float n = fbm(
+    uv * 8.0,
+    vec2(8.0),
+    13.0,
+    uSmallestCellTexels * patchDensity
+  );
   float r = clamp(0.3 * exp(3.1 * n), 0.0, 1.0);
   return vec3(r, r * 0.73, r * 0.52);
 }
@@ -130,7 +156,8 @@ void main() {
   vec2 uv = (j + 0.5) / n;
   if (uKind == 0.0) {
     float blurry =
-      clamp(0.28 + 0.25 * fbm(uv * 4.0, vec2(4.0), 21.0), 0.0, 1.0);
+      0.28 + 0.25 * fbm(uv * 4.0, vec2(4.0), 21.0, uSmallestCellTexels);
+    blurry = clamp(blurry, 0.0, 1.0);
     fragColor = vec4(clouds(uv), land(uv), blurry, 1.0);
   } else if (uKind == 1.0) {
     fragColor = vec4(hash42(j + 0.5).rgb, 1.0);

@@ -87,6 +87,10 @@ class Camera {
   final DirectionAndDistance fromTarget;
   final Vector3 position;
   final Vector3 forward;
+
+  /// The angle in rad from +z to [forward], turning toward +x, from -π to π.
+  double get yaw => math.atan2(forward.x, forward.z);
+
   final Vector3 right;
   final Vector3 up;
 
