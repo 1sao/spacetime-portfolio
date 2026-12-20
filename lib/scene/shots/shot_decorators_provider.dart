@@ -39,17 +39,21 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
     isSceneShown: ref.valueListenable(isSceneShownProvider(SceneDetail.hole)),
     isMotionReduced: isMotionReduced,
   );
-  // The bodies line up in the arrival, so it waits for them. It also waits
-  // for the cover, so that the dither and the moves do not mix.
-  final isSceneShown = combine2(
-    ref.valueListenable(isSceneShownProvider(SceneDetail.full)),
-    loadingCover.isOver,
-    (isFullShown, isCoverOver) => isFullShown && isCoverOver,
+  // The bodies line up in the arrival, so it waits for them.
+  final isFullShown = ref.valueListenable(
+    isSceneShownProvider(SceneDetail.full),
   );
   final lineUp = ArrivalShotDecorator(
     const LineUpArrival(),
-    isSceneShown: isSceneShown,
+    isSceneShown: isFullShown,
     isMotionReduced: isMotionReduced,
+  );
+  // Move the camera only when the cover is gone, so that the dither shows
+  // on a still view.
+  final isCameraArrivalReady = combine2(
+    isFullShown,
+    loadingCover.isOver,
+    (isFullShown, isCoverOver) => isFullShown && isCoverOver,
   );
   final stationChangeInputs = combine3(
     scroll.pageOffset,
@@ -80,7 +84,7 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
     ref
         .watch(arrivalStyleProvider)
         .arrivalFor(ref.valueListenable(sceneScreenProvider)),
-    isSceneShown: isSceneShown,
+    isSceneShown: isCameraArrivalReady,
     isMotionReduced: isMotionReduced,
   );
   final highlightSpin = HighlightSpinShotDecorator(
@@ -95,7 +99,7 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
     followCursor.dispose();
     cameraArrival.dispose();
     highlightSpin.dispose();
-    isSceneShown.dispose();
+    isCameraArrivalReady.dispose();
     loadingCover.dispose();
   });
   return List.unmodifiable([
