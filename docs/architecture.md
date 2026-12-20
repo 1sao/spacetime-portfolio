@@ -320,9 +320,10 @@ range of the scroll, and the ranges meet end to end.
   them. Only transform and opacity animate, so the compositor runs it
   while shader compilation blocks the page. When the hole shows on the
   Landing, the grid kicks out once and falls into the hole, and the scene
-  shows between the tiles. The camera's move in the arrival is a reverse
-  dolly zoom; the debug panel can pick a swing-in, a dolly zoom or a tilt
-  down instead.
+  shows between the tiles. The bodies line up at once, but the camera's
+  move waits until the notice has left. The move is a reverse dolly zoom;
+  the debug panel can pick a swing-in, a dolly zoom or a tilt down
+  instead.
 - **Reading.** When the Landing does not show and the page has not
   scrolled for a moment, the camera's sway stops, and so does the spin of
   the bodies and of the disk. The stars twinkle more slowly.

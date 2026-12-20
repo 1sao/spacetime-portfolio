@@ -6,6 +6,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import '../space/frame_snapshot.dart';
 import '../viewport/lifecycle_resumed.dart';
 import 'frame_loop.dart';
+import 'loading_notice_gone.dart';
 import 'pixel_art/pixel_art_painting.dart';
 import 'remove_loading_notice.dart'
     if (dart.library.js_interop) 'remove_loading_notice_web.dart';
@@ -29,7 +30,14 @@ class SceneView extends HookConsumerWidget {
         _,
         isShown,
       ) {
-        if (isShown) removeLoadingNotice();
+        if (!isShown) return;
+        removeLoadingNotice(
+          onRemoved: () {
+            if (context.mounted) {
+              ref.read(isLoadingNoticeGoneProvider.notifier).markGone();
+            }
+          },
+        );
       }, fireImmediately: true).close,
       const [],
     );

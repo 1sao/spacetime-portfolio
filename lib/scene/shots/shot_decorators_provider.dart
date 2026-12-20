@@ -18,6 +18,7 @@ import '../../space/scroll/wobble_shot_decorator.dart';
 import '../../viewport/motion.dart';
 import '../framing/scene_screen.dart';
 import '../is_reading.dart';
+import '../loading_notice_gone.dart';
 import '../page_scroll.dart';
 import '../ref_value_listenable.dart';
 import '../render/loading/scene_detail.dart';
@@ -66,11 +67,18 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
     fractionOf: followCursorFractionOf,
     isMotionReduced: isMotionReduced,
   );
+  // Move the camera when the loading notice has left, so that its exit and
+  // the move do not mix.
+  final isCameraArrivalReady = combine2(
+    isSceneShown,
+    ref.valueListenable(isLoadingNoticeGoneProvider),
+    (isSceneShown, isNoticeGone) => isSceneShown && isNoticeGone,
+  );
   final cameraArrival = ArrivalShotDecorator(
     ref
         .watch(arrivalStyleProvider)
         .arrivalFor(ref.valueListenable(sceneScreenProvider)),
-    isSceneShown: isSceneShown,
+    isSceneShown: isCameraArrivalReady,
     isMotionReduced: isMotionReduced,
   );
   final highlightSpin = HighlightSpinShotDecorator(
@@ -84,6 +92,7 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
     wobble.dispose();
     followCursor.dispose();
     cameraArrival.dispose();
+    isCameraArrivalReady.dispose();
     highlightSpin.dispose();
   });
   return List.unmodifiable([
