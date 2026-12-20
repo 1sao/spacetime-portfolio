@@ -310,21 +310,18 @@ range of the scroll, and the ranges meet end to end.
   flies around the hole. Every other change, and every change with
   reduced motion, is a crossfade. Both turn back if the visitor does.
 - **Shot decorators.** The script gives a shot for each scroll offset.
-  Each frame, decorators change it in order: the loading cover, the
-  line-up of the bodies in the arrival at the Landing, the station
-  change, the drag on the Landing's sky, a slow sway away from the
-  Landing, a small turn toward the cursor on the Landing, the camera's
-  move in the arrival, and the spin of a highlighted body.
-- **Loading.** While the scene loads, the host page's loading notice
-  shows a small pixel art hole whose disk turns. Its frames are in one
-  image, and a stepped CSS transform shows them, so the compositor runs
-  it while shader compilation blocks the page. When the hole shows on
-  the Landing, the notice goes at once, and the scene starts under a
-  cover in the notice's color. The cover leaves in the crossfade's order
-  of art pixels. The bodies line up during the dither, but the camera's
-  move starts only when the cover is gone, so the dither shows on a still
-  view. The camera's move is a swing-in, a dolly zoom, a reverse dolly
-  zoom or a tilt down; the debug panel picks one.
+  Each frame, decorators change it in order: the line-up of the bodies in
+  the arrival at the Landing, the station change, the drag on the
+  Landing's sky, a slow sway away from the Landing, a small turn toward
+  the cursor on the Landing, the camera's move in the arrival, and the
+  spin of a highlighted body.
+- **Loading.** While the scene loads, the host page's loading notice is a
+  grid of tiles, and rings from the center lift them. Only transform and
+  opacity animate, so the compositor runs it while shader compilation
+  blocks the page. When the hole shows on the Landing, the tiles spiral
+  into the center, inner rings first, and the scene shows between them.
+  The camera's move in the arrival is a swing-in, a dolly zoom, a reverse
+  dolly zoom or a tilt down; the debug panel picks one.
 - **Reading.** When the Landing does not show and the page has not
   scrolled for a moment, the camera's sway stops, and so does the spin of
   the bodies and of the disk. The stars twinkle more slowly.
@@ -415,10 +412,10 @@ almost none of the site's words.
 
 ## Accessibility and motion
 
-- **Reduced motion** (`MediaQuery.disableAnimations`): no arrival and no
-  loading cover, no drift, no sway and no highlight spin, and every
-  station change is a crossfade. The loading notice's hole stands still,
-  and the notice fades out.
+- **Reduced motion** (`MediaQuery.disableAnimations`): no arrival, no
+  drift, no sway and no highlight spin, and every station change is a
+  crossfade. The loading notice's tiles stand still, and the notice fades
+  out.
 - **All the site's text is on the reading screen,** as text with real
   headings, so screen readers and the keyboard reach all of it without the
   scene. Body titles are real, focusable links. The scene is decorative.

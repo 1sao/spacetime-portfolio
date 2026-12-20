@@ -48,60 +48,139 @@
       font-display: swap;
     }
 
-    /* Covers the page until the app has drawn its scene. Only opacity
-       animates, so the compositor runs it while shader compilation blocks
-       the page. */
+    /* Covers the page until the app has drawn its scene: a grid of tiles
+       in which rings from the center lift the tiles. Only transform and
+       opacity animate, so the compositor runs it while shader compilation
+       blocks the page. */
     #loading-notice {
       position: fixed;
       inset: 0;
       z-index: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #181312;
+      overflow: hidden;
+      background: #0f0b0a;
       pointer-events: none;
     }
 
-    /* Hidden also from screen readers, if the app cannot remove it. */
-    #loading-notice.is-hidden {
-      opacity: 0;
-      visibility: hidden;
-      transition: opacity 300ms ease-out, visibility 0s 300ms;
+    /* One tile. The script below sets its ring and turns it about the
+       center of the page. Sizes are whole art pixels of 4 px. */
+    #loading-notice i {
+      position: absolute;
+      width: 40px;
+      height: 40px;
     }
 
-    /* Shows the text only when the load is slow. */
-    #loading-notice > div {
-      opacity: 0;
-      animation: loading-notice-appear 400ms ease-out 600ms forwards;
+    #loading-notice b {
+      position: absolute;
+      inset: 0 4px 4px 0;
+      background: #181312;
+      animation: loading-notice-lift 1.4s step-end calc(var(--ring) * 110ms)
+        infinite;
     }
 
-    #loading-notice span {
-      font: 600 20px Saira, sans-serif;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
-      color: #a99d84;
-      animation: loading-notice-pulse 1.2s ease-in-out infinite alternate;
+    #loading-notice b::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: #2e231d;
+      opacity: 0;
+      animation: loading-notice-glow 1.4s step-end calc(var(--ring) * 110ms)
+        infinite;
+    }
+
+    /* When the app has drawn its scene, the tiles spiral into the center,
+       inner rings first. The notice stays until the last tile is gone. */
+    #loading-notice.is-leaving {
+      background: transparent;
+      animation: loading-notice-leave var(--leave-duration) step-end forwards;
+    }
+
+    #loading-notice.is-leaving i {
+      animation: loading-notice-swallow 900ms steps(9)
+        calc(var(--ring) * 40ms) forwards;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
 
     @media (prefers-reduced-motion: reduce) {
-      #loading-notice span {
+      #loading-notice b,
+      #loading-notice b::after,
+      #loading-notice.is-leaving i {
         animation: none;
+      }
+
+      #loading-notice.is-leaving {
+        background: #0f0b0a;
+        animation: loading-notice-fade 300ms ease-out forwards;
       }
     }
 
-    @keyframes loading-notice-appear {
-      to { opacity: 1; }
+    /* Steps of one art pixel, held until the next step. */
+    @keyframes loading-notice-lift {
+      0%, 32%, 100% { transform: none; }
+      8%, 24% { transform: translateY(-4px); }
+      16% { transform: translateY(-8px); }
     }
 
-    @keyframes loading-notice-pulse {
-      to { opacity: 0.5; }
+    @keyframes loading-notice-glow {
+      0%, 32%, 100% { opacity: 0; }
+      8%, 24% { opacity: 0.5; }
+      16% { opacity: 1; }
+    }
+
+    @keyframes loading-notice-swallow {
+      to { transform: rotate(240deg) scale(0); }
+    }
+
+    @keyframes loading-notice-leave {
+      to { visibility: hidden; }
+    }
+
+    @keyframes loading-notice-fade {
+      to { opacity: 0; visibility: hidden; }
     }
   </style>
 </head>
 <body>
   <div id="loading-notice" role="status">
-    <div><span>Loading</span></div>
+    <span class="visually-hidden">Loading</span>
   </div>
+  <script>
+    // Fill the loading notice with tiles. A tile's ring is its distance from
+    // the center in tiles, and it turns about the center as it leaves.
+    (() => {
+      const notice = document.getElementById('loading-notice');
+      const size = 40;
+      const centerX = Math.round(innerWidth / 2);
+      const centerY = Math.round(innerHeight / 2);
+      const columns = Math.ceil(centerX / size) + 1;
+      const rows = Math.ceil(centerY / size) + 1;
+      let lastRing = 0;
+      for (let row = -rows; row <= rows; row++) {
+        for (let column = -columns; column <= columns; column++) {
+          const tile = document.createElement('i');
+          const left = centerX + column * size - size / 2;
+          const top = centerY + row * size - size / 2;
+          const ring = Math.round(Math.hypot(column, row));
+          lastRing = Math.max(lastRing, ring);
+          tile.style.left = `${left}px`;
+          tile.style.top = `${top}px`;
+          tile.style.setProperty('--ring', ring);
+          tile.style.transformOrigin =
+            `${centerX - left}px ${centerY - top}px`;
+          tile.append(document.createElement('b'));
+          notice.append(tile);
+        }
+      }
+      notice.style.setProperty('--leave-duration', `${lastRing * 40 + 900}ms`);
+    })();
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
