@@ -316,12 +316,13 @@ range of the scroll, and the ranges meet end to end.
   the cursor on the Landing, the camera's move in the arrival, and the
   spin of a highlighted body.
 - **Loading.** While the scene loads, the host page's loading notice is a
-  grid of tiles, and rings from the center lift them. Only transform and
-  opacity animate, so the compositor runs it while shader compilation
-  blocks the page. When the hole shows on the Landing, the tiles spiral
-  into the center, inner rings first, and the scene shows between them.
-  The camera's move in the arrival is a swing-in, a dolly zoom, a reverse
-  dolly zoom or a tilt down; the debug panel picks one.
+  grid of tiles in the sky's colors, and rings from the hole's place lift
+  them. Only transform and opacity animate, so the compositor runs it
+  while shader compilation blocks the page. When the hole shows on the
+  Landing, the grid kicks out once and falls into the hole, and the scene
+  shows between the tiles. The camera's move in the arrival is a reverse
+  dolly zoom; the debug panel can pick a swing-in, a dolly zoom or a tilt
+  down instead.
 - **Reading.** When the Landing does not show and the page has not
   scrolled for a moment, the camera's sway stops, and so does the spin of
   the bodies and of the disk. The stars twinkle more slowly.

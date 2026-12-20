@@ -49,7 +49,9 @@
     }
 
     /* Covers the page until the app has drawn its scene: a grid of tiles
-       in which rings from the center lift the tiles. Only transform and
+       in which rings from the hole's place lift the tiles. The colors are
+       the sky's: the empty sky, and the two darkest tones of its warm
+       ramp. Only transform and
        opacity animate, so the compositor runs it while shader compilation
        blocks the page. */
     #loading-notice {
@@ -57,12 +59,12 @@
       inset: 0;
       z-index: 1;
       overflow: hidden;
-      background: #0f0b0a;
+      background: #120a1c;
       pointer-events: none;
     }
 
-    /* One tile. The script below sets its ring and turns it about the
-       center of the page. Sizes are whole art pixels of 4 px. */
+    /* One tile. The script below sets its ring and scales it about the
+       hole's place. Sizes are whole art pixels of 4 px. */
     #loading-notice i {
       position: absolute;
       width: 40px;
@@ -72,7 +74,7 @@
     #loading-notice b {
       position: absolute;
       inset: 0 4px 4px 0;
-      background: #181312;
+      background: #221a36;
       animation: loading-notice-lift 1.4s step-end calc(var(--ring) * 110ms)
         infinite;
     }
@@ -81,22 +83,28 @@
       content: "";
       position: absolute;
       inset: 0;
-      background: #2e231d;
+      background: #412a55;
       opacity: 0;
       animation: loading-notice-glow 1.4s step-end calc(var(--ring) * 110ms)
         infinite;
     }
 
-    /* When the app has drawn its scene, the tiles spiral into the center,
-       inner rings first. The notice stays until the last tile is gone. */
+    /* When the app has drawn its scene, the grid stops, kicks out once,
+       and falls into the hole, inner rings a little first. The notice
+       stays until the last tile is gone. */
     #loading-notice.is-leaving {
       background: transparent;
       animation: loading-notice-leave var(--leave-duration) step-end forwards;
     }
 
+    #loading-notice.is-leaving b,
+    #loading-notice.is-leaving b::after {
+      animation: none;
+    }
+
     #loading-notice.is-leaving i {
-      animation: loading-notice-swallow 900ms steps(9)
-        calc(var(--ring) * 40ms) forwards;
+      animation: loading-notice-collapse 700ms calc(var(--ring) * 15ms)
+        forwards;
     }
 
     .visually-hidden {
@@ -116,7 +124,7 @@
       }
 
       #loading-notice.is-leaving {
-        background: #0f0b0a;
+        background: #120a1c;
         animation: loading-notice-fade 300ms ease-out forwards;
       }
     }
@@ -134,8 +142,18 @@
       16% { opacity: 1; }
     }
 
-    @keyframes loading-notice-swallow {
-      to { transform: rotate(240deg) scale(0); }
+    /* Scaling about the hole's place moves each tile along its line from
+       the hole: out a little, then in, faster and faster. */
+    @keyframes loading-notice-collapse {
+      0% {
+        transform: none;
+        animation-timing-function: ease-out;
+      }
+      20% {
+        transform: scale(1.06);
+        animation-timing-function: cubic-bezier(0.6, 0, 1, 0.4);
+      }
+      100% { transform: scale(0); }
     }
 
     @keyframes loading-notice-leave {
@@ -153,17 +171,22 @@
   </div>
   <script>
     // Fill the loading notice with tiles. A tile's ring is its distance from
-    // the center in tiles, and it turns about the center as it leaves.
+    // the hole's place in tiles, and it scales about that place as it leaves.
     (() => {
       const notice = document.getElementById('loading-notice');
       const size = 40;
-      const centerX = Math.round(innerWidth / 2);
-      const centerY = Math.round(innerHeight / 2);
-      const columns = Math.ceil(centerX / size) + 1;
-      const rows = Math.ceil(centerY / size) + 1;
+      // Where the Landing shows the hole on a wide and on a narrow window.
+      // The Landing can show it higher, to keep it above the text.
+      const isWide = innerWidth >= 840;
+      const centerX = Math.round(innerWidth * (isWide ? 0.5 : 0.3));
+      const centerY = Math.round(innerHeight * (isWide ? 0.32 : 0.36));
+      const columnsBefore = Math.ceil(centerX / size) + 1;
+      const columnsAfter = Math.ceil((innerWidth - centerX) / size) + 1;
+      const rowsBefore = Math.ceil(centerY / size) + 1;
+      const rowsAfter = Math.ceil((innerHeight - centerY) / size) + 1;
       let lastRing = 0;
-      for (let row = -rows; row <= rows; row++) {
-        for (let column = -columns; column <= columns; column++) {
+      for (let row = -rowsBefore; row <= rowsAfter; row++) {
+        for (let column = -columnsBefore; column <= columnsAfter; column++) {
           const tile = document.createElement('i');
           const left = centerX + column * size - size / 2;
           const top = centerY + row * size - size / 2;
@@ -178,7 +201,7 @@
           notice.append(tile);
         }
       }
-      notice.style.setProperty('--leave-duration', `${lastRing * 40 + 900}ms`);
+      notice.style.setProperty('--leave-duration', `${lastRing * 15 + 700}ms`);
     })();
   </script>
   <!--
