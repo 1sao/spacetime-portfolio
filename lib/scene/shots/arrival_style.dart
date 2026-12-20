@@ -15,7 +15,7 @@ class ArrivalStyleNotifier extends Notifier<ArrivalStyle> {
       ArrivalStyle.values.asNameMap()[const String.fromEnvironment(
         'ARRIVAL',
       )] ??
-      ArrivalStyle.swingIn;
+      ArrivalStyle.reverseDollyZoom;
 
   set style(ArrivalStyle style) => state = style;
 }
