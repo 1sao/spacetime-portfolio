@@ -114,6 +114,7 @@ extension on ArrivalStyle {
   Arrival arrivalFor(ValueListenable<Screen> screen) => switch (this) {
     .swingIn => const SwingInArrival(),
     .dollyZoom => const DollyZoomArrival(),
+    .reverseDollyZoom => const DollyZoomArrival.reverse(),
     .tiltDown => TiltDownArrival(screen),
   };
 }

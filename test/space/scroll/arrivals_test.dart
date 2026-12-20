@@ -17,6 +17,7 @@ void main() {
   for (final arrival in <Arrival>[
     const SwingInArrival(),
     const DollyZoomArrival(),
+    const DollyZoomArrival.reverse(),
   ]) {
     test('${arrival.runtimeType} starts away from the shot and ends on it', () {
       final start = cameraOf(arrival, remaining: 1);
@@ -39,15 +40,24 @@ void main() {
     );
   });
 
-  test('the dolly zoom keeps the target the same size on the screen', () {
-    final start = cameraOf(const DollyZoomArrival(), remaining: 1);
-    expect(
-      start.focalLength / start.fromTarget.distance,
-      nearlyEquals(
-        landing.camera.focalLength / landing.camera.fromTarget.distance,
-      ),
-    );
-  });
+  for (final (name, dollyZoom, isStartFarther) in [
+    ('dolly zoom', const DollyZoomArrival(), true),
+    ('reverse dolly zoom', const DollyZoomArrival.reverse(), false),
+  ]) {
+    test('the $name keeps the target the same size on the screen', () {
+      final start = cameraOf(dollyZoom, remaining: 1);
+      expect(
+        start.focalLength / start.fromTarget.distance,
+        nearlyEquals(
+          landing.camera.focalLength / landing.camera.fromTarget.distance,
+        ),
+      );
+      expect(
+        start.fromTarget.distance > landing.camera.fromTarget.distance,
+        isStartFarther,
+      );
+    });
+  }
 
   test('the loading cover starts whole and is gone at the end', () {
     const cover = LoadingCoverArrival();

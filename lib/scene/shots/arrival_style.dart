@@ -7,7 +7,7 @@ final arrivalStyleProvider =
 
 /// The camera move with which the scene arrives at the Landing. The debug
 /// panel and `--dart-define=ARRIVAL=<name>` choose it.
-enum ArrivalStyle { swingIn, dollyZoom, tiltDown }
+enum ArrivalStyle { swingIn, dollyZoom, reverseDollyZoom, tiltDown }
 
 class ArrivalStyleNotifier extends Notifier<ArrivalStyle> {
   @override

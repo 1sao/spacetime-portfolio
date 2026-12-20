@@ -1,11 +1,20 @@
 import 'arrival.dart';
 import 'scroll_script.dart';
 
-/// The camera starts farther from its target, zoomed in so that the target
-/// keeps its size, and moves in as it zooms out. The hole stays as it is
-/// while the sky behind it opens out.
+/// The camera moves along its line of sight and zooms against the move, so
+/// that the target keeps its size while the depth around it changes.
 class DollyZoomArrival implements Arrival {
-  const DollyZoomArrival();
+  /// The camera starts farther, zoomed in, and moves in. The sky behind the
+  /// hole opens out.
+  const DollyZoomArrival() : _startFactor = 3;
+
+  /// The camera starts nearer, zoomed out, and moves back. The sky behind
+  /// the hole closes in.
+  const DollyZoomArrival.reverse() : _startFactor = 0.4;
+
+  /// How many times its distance from its target the camera starts at, and
+  /// how many times its focal length.
+  final double _startFactor;
 
   @override
   double get durationSeconds => 3.2;
@@ -17,7 +26,3 @@ class DollyZoomArrival implements Arrival {
         .dollyZoomedBy(1 + remaining * (_startFactor - 1)),
   );
 }
-
-/// How many times farther from its target the camera starts, and how many
-/// times its focal length.
-const _startFactor = 3.0;
