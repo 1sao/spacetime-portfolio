@@ -14,7 +14,6 @@ class FrameSnapshot {
     required this.config,
     this.outgoingFrame,
     this.twinkleStep = 0,
-    this.loadingCoverOpacity = 0,
   }) : bodies = List.unmodifiable(bodies);
 
   FrameSnapshot.of(
@@ -26,7 +25,6 @@ class FrameSnapshot {
     required FrameConfig config,
     ({FrameSnapshot frame, double opacity})? outgoingFrame,
     int twinkleStep = 0,
-    double loadingCoverOpacity = 0,
   }) : this(
          elapsedSeconds: elapsedSeconds,
          clocks: clocks,
@@ -35,7 +33,6 @@ class FrameSnapshot {
          outgoingFrame: outgoingFrame,
          config: config,
          twinkleStep: twinkleStep,
-         loadingCoverOpacity: loadingCoverOpacity,
          bodies: [
            for (final body in bodies)
              body.poseAt(
@@ -63,10 +60,6 @@ class FrameSnapshot {
   /// How many times the stars have twinkled. Both frames of a crossfade get
   /// the same count, so that their stars twinkle together.
   final int twinkleStep;
-
-  /// The share of the scene's art pixels that a cover in the loading
-  /// notice's color still hides, from 0 to 1.
-  final double loadingCoverOpacity;
 
   /// In page order.
   final List<BodyPose> bodies;

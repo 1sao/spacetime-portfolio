@@ -26,10 +26,7 @@ class ArrivalShotDecorator implements ShotDecorator {
 
   var _hasStarted = false;
 
-  /// Whether the arrival is over or skipped.
-  late final CombinedValue<bool> isOver = _progress.map(
-    (progress) => progress == 1,
-  );
+  bool get _isOver => _progress.value == 1;
 
   @override
   late final CombinedValue<bool> isTickNeeded = combine2(
@@ -41,7 +38,6 @@ class ArrivalShotDecorator implements ShotDecorator {
   @override
   void dispose() {
     isTickNeeded.dispose();
-    isOver.dispose();
     _progress.dispose();
   }
 
@@ -59,7 +55,7 @@ class ArrivalShotDecorator implements ShotDecorator {
       if (_hasStarted) _advance(secondsSinceLastFrame);
       _hasStarted = true;
     }
-    if (isOver.value) return shot;
+    if (_isOver) return shot;
     return arrival.shotAt(shot, remaining: 1 - easeOutCubic(_progress.value));
   }
 

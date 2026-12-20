@@ -29,15 +29,7 @@ class SceneView extends HookConsumerWidget {
         _,
         isShown,
       ) {
-        if (!isShown) return;
-        // Remove the notice at once over the loading cover. The cover has the
-        // notice's color, so a fade would show no change.
-        final frame = ref.read(frameSnapshotListenableProvider).value;
-        if (frame.loadingCoverOpacity > 0) {
-          removeLoadingNoticeAtOnce();
-        } else {
-          removeLoadingNotice();
-        }
+        if (isShown) removeLoadingNotice();
       }, fireImmediately: true).close,
       const [],
     );

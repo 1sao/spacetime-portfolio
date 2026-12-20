@@ -3,12 +3,10 @@ import 'dart:ui';
 import '../../space/frame_snapshot.dart';
 import '../pixel_art/art_pixel_grid.dart';
 import '../pixel_art/crossfade.dart';
-import 'loading/loading_cover_color.dart';
 import 'scene_renderer.dart';
 
 /// Draws a frame with [current]. During a crossfade, it then draws the frame
 /// that fades out ([FrameSnapshot.outgoingFrame]) over it with [outgoing].
-/// Last, it draws what is left of the loading cover.
 class CrossfadeSceneRenderer implements SceneRenderer {
   const CrossfadeSceneRenderer({
     required this.current,
@@ -22,23 +20,6 @@ class CrossfadeSceneRenderer implements SceneRenderer {
 
   @override
   void paint(
-    Canvas canvas,
-    FrameSnapshot frame,
-    ArtPixelGrid grid, {
-    required List<Rect> parts,
-  }) {
-    _paintFrames(canvas, frame, grid, parts: parts);
-    final coverOpacity = frame.loadingCoverOpacity;
-    if (coverOpacity > 0) {
-      canvas
-        ..saveLayer(null, Paint())
-        ..drawColor(loadingCoverColor, .src);
-      crossfade.apply(canvas, coverOpacity, artPixel: 1 / grid.scale);
-      canvas.restore();
-    }
-  }
-
-  void _paintFrames(
     Canvas canvas,
     FrameSnapshot frame,
     ArtPixelGrid grid, {

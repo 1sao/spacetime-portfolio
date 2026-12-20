@@ -10,7 +10,6 @@ import '../../space/scroll/dolly_zoom_arrival.dart';
 import '../../space/scroll/follow_cursor_shot_decorator.dart';
 import '../../space/scroll/highlight_spin_shot_decorator.dart';
 import '../../space/scroll/line_up_arrival.dart';
-import '../../space/scroll/loading_cover_arrival.dart';
 import '../../space/scroll/shot_decorator.dart';
 import '../../space/scroll/station_change_shot_decorator.dart';
 import '../../space/scroll/swing_in_arrival.dart';
@@ -32,28 +31,15 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
   final scroll = ref.watch(pageScrollControllerProvider);
   final cursor = ref.watch(cursorPositionProvider);
   final isMotionReduced = ref.valueListenable(isMotionReducedProvider);
-  // Start the cover as the hole shows, because the loading notice leaves
-  // then.
-  final loadingCover = ArrivalShotDecorator(
-    const LoadingCoverArrival(),
-    isSceneShown: ref.valueListenable(isSceneShownProvider(SceneDetail.hole)),
-    isMotionReduced: isMotionReduced,
-  );
   // The bodies line up in the arrival, so it waits for them.
-  final isFullShown = ref.valueListenable(
+  final isSceneShown = ref.valueListenable(
     isSceneShownProvider(SceneDetail.full),
   );
+
   final lineUp = ArrivalShotDecorator(
     const LineUpArrival(),
-    isSceneShown: isFullShown,
+    isSceneShown: isSceneShown,
     isMotionReduced: isMotionReduced,
-  );
-  // Move the camera only when the cover is gone, so that the dither shows
-  // on a still view.
-  final isCameraArrivalReady = combine2(
-    isFullShown,
-    loadingCover.isOver,
-    (isFullShown, isCoverOver) => isFullShown && isCoverOver,
   );
   final stationChangeInputs = combine3(
     scroll.pageOffset,
@@ -84,7 +70,7 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
     ref
         .watch(arrivalStyleProvider)
         .arrivalFor(ref.valueListenable(sceneScreenProvider)),
-    isSceneShown: isCameraArrivalReady,
+    isSceneShown: isSceneShown,
     isMotionReduced: isMotionReduced,
   );
   final highlightSpin = HighlightSpinShotDecorator(
@@ -99,11 +85,8 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
     followCursor.dispose();
     cameraArrival.dispose();
     highlightSpin.dispose();
-    isCameraArrivalReady.dispose();
-    loadingCover.dispose();
   });
   return List.unmodifiable([
-    loadingCover,
     lineUp,
     stationChange,
     drag,

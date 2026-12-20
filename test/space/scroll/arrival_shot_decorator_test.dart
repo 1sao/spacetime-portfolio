@@ -45,15 +45,6 @@ void main() {
     final run = _ArrivalRun(isSceneShown: true, isMotionReduced: true);
     expect(run.remainingAt(0, seconds: frameSeconds), nearlyEquals(0));
     expect(run.arrival.isTickNeeded.value, isFalse);
-    expect(run.arrival.isOver.value, isTrue);
-  });
-
-  test('the arrival is over only when it has played to its end', () {
-    final run = _ArrivalRun(isSceneShown: true);
-    run.remainingAfter(seconds: 1);
-    expect(run.arrival.isOver.value, isFalse);
-    run.remainingAfter(seconds: 2);
-    expect(run.arrival.isOver.value, isTrue);
   });
 
   test('if the page leaves the Landing before the scene is shown, the '

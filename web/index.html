@@ -69,55 +69,22 @@
       transition: opacity 300ms ease-out, visibility 0s 300ms;
     }
 
-    /* Shows the loader only when the load is slow. */
+    /* Shows the text only when the load is slow. */
     #loading-notice > div {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 16px;
       opacity: 0;
       animation: loading-notice-appear 400ms ease-out 600ms forwards;
     }
 
-    /* Pixel art: one image pixel is one art pixel, 4 px here as in the
-       scene. The hole's frames sit side by side in one image, and a
-       stepped transform shows one at a time, so the compositor runs it
-       while shader compilation blocks the page. */
-    #loading-notice .hole {
-      width: 116px;
-      height: 68px;
-      overflow: hidden;
-    }
-
-    #loading-notice .hole img {
-      display: block;
-      width: 1856px;
-      height: 68px;
-      image-rendering: pixelated;
-      animation: loading-notice-turn 1.6s steps(16) infinite;
-    }
-
-    /* The letters of PixelText, with squares of 2 px as on the titles. */
-    #loading-notice .word {
-      display: block;
-      width: 84px;
-      height: 16px;
-      image-rendering: pixelated;
-      animation: loading-notice-pulse 1.2s steps(4) infinite alternate;
-    }
-
-    .visually-hidden {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
+    #loading-notice span {
+      font: 600 20px Saira, sans-serif;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: #a99d84;
+      animation: loading-notice-pulse 1.2s ease-in-out infinite alternate;
     }
 
     @media (prefers-reduced-motion: reduce) {
-      #loading-notice .hole img,
-      #loading-notice .word {
+      #loading-notice span {
         animation: none;
       }
     }
@@ -129,19 +96,11 @@
     @keyframes loading-notice-pulse {
       to { opacity: 0.5; }
     }
-
-    @keyframes loading-notice-turn {
-      to { transform: translateX(-100%); }
-    }
   </style>
 </head>
 <body>
   <div id="loading-notice" role="status">
-    <div>
-      <div class="hole"><img src="loading/hole.png" alt=""></div>
-      <img class="word" src="loading/word.png" alt="">
-      <span class="visually-hidden">Loading</span>
-    </div>
+    <div><span>Loading</span></div>
   </div>
   <!--
     You can customize the "flutter_bootstrap.js" script.
