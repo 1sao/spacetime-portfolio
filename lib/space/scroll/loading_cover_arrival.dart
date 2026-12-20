@@ -7,7 +7,7 @@ class LoadingCoverArrival implements Arrival {
   const LoadingCoverArrival();
 
   @override
-  double get durationSeconds => 0.8;
+  double get durationSeconds => 1.6;
 
   @override
   Shot shotAt(Shot shot, {required double remaining}) =>

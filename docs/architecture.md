@@ -321,8 +321,9 @@ range of the scroll, and the ranges meet end to end.
   it while shader compilation blocks the page. When the hole shows on
   the Landing, the notice goes at once, and the scene starts under a
   cover in the notice's color. The cover leaves in the crossfade's order
-  of art pixels. The camera's move in the arrival is a swing-in, a dolly
-  zoom or a tilt down; the debug panel picks one.
+  of art pixels. The line-up and the camera's move start when the cover
+  is gone, so that the dither and the moves do not mix. The camera's move
+  is a swing-in, a dolly zoom or a tilt down; the debug panel picks one.
 - **Reading.** When the Landing does not show and the page has not
   scrolled for a moment, the camera's sway stops, and so does the spin of
   the bodies and of the disk. The stars twinkle more slowly.
