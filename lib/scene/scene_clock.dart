@@ -6,13 +6,13 @@ import '../space/clocks.dart';
 import '../viewport/lifecycle_resumed.dart';
 import '../viewport/motion.dart';
 import 'framing/scroll_script_provider.dart';
-import 'is_reading.dart';
+import 'is_visitor_reading.dart';
 import 'page_scroll.dart';
 import 'ref_value_listenable.dart';
 
 /// The time runs on across the ticker's stops and across rebuilds of the frame.
 final sceneClockProvider = Provider.autoDispose<SceneClock>((ref) {
-  final isReading = ref.watch(isReadingProvider);
+  final isVisitorReading = ref.watch(isVisitorReadingProvider);
   final script = ref.valueListenable(scrollScriptProvider);
   final pageOffset = ref.watch(pageScrollControllerProvider).pageOffset;
   final clock = SceneClock(
@@ -20,8 +20,8 @@ final sceneClockProvider = Provider.autoDispose<SceneClock>((ref) {
     // On the Landing the bodies are a few art pixels across, where a turning
     // surface looks noisy. They turn there only when highlighted.
     isSpinHeld: () =>
-        isReading.value || script.value.isLandingAt(pageOffset.value),
-    twinkleStepsPerSecond: () => isReading.value
+        isVisitorReading.value || script.value.isLandingAt(pageOffset.value),
+    twinkleStepsPerSecond: () => isVisitorReading.value
         ? _twinkleStepsPerSecondWhileReading
         : _twinkleStepsPerSecond,
   );
@@ -59,8 +59,6 @@ class SceneClock extends ChangeNotifier implements ValueListenable<SceneTime> {
   SceneTime get value => _value;
   var _value = const SceneTime(elapsedSeconds: 0, spinDrift: 0);
 
-  // Added up tick by tick, because the rate changes when the visitor starts
-  // or stops reading. The elapsed time times the rate would jump then.
   var _twinkleSteps = 0.0;
 
   void addTickReason(ValueListenable<bool> isTickNeeded) {

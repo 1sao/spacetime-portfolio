@@ -172,6 +172,7 @@ lib/
   telemetry/   the events that Umami counts, how long each part of the
                page shows, and Sentry's crash reports
   debug/       debug tools, kept apart from the rest
+  utils/       small helpers that are not about the site or the scene
   router.dart  the routes
   coerce.dart  Kotlin's coerceAtLeast and coerceAtMost for numbers
   providers.dart

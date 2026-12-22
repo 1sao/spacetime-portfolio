@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spacetime_portfolio/space/still_value.dart';
+import 'package:spacetime_portfolio/utils/still_value.dart';
 
 void main() {
   const settleTime = Duration(milliseconds: 800);
