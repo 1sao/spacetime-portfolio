@@ -12,6 +12,7 @@
 // Only for its uniforms, which BodyUniforms sets for every look.
 #include "include/body_light.glsl"
 #include "include/hole_light.glsl"
+#include "include/hole_path.glsl"
 #include "include/hole_pass.glsl"
 
 float distanceToBody(vec3 origin, vec3 direction) {
@@ -23,9 +24,11 @@ vec4 shadeBody(vec2 pixel, vec3 origin, vec3 direction) {
 }
 
 #include "include/body_layer.glsl"
+#include "include/pixel_art.glsl"
 
 out vec4 fragColor;
 
 void main() {
-  fragColor = bodyLayerColor(pixelAt(FlutterFragCoord().xy));
+  fragColor =
+    pixelArtLayerColor(bodyLayerColor(pixelAt(FlutterFragCoord().xy)));
 }

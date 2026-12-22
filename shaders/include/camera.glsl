@@ -1,16 +1,11 @@
 // The camera.
 
-// For a soft scene, which is drawn smaller and scaled up (SceneSoftness in
-// lib/space/scene_softness.dart): its size as a fraction of the window's, and
-// the border around it, in its own pixels. The border is out of the window.
+// The size of the drawn scene as a fraction of the screen's: the scene is
+// drawn small and grown to the screen as pixel art.
 uniform float uScale;
-uniform float uBorder;
 
 // Where the camera's target lands, in logical pixels from the top left.
 uniform vec2 uTargetPixel;
-// Drawn pixels for each logical pixel: device pixels, or fewer for a soft
-// scene.
-uniform float uPixelRatio;
 // How far the camera zooms in, in logical pixels (Camera.focalLength): a
 // point s units to the side for each unit ahead lands uFocalLength * s pixels
 // from uTargetPixel.
@@ -25,7 +20,7 @@ uniform vec3 uUp;
 
 // The pixel of the screen, in logical pixels, that is drawn at fragCoord.
 vec2 pixelAt(vec2 fragCoord) {
-  return (fragCoord - uBorder) / uScale;
+  return fragCoord / uScale;
 }
 
 // The direction of the ray from the camera through pixel, of length 1.

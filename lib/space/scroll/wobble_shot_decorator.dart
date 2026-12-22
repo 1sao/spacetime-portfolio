@@ -14,13 +14,21 @@ class WobbleShotDecorator implements ShotDecorator {
   WobbleShotDecorator({
     required double Function(PositionedStation station) fractionOf,
     required this.isMotionReduced,
+    required this.isHeld,
   }) : _fraction = EasedStationFraction(
          fractionOf,
          halfLifeSeconds: _fractionHalfLifeSeconds,
        );
 
   final ValueListenable<bool> isMotionReduced;
+
+  /// While true, the sway stays where it is.
+  final ValueListenable<bool> isHeld;
+
   final EasedStationFraction _fraction;
+
+  /// The seconds that the sway has stayed where it was.
+  var _heldSeconds = 0.0;
 
   @override
   ValueListenable<bool> get isTickNeeded => _fraction.isChanging;
@@ -40,7 +48,10 @@ class WobbleShotDecorator implements ShotDecorator {
       return shot;
     }
     _fraction.follow(shot.station, seconds: secondsSinceLastFrame);
-    return shot.turnedBy(_swayAt(elapsedSeconds) * _fraction.value);
+    if (isHeld.value) _heldSeconds += secondsSinceLastFrame;
+    return shot.turnedBy(
+      _swayAt(elapsedSeconds - _heldSeconds) * _fraction.value,
+    );
   }
 }
 

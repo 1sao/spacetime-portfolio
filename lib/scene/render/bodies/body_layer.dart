@@ -2,17 +2,21 @@ import 'dart:ui';
 
 import 'package:vector_math/vector_math_64.dart' show Vector3;
 
+import '../../../space/camera/camera.dart';
 import '../../../space/camera/screen_extent.dart';
 import '../../../space/frame_snapshot.dart';
 import '../../../space/system/body.dart';
 import '../../../space/system/body_look.dart';
+import '../../pixel_art/art_pixel_grid.dart';
+import '../../pixel_art/pixel_art_table.dart';
+import '../../pixel_art/surface_cells.dart';
 import '../hole/hole_textures.dart';
 import '../hole/hole_uniforms.dart';
 import '../hole/lensing_radius.dart';
 import '../looks.dart';
 import '../rects_outside.dart';
-import '../scene_resolution.dart';
 import '../shader/camera_uniforms.dart';
+import '../shader/checked_uniforms.dart';
 import '../shader/samplers.dart';
 import 'body_uniforms.dart';
 import 'planet_textures.dart';
@@ -26,85 +30,114 @@ const flatLayerAsset = 'shaders/flat_layer.frag';
 class BodyLayer {
   BodyLayer(
     FragmentProgram program,
-    BodyLook look,
-    Looks looks, {
+    BodyLook look, {
+    required HoleLook holeLook,
+    required Lighting lighting,
     required PlanetTextures? planetTextures,
     required HoleTextures holeTextures,
+    required PixelArtTable artTable,
   }) : this._(
          program.fragmentShader(),
          look,
-         looks,
+         holeLook,
+         lighting,
          planetTextures,
          holeTextures,
+         artTable,
        );
 
   BodyLayer._(
     this.fragmentShader,
     BodyLook look,
-    Looks looks,
+    HoleLook holeLook,
+    Lighting lighting,
     PlanetTextures? planetTextures,
     HoleTextures holeTextures,
+    PixelArtTable artTable,
   ) : _images = [...?planetTextures?.images, ...holeTextures.images],
       _camera = CameraUniforms(fragmentShader),
-      _hole = HoleUniforms(fragmentShader, looks.hole),
-      _body = BodyUniforms(fragmentShader, look, looks.lighting),
-      _samplers = Samplers(fragmentShader) {
+      _hole = HoleUniforms(fragmentShader, holeLook),
+      _body = BodyUniforms(fragmentShader, look, lighting),
+      _artTable = artTable.image,
+      _samplers = Samplers(fragmentShader),
+      _surfaceCells = look is KeplerLook
+          ? fragmentShader.getSingleUniformFloat('uSurfaceCells')
+          : null {
     planetTextures?.setSizes(fragmentShader);
   }
 
   final FragmentShader fragmentShader;
+
   final List<Image> _images;
   final CameraUniforms _camera;
   final HoleUniforms _hole;
   final BodyUniforms _body;
+  final Image _artTable;
   final Samplers _samplers;
 
-  /// The boxes that the body in [pose] is drawn in, in the drawn scene's
-  /// logical pixels: its own box, and the rest of the lensing sphere's box,
-  /// where the bent rays can show it. The boxes do not overlap, so no pixel
-  /// is drawn twice.
+  /// `uSurfaceCells`, for a Kepler planet.
+  final UniformFloatSlot? _surfaceCells;
+
+  /// The boxes that [pose] is drawn in, in art pixels: its own box, and the
+  /// rest of the lensing sphere's box, for its bent rays. Both move as
+  /// [bodyOnGrid].
   List<Rect> boxesOf(
-    BodyPose pose,
     FrameSnapshot frame,
-    SceneResolution resolution,
-  ) {
-    final bodyBox = frame.boxOfSphere(
-      pose.sphere.center,
-      pose.reach,
-      resolution,
-    );
-    final lensingBox = frame.boxOfSphere(
-      Vector3.zero(),
-      lensingRadius,
-      resolution,
-    );
+    BodyPose pose,
+    ArtPixelGrid grid, {
+    required LayerOnGrid bodyOnGrid,
+  }) {
+    final shift = bodyOnGrid.drawnToSnapped * grid.scale;
+    final body = frame
+        .boxOfSphere(pose.sphere.center, pose.reach, grid)
+        .shift(shift);
+    final lensing = frame
+        .boxOfSphere(Vector3.zero(), lensingRadius, grid)
+        .shift(shift);
     return [
-      bodyBox,
-      ...lensingBox.rectsOutside([bodyBox]),
+      body,
+      ...lensing.rectsOutside([body]),
     ];
   }
 
-  void set(BodyPose pose, FrameSnapshot frame, SceneResolution resolution) {
-    _camera.set(frame, resolution);
-    _hole.set(spinTime: frame.clocks.holeSpinTime);
+  void set(
+    FrameSnapshot frame,
+    BodyPose pose,
+    ArtPixelGrid grid, {
+    required Offset drawnToSnapped,
+    required double holeSpinTime,
+  }) {
+    _camera.set(frame, grid, drawnToSnapped: drawnToSnapped);
+    _hole.set(spinTime: holeSpinTime);
     _body.set(pose, frame.camera);
-    _samplers.set(_images);
+    _surfaceCells?.set(_cellsOf(pose, frame.camera, grid));
+    _samplers.set([..._images, _artTable]);
   }
 
   void dispose() => fragmentShader.dispose();
 }
 
+/// The cells around the equator of [pose], or 0 if the body is not fully in
+/// front of [camera].
+double _cellsOf(BodyPose pose, Camera camera, ArtPixelGrid grid) {
+  final depth = (pose.sphere.center - camera.position).dot(camera.forward);
+  if (depth <= pose.reach) return 0;
+  return surfaceCellsAround(
+    pose.sphere.radius * camera.focalLength * grid.scale / depth,
+  );
+}
+
 extension on FrameSnapshot {
-  /// The box that a sphere is drawn in, in the drawn scene's logical pixels. It
-  /// is empty if the sphere is behind the camera, and the whole canvas if only
-  /// part of the sphere is at or behind the plane through the camera.
-  Rect boxOfSphere(Vector3 center, double radius, SceneResolution resolution) {
+  /// The box that a sphere is drawn in, in art pixels. It is empty if the
+  /// sphere is behind the camera, and the whole canvas if only part of the
+  /// sphere is at or behind the plane through the camera.
+  Rect boxOfSphere(Vector3 center, double radius, ArtPixelGrid grid) {
     final depth = (center - camera.position).dot(camera.forward);
     if (depth <= -radius) return Rect.zero;
     final pixel = camera.project(center, screen);
     final pixelRadius = camera.boundingRadius(center, radius);
     if (pixel == null || pixelRadius == null) return Rect.largest;
-    return resolution.toDrawn(
+    return grid.toArtPixels(
       Rect.fromCircle(center: Offset(pixel.x, pixel.y), radius: pixelRadius),
     );
   }

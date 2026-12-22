@@ -1,8 +1,11 @@
 import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vector_math/vector_math_64.dart' show Vector3;
 
 import '../../space/frame_snapshot.dart';
+import '../pixel_art/art_pixel_grid.dart';
+import '../pixel_art/sky/sky_layer.dart';
 import 'bodies/body_layer.dart';
 import 'bodies/body_layers_factory.dart';
 import 'crossfade_scene_renderer.dart';
@@ -11,14 +14,14 @@ import 'loading/scene_detail.dart';
 import 'loading/scene_textures.dart';
 import 'looks.dart';
 import 'scene_renderer.dart';
-import 'scene_resolution.dart';
 
 final layeredSceneRendererProvider = FutureProvider.autoDispose
     .family<SceneRenderer, SceneDetail>(
       (ref, detail) async {
         final look = ref.watch(looksProvider.select((looks) => looks.hole));
-        final (program, textures, createBodyLayers) = await (
+        final (program, skyLayerProgram, textures, createBodyLayers) = await (
           FragmentProgram.fromAsset(holeLayerAsset),
+          FragmentProgram.fromAsset(skyLayerAsset),
           ref.watch(sceneTexturesProvider.future),
           ref.watch(bodyLayersFactoryProvider(detail).future),
         ).wait;
@@ -26,7 +29,12 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
           throw StateError('The scene was disposed while it loaded.');
         }
         LayeredSceneRenderer makeRenderer() {
-          final holeLayer = HoleLayer(program, look, textures: textures);
+          final holeLayer = HoleLayer(
+            program,
+            look,
+            skyLayerProgram: skyLayerProgram,
+            textures: textures,
+          );
           final bodyLayers = createBodyLayers();
           ref.onDispose(() {
             holeLayer.dispose();
@@ -42,14 +50,15 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
         return CrossfadeSceneRenderer(
           current: makeRenderer(),
           outgoing: makeRenderer(),
+          crossfade: textures.art.crossfade,
         );
       },
       // A shader that fails to load fails again, and a retry delays the scene.
       retry: (_, _) => null,
     );
 
-/// Draws the hole and the sky, then each body over them, the farthest first.
-/// Each layer has its own shader.
+/// Draws the sky, then the hole, then each body over them, the farthest
+/// first. Each layer has its own shader.
 class LayeredSceneRenderer implements SceneRenderer {
   /// [_bodyLayers] has a layer for each of [FrameSnapshot.bodies], or is empty
   /// if the bodies are not drawn.
@@ -62,12 +71,20 @@ class LayeredSceneRenderer implements SceneRenderer {
   void paint(
     Canvas canvas,
     FrameSnapshot frame,
-    SceneResolution resolution, {
+    ArtPixelGrid grid, {
     required List<Rect> parts,
   }) {
     final FrameSnapshot(:bodies, :camera) = frame;
-    _holeLayer.set(frame, resolution);
-    canvas.drawParts(parts, _holeLayer.fragmentShader);
+    final holeOnGrid =
+        frame.snappedLayerOf(Vector3.zero(), grid) ?? grid.unsnapped;
+    _holeLayer
+      ..set(frame, grid, drawnToSnapped: holeOnGrid.drawnToSnapped)
+      ..paintBehind(canvas, frame, grid, parts: parts);
+    holeOnGrid.draw(
+      canvas,
+      holeOnGrid.partsToDraw(const [Rect.largest], shownIn: parts),
+      _holeLayer.fragmentShader,
+    );
     if (_bodyLayers.isEmpty) return;
 
     assert(
@@ -83,14 +100,39 @@ class LayeredSceneRenderer implements SceneRenderer {
     for (final index in farthestFirst) {
       final layer = _bodyLayers[index];
       final pose = bodies[index];
-      final bodyParts = [
-        for (final box in layer.boxesOf(pose, frame, resolution))
-          for (final part in parts)
-            if (part.overlaps(box)) part.intersect(box),
-      ];
+      final bodyOnGrid =
+          frame.snappedLayerOf(pose.sphere.center, grid) ?? grid.unsnapped;
+      final bodyParts = bodyOnGrid.partsToDraw(
+        layer.boxesOf(frame, pose, grid, bodyOnGrid: bodyOnGrid),
+        shownIn: parts,
+      );
       if (bodyParts.isEmpty) continue;
-      layer.set(pose, frame, resolution);
-      canvas.drawParts(bodyParts, layer.fragmentShader);
+      layer.set(
+        frame,
+        pose,
+        grid,
+        drawnToSnapped: bodyOnGrid.drawnToSnapped,
+        // The disk shows in front of the body too, where it turns as it does
+        // around the body.
+        holeSpinTime: frame.clocks.holeSpinTime,
+      );
+      bodyOnGrid.draw(canvas, bodyParts, layer.fragmentShader);
     }
   }
+}
+
+extension on FrameSnapshot {
+  /// The layer whose anchor is at [anchor]. Null if the hole and the bodies do
+  /// not snap, or the anchor is behind the camera.
+  LayerOnGrid? snappedLayerOf(Vector3 anchor, ArtPixelGrid grid) {
+    if (!config.isSnappingBodies) return null;
+    final pixel = pixelOf(anchor);
+    return pixel == null ? null : grid.snap(pixel);
+  }
+
+  /// Null if [point] is behind the camera.
+  Offset? pixelOf(Vector3 point) => switch (camera.project(point, screen)) {
+    final pixel? => Offset(pixel.x, pixel.y),
+    null => null,
+  };
 }

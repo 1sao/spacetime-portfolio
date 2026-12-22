@@ -4,19 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers.dart';
 import '../space/camera/camera.dart';
 import '../space/frame_snapshot.dart';
-import '../space/scene_softness.dart';
 import '../space/scroll/scroll_script.dart';
 import '../space/system/body.dart';
+import 'framing/focal_lengths.dart';
 import 'framing/scene_screen.dart';
 import 'framing/scroll_script_provider.dart';
 import 'page_scroll.dart';
 import 'scene_clock.dart';
 import 'shots/shot_decorators_provider.dart';
-import 'softness/section_softness.dart';
-import 'softness/softness.dart';
 
 /// The provider changes only with the layout, so a painter listens to the
-/// listenable, which the clock, the scroll and the softness settings set.
+/// listenable, which the clock and the scroll set.
 final frameSnapshotListenableProvider =
     Provider.autoDispose<ValueListenable<FrameSnapshot>>((ref) {
       final clock = ref.watch(sceneClockProvider);
@@ -24,9 +22,9 @@ final frameSnapshotListenableProvider =
       final script = ref.watch(scrollScriptProvider);
       final shotDecorators = ref.watch(shotDecoratorsProvider);
       final screen = ref.watch(sceneScreenProvider);
-      final defaultSoftness = ref.watch(defaultSceneSoftnessProvider);
-      final sectionSoftness = ref.watch(sectionSoftnessProvider);
-      final canSoften = ref.watch(canSoftenSceneProvider);
+      final skyFocalLength = ref.watch(
+        focalLengthsProvider.select((focalLengths) => focalLengths.sky),
+      );
       final bodiesInPageOrder = ref
           .watch(bodiesBySectionProvider)
           .values
@@ -35,11 +33,10 @@ final frameSnapshotListenableProvider =
       var lastElapsedSeconds = clock.value.elapsedSeconds;
 
       FrameSnapshot currentSnapshot() {
-        final SceneTime(:elapsedSeconds, :spinDrift) = clock.value;
+        final SceneTime(:elapsedSeconds, :spinDrift, :twinkleStep) =
+            clock.value;
         final shot = shotDecorators.fold(
-          script
-              .shotAt(scroll.pageOffset.value, spinDrift: spinDrift)
-              .copyWith(softness: defaultSoftness.value),
+          script.shotAt(scroll.pageOffset.value, spinDrift: spinDrift),
           (shot, decorator) => decorator.decorate(
             shot,
             script: script,
@@ -48,29 +45,22 @@ final frameSnapshotListenableProvider =
           ),
         );
         lastElapsedSeconds = elapsedSeconds;
-        // From the shot's scroll time, which a flight from the Landing moves.
-        final departureSoftness = sectionSoftness.value.at(
-          script.landingDepartureFractionAt(shot.clocks.scrollTime),
+        return shot.frameOf(
+          bodiesInPageOrder,
+          elapsedSeconds: elapsedSeconds,
+          screen: screen,
+          config: FrameConfig(
+            isSnappingBodies: script.isLandingAt(scroll.pageOffset.value),
+            skyFocalLength: skyFocalLength,
+          ),
+          twinkleStep: twinkleStep,
         );
-        final softness = shot.softness.atLeastAsSoftAs(departureSoftness);
-        return shot
-            .copyWith(softness: canSoften ? softness : SceneSoftness.sharp)
-            .frameOf(
-              bodiesInPageOrder,
-              elapsedSeconds: elapsedSeconds,
-              screen: screen,
-            );
       }
 
       final currentFrame = ValueNotifier(currentSnapshot());
       void showNewFrame() => currentFrame.value = currentSnapshot();
 
-      final changes = Listenable.merge([
-        clock,
-        scroll,
-        defaultSoftness,
-        sectionSoftness,
-      ]);
+      final changes = Listenable.merge([clock, scroll]);
       changes.addListener(showNewFrame);
       for (final decorator in shotDecorators) {
         clock.addTickReason(decorator.isTickNeeded);
@@ -86,23 +76,30 @@ final frameSnapshotListenableProvider =
     });
 
 extension on Shot {
+  /// This shot's frame, and its outgoing shot's frame, which shares its
+  /// time, config and twinkle step.
   FrameSnapshot frameOf(
     List<Body> bodies, {
     required double elapsedSeconds,
     required Screen screen,
+    required FrameConfig config,
+    required int twinkleStep,
   }) => FrameSnapshot.of(
     bodies,
     elapsedSeconds: elapsedSeconds,
     clocks: clocks,
     screen: screen,
     camera: camera,
-    softness: softness,
+    config: config,
+    twinkleStep: twinkleStep,
     outgoingFrame: switch (outgoingShot) {
       (:final shot, :final opacity) => (
         frame: shot.frameOf(
           bodies,
           elapsedSeconds: elapsedSeconds,
           screen: screen,
+          config: config,
+          twinkleStep: twinkleStep,
         ),
         opacity: opacity,
       ),

@@ -1,6 +1,5 @@
 import 'camera/camera.dart';
 import 'clocks.dart';
-import 'scene_softness.dart';
 import 'system/body.dart';
 
 /// Everything that moves, at one moment. Every reader of the frame shares
@@ -12,8 +11,9 @@ class FrameSnapshot {
     required this.screen,
     required this.camera,
     required List<BodyPose> bodies,
+    required this.config,
     this.outgoingFrame,
-    this.softness = SceneSoftness.sharp,
+    this.twinkleStep = 0,
   }) : bodies = List.unmodifiable(bodies);
 
   FrameSnapshot.of(
@@ -22,15 +22,17 @@ class FrameSnapshot {
     required Clocks clocks,
     required Screen screen,
     required Camera camera,
+    required FrameConfig config,
     ({FrameSnapshot frame, double opacity})? outgoingFrame,
-    SceneSoftness softness = SceneSoftness.sharp,
+    int twinkleStep = 0,
   }) : this(
          elapsedSeconds: elapsedSeconds,
          clocks: clocks,
          screen: screen,
          camera: camera,
          outgoingFrame: outgoingFrame,
-         softness: softness,
+         config: config,
+         twinkleStep: twinkleStep,
          bodies: [
            for (final body in bodies)
              body.poseAt(
@@ -53,8 +55,29 @@ class FrameSnapshot {
   /// from 0 to 1. Null outside a crossfade.
   final ({FrameSnapshot frame, double opacity})? outgoingFrame;
 
-  final SceneSoftness softness;
+  final FrameConfig config;
+
+  /// How many steps the stars' twinkle animation has advanced. A star takes
+  /// many steps for one twinkle, and each star starts at a different step. Both
+  /// frames of a crossfade get the same step, so that their stars match.
+  final int twinkleStep;
 
   /// In page order.
   final List<BodyPose> bodies;
+}
+
+/// How the scene draws a frame, apart from what the frame shows.
+class FrameConfig {
+  const FrameConfig({
+    this.isSnappingBodies = false,
+    required this.skyFocalLength,
+  });
+
+  /// Whether the scene keeps the pixels of the hole and the bodies the same as
+  /// the camera moves. True while the Landing shows.
+  final bool isSnappingBodies;
+
+  /// The focal length that the stars are placed for. It stays the same
+  /// between framings.
+  final double skyFocalLength;
 }

@@ -14,6 +14,9 @@ class HoleTextures {
   HoleTextures._(this.diskPattern, this.path);
 
   /// Bakes the textures with [program] for [look].
+  ///
+  /// The disk has few texels, and its pattern only shapes large enough for
+  /// them: an art pixel cannot show smaller ones.
   factory HoleTextures.bake(FragmentProgram program, HoleLook look) {
     Image bake(int width, int height, int kind) {
       final shader = program.fragmentShader();
@@ -29,7 +32,7 @@ class HoleTextures {
 
     // The path table is pathColumns by pathRows texels
     // (shaders/include/hole.glsl).
-    return HoleTextures._(bake(1024, 1024, 0), bake(512, 34, 1));
+    return HoleTextures._(bake(48, 48, 0), bake(512, 34, 1));
   }
 
   /// The disk's pattern, which the disk turns with.

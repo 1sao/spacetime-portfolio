@@ -54,9 +54,14 @@ vec3 pathPoint(HolePass pass, int k, float sphere) {
   return xy.x * pass.direction + xy.y * pass.across;
 }
 
+// The angle by which the hole turns a bent ray toward itself, in rad.
+float turnOf(HolePass pass) {
+  return pathValue(pass.share, turnRow) * turnLimit;
+}
+
 // The ray's direction after the lensing sphere. It is turned toward the hole.
 vec3 directionAfter(HolePass pass) {
-  float turn = pathValue(pass.share, turnRow) * turnLimit;
+  float turn = turnOf(pass);
   return cos(turn) * pass.direction - sin(turn) * pass.across;
 }
 

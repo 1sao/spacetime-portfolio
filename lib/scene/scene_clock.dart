@@ -5,26 +5,50 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../space/clocks.dart';
 import '../viewport/lifecycle_resumed.dart';
 import '../viewport/motion.dart';
+import 'framing/scroll_script_provider.dart';
+import 'is_visitor_reading.dart';
+import 'page_scroll.dart';
 import 'ref_value_listenable.dart';
 
 /// The time runs on across the ticker's stops and across rebuilds of the frame.
 final sceneClockProvider = Provider.autoDispose<SceneClock>((ref) {
+  final isVisitorReading = ref.watch(isVisitorReadingProvider);
+  final script = ref.valueListenable(scrollScriptProvider);
+  final pageOffset = ref.watch(pageScrollControllerProvider).pageOffset;
   final clock = SceneClock(
     isMotionReduced: () => ref.read(isMotionReducedProvider),
+    isSpinHeld: () =>
+        isVisitorReading.value || script.value.isLandingAt(pageOffset.value),
+    twinkleStepsPerSecond: () => isVisitorReading.value
+        ? _twinkleStepsPerSecondWhileReading
+        : _twinkleStepsPerSecond,
   );
   // TODO: Stop the clock while another page, such as the license page,
   //  covers the site's page. The scene is not drawn then, but it still ticks.
+  // TODO: Look into redrawing less of the scene while the visitor reads. The
+  //  clock ticks on every refresh then, so the whole scene is drawn again,
+  //  though only the stars' twinkle changes, about 1.5 times a second.
   clock.addTickReason(ref.valueListenable(isLifecycleResumedProvider));
   ref.onDispose(clock.dispose);
   return clock;
 });
 
-/// Counts the seconds that the scene has run, and the spin drift that they
-/// add. It ticks while one or more of its tick reasons are true.
+const _twinkleStepsPerSecond = 6.0;
+const _twinkleStepsPerSecondWhileReading = 1.5;
+
+/// Counts the seconds that the scene has run, and the spin drift and the
+/// twinkle steps that they add. It ticks while one or more of its tick reasons
+/// are true.
 class SceneClock extends ChangeNotifier implements ValueListenable<SceneTime> {
-  SceneClock({required this._isMotionReduced});
+  SceneClock({
+    required this._isMotionReduced,
+    required this._isSpinHeld,
+    required this._twinkleStepsPerSecond,
+  });
 
   final bool Function() _isMotionReduced;
+  final bool Function() _isSpinHeld;
+  final double Function() _twinkleStepsPerSecond;
   final _spinDrift = SpinDrift();
   late final _ticker = _PausableTicker(_tick);
   final _tickReasons = <ValueListenable<bool>>[];
@@ -32,6 +56,8 @@ class SceneClock extends ChangeNotifier implements ValueListenable<SceneTime> {
   @override
   SceneTime get value => _value;
   var _value = const SceneTime(elapsedSeconds: 0, spinDrift: 0);
+
+  var _twinkleSteps = 0.0;
 
   void addTickReason(ValueListenable<bool> isTickNeeded) {
     _tickReasons.add(isTickNeeded);
@@ -55,10 +81,12 @@ class SceneClock extends ChangeNotifier implements ValueListenable<SceneTime> {
 
   void _tick(double elapsedSeconds) {
     final seconds = elapsedSeconds - _value.elapsedSeconds;
-    if (!_isMotionReduced()) _spinDrift.advance(seconds);
+    if (!_isMotionReduced() && !_isSpinHeld()) _spinDrift.advance(seconds);
+    _twinkleSteps += seconds * _twinkleStepsPerSecond();
     _value = SceneTime(
       elapsedSeconds: elapsedSeconds,
       spinDrift: _spinDrift.value,
+      twinkleStep: _twinkleSteps.floor(),
     );
     notifyListeners();
   }
@@ -73,13 +101,22 @@ class SceneClock extends ChangeNotifier implements ValueListenable<SceneTime> {
   }
 }
 
-/// The seconds that the scene has run, and the spin drift they added.
+/// The seconds that the scene has run, and the spin drift and the twinkle
+/// steps that they added.
 @immutable
 class SceneTime {
-  const SceneTime({required this.elapsedSeconds, required this.spinDrift});
+  const SceneTime({
+    required this.elapsedSeconds,
+    required this.spinDrift,
+    this.twinkleStep = 0,
+  });
 
   final double elapsedSeconds;
   final double spinDrift;
+
+  /// How many steps the stars' twinkle animation has advanced. A star takes
+  /// many steps for one twinkle, and each star starts at a different step.
+  final int twinkleStep;
 }
 
 /// A ticker that preserves time between pauses.

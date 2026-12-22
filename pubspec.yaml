@@ -40,19 +40,22 @@ flutter:
   uses-material-design: true
   shaders:
     - shaders/hole_layer.frag
+    - shaders/sky_layer.frag
     - shaders/kepler_layer.frag
     - shaders/ringed_layer.frag
     - shaders/flat_layer.frag
     - shaders/kepler_textures.frag
     - shaders/gas_textures.frag
     - shaders/hole_textures.frag
-    - shaders/sky_cache.frag
+    - shaders/sky_textures.frag
   assets:
     - LICENSES/
     # Only for flutter test, which compiles the shaders again only when a listed
     # asset changes. It ignores `platforms`, and the site is never built for
     # Linux, so no build includes these files.
     - path: shaders/include/
+      platforms: [linux]
+    - path: shaders/include/sky/
       platforms: [linux]
   fonts:
     - family: Saira

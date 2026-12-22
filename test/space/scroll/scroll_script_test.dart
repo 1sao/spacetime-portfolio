@@ -1,7 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spacetime_portfolio/space/scroll/scroll_script.dart';
 
-import '../station/stations.dart';
 import 'scripts.dart';
 
 void main() {
@@ -22,17 +20,11 @@ void main() {
     }
   });
 
-  test('the departure from the Landing is 0 at the Landing and 1 from the '
-      'first section on', () {
-    double fractionAt(int index) =>
-        script.landingDepartureFractionAt(script.stations[index].scrollTime);
-    expect(fractionAt(0), 0);
-    expect(fractionAt(1), 1);
-    expect(fractionAt(script.stations.length - 1), 1);
-  });
-
-  test('a script with only the Landing gives 0 as the departure', () {
-    final landing = ScrollScript.showing(wideWindowStations().first);
-    expect(landing.landingDepartureFractionAt(1), 0);
+  test('the Landing shows wherever its station does', () {
+    final end = script.stations.last.scrollOffsets.end;
+    for (var offset = -100.0; offset <= end + 100; offset += 25) {
+      final station = script.shotAt(offset, spinDrift: 0).station;
+      expect(script.isLandingAt(offset), station.isLanding, reason: '$offset');
+    }
   });
 }

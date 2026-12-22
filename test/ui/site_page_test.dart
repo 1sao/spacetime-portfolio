@@ -9,6 +9,7 @@ import 'package:spacetime_portfolio/scene/framing/landing_station.dart';
 import 'package:spacetime_portfolio/scene/framing/scene_screen.dart';
 import 'package:spacetime_portfolio/scene/framing/scroll_script_provider.dart';
 import 'package:spacetime_portfolio/scene/page_scroll.dart';
+import 'package:spacetime_portfolio/scene/pixel_art/pixel_art.dart';
 import 'package:spacetime_portfolio/scene/render/layered_scene_renderer.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_detail.dart';
 import 'package:spacetime_portfolio/scene/render/opaque_surface.dart';
@@ -135,6 +136,23 @@ void main() {
       matching: find.byType(CustomPaint),
     );
 
+    /// The rectangles that the scene draws, in the screen's logical pixels.
+    /// A set, because the stars and the hole's layer draw the same ones.
+    Set<Rect> drawnRectsOnScreen() {
+      final drawn = <Rect>{};
+      expect(
+        scenePainting(),
+        paints..everything((method, arguments) {
+          if (method == #drawRect) {
+            final rect = arguments.first as Rect;
+            drawn.add(rect.topLeft * artPixelSize & rect.size * artPixelSize);
+          }
+          return true;
+        }),
+      );
+      return drawn;
+    }
+
     for (final MapEntry(key: name, value: window) in windows.entries) {
       testWidgets('with $name, the running scene is drawn only outside the '
           "opaque surfaces' inner rectangles", (tester) async {
@@ -147,20 +165,23 @@ void main() {
                 .getRect(find.byWidget(surface))
                 .deflate(surface.borderRadius.topLeft.x),
         ];
-        final parts = tester
-            .getRect(find.byType(SceneView))
-            .rectsOutside(hiddenRects);
+        final scene = tester.getRect(find.byType(SceneView));
+        final parts = scene.rectsOutside(hiddenRects);
         expect(parts.length, greaterThan(1));
 
-        final expected = paints;
-        for (final part in parts) {
-          expected.rect(rect: part);
-        }
-        expect(scenePainting(), expected);
+        final drawn = drawnRectsOnScreen();
+        expect(drawn, hasLength(parts.length));
         expect(
-          scenePainting(),
-          paintsExactlyCountTimes(#drawRect, parts.length),
+          drawn.reduce((a, b) => a.expandToInclude(b)),
+          predicate<Rect>((bounds) => bounds.covers(scene)),
         );
+        for (final rect in drawn) {
+          for (final hidden in hiddenRects) {
+            // The scene reaches one art pixel into a hidden rectangle, so
+            // that no gap shows at its edge.
+            expect(rect.overlaps(hidden.deflate(artPixelSize)), isFalse);
+          }
+        }
       });
     }
 
@@ -171,8 +192,9 @@ void main() {
         isLifecycleResumed: false,
       );
       final scene = tester.getRect(find.byType(SceneView));
-      expect(scenePainting(), paints..rect(rect: scene));
-      expect(scenePainting(), paintsExactlyCountTimes(#drawRect, 1));
+      final drawn = drawnRectsOnScreen();
+      expect(drawn, hasLength(1));
+      expect(drawn.single.covers(scene), isTrue);
     });
   });
 
@@ -511,4 +533,12 @@ extension on WidgetTester {
 
   double get landingEnd =>
       container().read(scrollScriptProvider).landingEndScrollOffset;
+}
+
+extension on Rect {
+  bool covers(Rect other) =>
+      left <= other.left &&
+      top <= other.top &&
+      right >= other.right &&
+      bottom >= other.bottom;
 }

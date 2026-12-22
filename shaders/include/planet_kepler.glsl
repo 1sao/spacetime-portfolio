@@ -50,6 +50,15 @@ uniform sampler2D uDetail;
 // one texel on each side (kepler_textures.frag).
 uniform vec3 uTextureSizes;
 
+// The least value of the clouds' pattern, from 0 to about 0.5, where a cloud
+// shows.
+const float minCloudPattern = 0.1;
+// The thickness of every cloud, so that each cloud has one flat color.
+const float cloudThickness = 0.12;
+// How far toward the light the land's height is read again, to find a rise
+// or a fall, in planet radii.
+const float landReliefDistance = 0.04;
+
 // The point of a texture of size texels for uv, inside its border.
 vec2 insideBorder(vec2 uv, float size) {
   return (fract(uv) * (size - 2.0) + 1.0) / size;
@@ -107,6 +116,44 @@ vec2 spiral(vec2 uv, float blurriness) {
   return uv + offset * blend * 1.1 * blurriness;
 }
 
+// The cells around the planet's equator, each about an art pixel wide, or 0
+// to read the surface at each ray's own point. Each ray reads the surface at
+// the middle of its cell, so the colors are fixed to the surface and turn
+// with it, as the art pixel grid moves with the camera.
+uniform float uSurfaceCells;
+
+// The middle of the cell that polar is in, as read with the look's seed.
+// Without cells, polar.
+vec2 inCell(Kepler look, vec2 polar) {
+  if (uSurfaceCells <= 0.0) return polar;
+  vec2 own = polar - look.seed;
+  float cellAngle = 2.0 * keplerPi / uSurfaceCells;
+  float latitude = asin(clamp(own.y, -1.0, 1.0));
+  float cellLatitude = (floor(latitude / cellAngle) + 0.5) * cellAngle;
+  // Fewer cells around nearer the poles, so that they stay about as wide.
+  float around = max(floor(uSurfaceCells * cos(cellLatitude) + 0.5), 1.0);
+  float cellWidth = 4.0 / around;
+  return vec2(
+    (floor(own.x / cellWidth) + 0.5) * cellWidth,
+    sin(cellLatitude)
+  ) + look.seed;
+}
+
+// The width of a cell at the equator, in planet radii, or 0 without cells.
+float cellRadii() {
+  return uSurfaceCells > 0.0 ? 2.0 * keplerPi / uSurfaceCells : 0.0;
+}
+
+// The height of the land at polar, above the sea level.
+float landHeightAt(Kepler look, vec2 polar) {
+  return surface(polar * 0.25).g - look.seaLevel;
+}
+
+// 0 for the sea and 1 for land, with a short slope at the coast.
+float landShape(float height) {
+  return smoothstep(-0.02, 0.02, height);
+}
+
 // The premultiplied color and the coverage along the ray from origin along
 // direction, of length 1. The glow around the planet adds light, with a
 // coverage of 0.
@@ -146,10 +193,10 @@ vec4 keplerRay(Kepler look, vec3 origin, vec3 direction, BodyLight light) {
   if (isHit > 0.0) {
     // The longitude, 4 texture units to a turn, and the height along the
     // axis.
-    vec2 polar = vec2(
+    vec2 polar = inCell(look, vec2(
       atan(normal.z, normal.x) * 2.0 / keplerPi + look.spin,
       normal.y
-    ) + look.seed;
+    ) + look.seed);
     vec3 noiseValues = vec3(
       noise(polar * 2.0).x,
       noise(polar * 1.0).y,
@@ -164,30 +211,35 @@ vec4 keplerRay(Kepler look, vec3 origin, vec3 direction, BodyLight light) {
     float texFlip = surface(1.0 - polar * 0.5).r;
     texFlip *= texFlip;
 
-    vec2 cloudPolar = spiral(polar, blurriness) + vec2(look.cloudShift, 0.0);
+    // The clouds move over the surface by whole cells.
+    float cloudShift = uSurfaceCells > 0.0
+      ? floor(look.cloudShift * uSurfaceCells / 4.0) * 4.0 / uSurfaceCells
+      : look.cloudShift;
+    vec2 cloudPolar = spiral(polar, blurriness) + vec2(cloudShift, 0.0);
     float cloudTex = surface(cloudPolar).r;
     cloudTex *= cloudTex;
     float cloudTexFlip = surface(1.0 - cloudPolar * 0.5).r;
     cloudTexFlip *= cloudTexFlip;
+    float cloudPattern = pow(cloudTexFlip * cloudTex, 0.7);
+    float cloudThicknessHere =
+      cloudPattern > minCloudPattern ? cloudThickness : 0.0;
 
     // Thicker toward the edge.
     float airDensity = 1.45 + dot(normal, direction);
-    vec3 cloudDensity = max(
-      vec3(0.0),
-      pow(cloudTexFlip * cloudTex, 0.7) * look.clouds
-    );
+    vec3 cloudDensity = max(vec3(0.0), cloudThicknessHere * look.clouds);
     c = look.air * airDensity + cloudDensity;
 
-    vec3 detailMap = min(detail(polar * 2.0).xyz, 0.25) * 4.0;
-    float land = pow(max(0.0, surface(polar * 0.25).g - look.seaLevel), 0.4) *
-      0.75;
+    // Give the land one tone, and the dark patches a second one, so that the
+    // land has two flat colors.
+    float landHeight = landHeightAt(look, polar);
+    float land = landHeight > 0.0 ? 0.5 : 0.0;
+    float patchShade = min(detail(polar * 2.0).x, 0.25) * 4.0 < 0.7 ? 0.6 : 1.0;
     float dryShare = max(0.0, land * blurriness * look.dryness);
-    land *= detailMap.x;
-    land = max(0.0, land - tex * 0.65);
+    land *= patchShade;
     float iceFactor = normal.y * normal.y;
     vec3 mixedLand = (max(vec3(0.0), look.greenLand * land) +
       max(vec3(0.0), look.dryLand * dryShare)) * 0.5;
-    mixedLand *= (detailMap.zyx + 2.0) * 0.333;
+    mixedLand *= (patchShade + 2.0) * 0.333;
     vec3 finalLand = mix(mixedLand, look.ice * land, iceFactor);
     finalLand = mix(
       look.air * 0.05,
@@ -201,6 +253,28 @@ vec4 keplerRay(Kepler look, vec3 origin, vec3 direction, BodyLight light) {
     bumpedNormal = normalize(
       normal + vec3(reflectionNoise * 0.05, tex * 0.1, texFlip * 0.1)
     );
+    // Tilt the surface where the land rises or falls toward the light, so
+    // that each continent has a lit edge and a shaded edge.
+    vec3 toLight = normalize(light.mainLight - entry);
+    vec3 along = toLight - normal * dot(toLight, normal);
+    if (dot(along, along) > 1e-6) {
+      along = normalize(along);
+      // Turn the step along the surface into polar units: x has 4 units a
+      // turn, and y is normal.y.
+      float aroundAxis = max(length(normal.xz), 0.2);
+      float eastward = (normal.x * along.z - normal.z * along.x) / aroundAxis;
+      vec2 towardLight =
+        vec2(eastward * 2.0 / keplerPi / aroundAxis, along.y) *
+        max(landReliefDistance, cellRadii());
+      float rise =
+        landShape(landHeightAt(look, inCell(look, polar + towardLight))) -
+        landShape(landHeight);
+      // A cell wider than the relief's distance would light a whole cell, so
+      // tilt it less.
+      float reliefStrength =
+        min(1.0, landReliefDistance / max(cellRadii(), landReliefDistance));
+      bumpedNormal = normalize(bumpedNormal - rise * reliefStrength * along);
+    }
     vec3 reflected = normalize(reflect(direction, bumpedNormal));
     reflectionNoise = reflectionNoise * 0.25 + 0.75;
 

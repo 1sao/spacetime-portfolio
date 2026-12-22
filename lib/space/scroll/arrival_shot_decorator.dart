@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
-import '../combined_value.dart';
+import '../../utils/combined_value.dart';
 import '../easing.dart';
 import 'arrival.dart';
 import 'scroll_script.dart';

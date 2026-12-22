@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../combined_value.dart';
+import '../../utils/combined_value.dart';
 import '../easing.dart';
 import '../system/body.dart';
 import 'scroll_script.dart';
@@ -89,7 +89,7 @@ class HighlightSpinShotDecorator implements ShotDecorator {
 }
 
 /// In rad per second.
-const _highlightSpinSpeed = 2.2;
+const _highlightSpinSpeed = 0.8;
 
 /// In rad per second. A spin at this speed or slower stops.
 const _sleepSpeed = 0.01;
