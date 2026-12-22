@@ -5,15 +5,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../space/clocks.dart';
 import '../viewport/lifecycle_resumed.dart';
 import '../viewport/motion.dart';
+import 'framing/scroll_script_provider.dart';
 import 'is_reading.dart';
+import 'page_scroll.dart';
 import 'ref_value_listenable.dart';
 
 /// The time runs on across the ticker's stops and across rebuilds of the frame.
 final sceneClockProvider = Provider.autoDispose<SceneClock>((ref) {
   final isReading = ref.watch(isReadingProvider);
+  final script = ref.valueListenable(scrollScriptProvider);
+  final pageOffset = ref.watch(pageScrollControllerProvider).pageOffset;
   final clock = SceneClock(
     isMotionReduced: () => ref.read(isMotionReducedProvider),
-    isSpinHeld: () => isReading.value,
+    // On the Landing the bodies are a few art pixels across, where a turning
+    // surface looks noisy. They turn there only when highlighted.
+    isSpinHeld: () =>
+        isReading.value || script.value.isLandingAt(pageOffset.value),
     twinklesPerSecond: () =>
         isReading.value ? _twinklesPerSecondWhileReading : _twinklesPerSecond,
   );
