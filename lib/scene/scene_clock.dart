@@ -19,8 +19,11 @@ final sceneClockProvider = Provider.autoDispose<SceneClock>((ref) {
   return clock;
 });
 
-/// Counts the seconds that the scene has run, and the spin drift that they
-/// add. It ticks while one or more of its tick reasons are true.
+const _twinklesPerSecond = 6.0;
+
+/// Counts the seconds that the scene has run, and the spin drift and the
+/// stars' twinkles that they add. It ticks while one or more of its tick
+/// reasons are true.
 class SceneClock extends ChangeNotifier implements ValueListenable<SceneTime> {
   SceneClock({required this._isMotionReduced});
 
@@ -59,6 +62,7 @@ class SceneClock extends ChangeNotifier implements ValueListenable<SceneTime> {
     _value = SceneTime(
       elapsedSeconds: elapsedSeconds,
       spinDrift: _spinDrift.value,
+      twinkleStep: (elapsedSeconds * _twinklesPerSecond).floor(),
     );
     notifyListeners();
   }
@@ -73,13 +77,21 @@ class SceneClock extends ChangeNotifier implements ValueListenable<SceneTime> {
   }
 }
 
-/// The seconds that the scene has run, and the spin drift they added.
+/// The seconds that the scene has run, and the spin drift and the twinkles
+/// that they added.
 @immutable
 class SceneTime {
-  const SceneTime({required this.elapsedSeconds, required this.spinDrift});
+  const SceneTime({
+    required this.elapsedSeconds,
+    required this.spinDrift,
+    this.twinkleStep = 0,
+  });
 
   final double elapsedSeconds;
   final double spinDrift;
+
+  /// How many times the stars have twinkled.
+  final int twinkleStep;
 }
 
 /// A ticker that preserves time between pauses.

@@ -5,7 +5,7 @@ import 'package:vector_math/vector_math_64.dart' show Vector3;
 
 import '../../space/frame_snapshot.dart';
 import '../pixel_art/art_pixel_grid.dart';
-import '../pixel_art/star_layer.dart';
+import '../pixel_art/sky/sky_layer.dart';
 import 'bodies/body_layer.dart';
 import 'bodies/body_layers_factory.dart';
 import 'crossfade_scene_renderer.dart';
@@ -19,9 +19,9 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
     .family<SceneRenderer, SceneDetail>(
       (ref, detail) async {
         final look = ref.watch(looksProvider.select((looks) => looks.hole));
-        final (program, starProgram, textures, createBodyLayers) = await (
+        final (program, skyLayerProgram, textures, createBodyLayers) = await (
           FragmentProgram.fromAsset(holeLayerAsset),
-          FragmentProgram.fromAsset(starLayerAsset),
+          FragmentProgram.fromAsset(skyLayerAsset),
           ref.watch(sceneTexturesProvider.future),
           ref.watch(bodyLayersFactoryProvider(detail).future),
         ).wait;
@@ -32,7 +32,7 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
           final holeLayer = HoleLayer(
             program,
             look,
-            starProgram: starProgram,
+            skyLayerProgram: skyLayerProgram,
             textures: textures,
           );
           final bodyLayers = createBodyLayers();
@@ -57,8 +57,8 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
       retry: (_, _) => null,
     );
 
-/// Draws the stars, then the hole and the sky, then each body over them, the
-/// farthest first. Each layer has its own shader.
+/// Draws the sky, then the hole, then each body over them, the farthest
+/// first. Each layer has its own shader.
 class LayeredSceneRenderer implements SceneRenderer {
   /// [_bodyLayers] has a layer for each of [FrameSnapshot.bodies], or is empty
   /// if the bodies are not drawn.

@@ -2,52 +2,47 @@ import 'dart:ui';
 
 import '../../../space/frame_snapshot.dart';
 import '../../pixel_art/art_pixel_grid.dart';
-import '../../pixel_art/sky_panorama.dart';
-import '../../pixel_art/star_layer.dart';
+import '../../pixel_art/sky/sky_layer.dart';
 import '../loading/scene_textures.dart';
 import '../looks.dart';
 import '../shader/camera_uniforms.dart';
-import '../shader/checked_uniforms.dart';
 import '../shader/samplers.dart';
 import 'hole_uniforms.dart';
 
 const holeLayerAsset = 'shaders/hole_layer.frag';
 
-/// The shader of the hole and the sky, `shaders/hole_layer.frag`.
+/// The shader of the hole, `shaders/hole_layer.frag`, over the sky's layer.
 class HoleLayer {
   HoleLayer(
     FragmentProgram program,
     HoleLook look, {
-    required FragmentProgram starProgram,
+    required FragmentProgram skyLayerProgram,
     required SceneTextures textures,
-  }) : this._(program.fragmentShader(), look, starProgram, textures);
+  }) : this._(program.fragmentShader(), look, skyLayerProgram, textures);
 
   HoleLayer._(
     this.fragmentShader,
     HoleLook look,
-    FragmentProgram starProgram,
+    FragmentProgram skyLayerProgram,
     SceneTextures textures,
   ) : _images = textures.hole.images,
       _camera = CameraUniforms(fragmentShader),
       _hole = HoleUniforms(fragmentShader, look),
-      _sky = textures.sky.image,
-      _stars = StarLayer(starProgram, look, path: textures.hole.path),
+      _skyLayer = SkyLayer(
+        skyLayerProgram,
+        look,
+        path: textures.hole.path,
+        sky: textures.sky,
+      ),
       _artTable = textures.art.holeLayer.image,
-      _panoramaUniforms = PanoramaUniforms(fragmentShader),
-      _samplers = Samplers(fragmentShader) {
-    fragmentShader
-        .getSingleUniformFloat('uSkyCells')
-        .set(textures.sky.cells.toDouble());
-  }
+      _samplers = Samplers(fragmentShader);
 
   final FragmentShader fragmentShader;
   final List<Image> _images;
   final CameraUniforms _camera;
   final HoleUniforms _hole;
-  final Image _sky;
-  final StarLayer _stars;
+  final SkyLayer _skyLayer;
   final Image _artTable;
-  final PanoramaUniforms _panoramaUniforms;
   final Samplers _samplers;
 
   void set(
@@ -57,8 +52,7 @@ class HoleLayer {
   }) {
     _camera.set(frame, grid, drawnToSnapped: drawnToSnapped);
     _hole.set(spinTime: frame.clocks.holeSpinTime);
-    _panoramaUniforms.set(frame);
-    _samplers.set([..._images, _sky, _artTable]);
+    _samplers.set([..._images, _artTable]);
   }
 
   /// Draws what shows through this layer, in [parts] of the screen.
@@ -68,11 +62,11 @@ class HoleLayer {
     ArtPixelGrid grid, {
     required List<Rect> parts,
   }) {
-    _stars.paint(canvas, frame, grid, parts: parts);
+    _skyLayer.paint(canvas, frame, grid, parts: parts);
   }
 
   void dispose() {
-    _stars.dispose();
+    _skyLayer.dispose();
     fragmentShader.dispose();
   }
 }

@@ -13,6 +13,7 @@ class FrameSnapshot {
     required List<BodyPose> bodies,
     required this.config,
     this.outgoingFrame,
+    this.twinkleStep = 0,
   }) : bodies = List.unmodifiable(bodies);
 
   FrameSnapshot.of(
@@ -23,6 +24,7 @@ class FrameSnapshot {
     required Camera camera,
     required FrameConfig config,
     ({FrameSnapshot frame, double opacity})? outgoingFrame,
+    int twinkleStep = 0,
   }) : this(
          elapsedSeconds: elapsedSeconds,
          clocks: clocks,
@@ -30,6 +32,7 @@ class FrameSnapshot {
          camera: camera,
          outgoingFrame: outgoingFrame,
          config: config,
+         twinkleStep: twinkleStep,
          bodies: [
            for (final body in bodies)
              body.poseAt(
@@ -53,6 +56,10 @@ class FrameSnapshot {
   final ({FrameSnapshot frame, double opacity})? outgoingFrame;
 
   final FrameConfig config;
+
+  /// How many times the stars have twinkled. Both frames of a crossfade get
+  /// the same count, so that their stars twinkle together.
+  final int twinkleStep;
 
   /// In page order.
   final List<BodyPose> bodies;

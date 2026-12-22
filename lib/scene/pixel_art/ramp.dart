@@ -7,20 +7,9 @@ import '../../space/rgb.dart';
 /// A layer shows only the art colors of its ramps: [artColorsOf] turns each
 /// color that the layer's shader makes into one of them.
 ///
-/// A tone is a place along a ramp, counted from its darkest art color: tone 2
-/// is the third art color, and tone 2.5 is halfway from it to the fourth.
-extension type const Ramp(List<Color> artColors) {
-  /// The color at [tone], a blend of the two art colors around it.
-  Rgb colorAt(double tone) {
-    final darker = tone.floor().clamp(0, artColors.length - 2);
-    final color = Color.lerp(
-      artColors[darker],
-      artColors[darker + 1],
-      (tone - darker).clamp(0.0, 1.0),
-    )!;
-    return Rgb(color.r, color.g, color.b);
-  }
-}
+/// A tone is an art color's place along a ramp, counted from its darkest:
+/// tone 2 is the third art color.
+extension type const Ramp(List<Color> artColors) {}
 
 /// The art color of each color, as RGBA bytes. The color, with
 /// [PixelArtContrastAndSaturation.withPixelArtContrastAndSaturation], goes to
@@ -88,14 +77,6 @@ extension PixelArtContrastAndSaturation on Rgb {
     );
   }
 
-  Rgb get withoutPixelArtContrastAndSaturation {
-    final luma = _luma;
-    return _eachChannel(
-      (channel) =>
-          channel.withoutPixelArtSaturation(luma).withoutPixelArtContrast,
-    );
-  }
-
   /// The brightness that the eye sees, with the weights of Rec. 601.
   double get _luma => 0.299 * red + 0.587 * green + 0.114 * blue;
 
@@ -107,13 +88,8 @@ extension on double {
   double get withPixelArtContrast =>
       ((this - 0.5) * _contrast + 0.5).clamp(0.0, 1.0);
 
-  double get withoutPixelArtContrast => (this - 0.5) / _contrast + 0.5;
-
   double withPixelArtSaturation(double luma) =>
       (luma + (this - luma) * _saturation).clamp(0.0, 1.0);
-
-  double withoutPixelArtSaturation(double luma) =>
-      luma + (this - luma) / _saturation;
 }
 
 typedef OkLab = (double lightness, double greenRed, double blueYellow);

@@ -21,23 +21,26 @@ fragments do not yet move the scene.
 
 ## Rendering
 
-- **Layers draw the scene:** one shader draws the stars. A second draws the
-  hole, its disk and the nebula over them. Only the hole's shadow and its
-  bright gas hide the stars. Then another shader draws each body, the
-  farthest first. The shaders are small, so they compile fast. One shader
-  for everything takes many times longer to compile on Direct3D.
+- **Layers draw the scene:** one shader draws the sky: the nebula and the
+  stars. A second draws the hole and its disk over them. Only the hole's
+  shadow and its bright gas hide the sky. Then another shader draws each
+  body, the farthest first. The shaders are small, so they compile fast.
+  One shader for everything takes many times longer to compile on
+  Direct3D.
 - **Pixel art:** the scene is drawn as pixel art. An art pixel is a square
   of one color, a few logical pixels across. Each layer has a few colors
   of its own, its art colors, in ramps from shadow to light. Each layer is
   drawn small, with one pixel for each art pixel, and then grows to the
   screen (`scene/pixel_art/`). A table for the hole's layer and one for
   each body, computed at load, give a shader the art color of any color in
-  one read. While the Landing shows, the hole and each body snap to the
-  screen's grid of art pixels: each is drawn with its center in the middle
-  of an art pixel, and then moved to its center's exact place. A body is
-  also drawn from an earlier frame until its picture changes by about an
-  art pixel. Without these, each small move or turn changes a few of its
-  art pixels.
+  one read. The nebula needs no table: its tones are art colors already.
+  While the Landing shows, the hole and each body snap to the screen's
+  grid of art pixels: each is drawn with its center in the middle of an
+  art pixel, and then moved to its center's exact place. The sky snaps the
+  same way to its panorama, so that the nebula and the stars keep their
+  art pixels. A body is also drawn from an earlier frame until its picture
+  changes by about an art pixel. Without these, each small move or turn
+  changes a few of its art pixels.
 - **A crossfade draws two frames,** each with its own shaders: Skwasm
   changes the uniforms of a shader that has already drawn. The new frame's
   art pixels replace the old frame's, a few at a time. It does not mix the
@@ -59,9 +62,18 @@ fragments do not yet move the scene.
   browser's cache then gives them to the app. The scene starts with the hole
   alone, and adds the bodies when their shaders are compiled. The arrival
   waits for them.
-- **The nebula is made at load:** it depends only on the direction. So the
-  CPU works it out once, into an image with one pixel for each of a fixed
-  set of directions. The hole's layer reads the nebula from that image.
+- **The nebula is made at load:** it depends only on the direction. So it is
+  worked out once, into an image with one pixel for each of a fixed set of
+  directions. A shader bakes the image. Each pixel holds a density and a
+  warmth. The density comes from large clouds of smooth noise, with round
+  puffs in and near them. The warmth picks the cold or the warm ramp, one for
+  each puff, so that no puff is cut in two. Where puffs overlap, a random
+  order puts one in front, and it keeps its warmth up to its round edge. The
+  sky's layer blends the density and the warmth of the nearest pixels, and
+  then cuts the density into a tone of the ramp. It does not blend colors,
+  because a blend of two art colors can match a third one, which shows as a
+  speck. The stars read the density at their middles: denser clouds have more
+  stars, and the large stars gather there.
 - **The scene is not drawn under the reading screen:** each opaque
   surface of the page (`OpaqueSurface`) gives its rectangle, without the
   rounded corners. The scene reads them each time it paints, after layout.
@@ -124,8 +136,10 @@ lib/
                screen's size and the page's measurements, one file
                each, with the framings they use
     pixel_art/ the art colors, the drawing of each layer small and its
-               growth to the screen, the crossfade, the stars, the nebula,
-               and the letters of the body titles
+               growth to the screen, the crossfade and the letters of the
+               body titles
+      sky/     the nebula's textures, their ramps and seed, the sky's
+               panorama, the stars and the sky's layer
     render/    the renderers, the look of the hole and the light on the
                bodies, and the parts of the screen that the page hides
       loading/ the scene's detail, its textures, the compiling of its
@@ -134,7 +148,6 @@ lib/
       shader/  the typed uniform layouts, the samplers and the image
                helpers that the shaders share
       hole/    the hole's layer, its uniforms and its textures
-      sky/     the sky's image
       bodies/  the bodies' layers, their uniforms, light and textures
   ui/          the site's page (the Landing and the reading screen), the
                license and privacy pages, the colors and the type
@@ -167,6 +180,7 @@ lib/
                adds the licenses in LICENSES/ to Flutter's license page
 shaders/       the layers, and the shaders that bake their textures
   include/     the files that they include
+    sky/       the sky's cube faces, panorama, image and stars
 fonts/         the two bundled fonts
 LICENSES/      the license texts of works by other authors, one file each,
                whose first line is the name of the work
@@ -268,9 +282,8 @@ Flutter, `space/` imports only `foundation`, for its listenables, and
   repaint from. It reads the scroll offset directly at each tick and at
   each scroll. Beside what moves, a frame carries its `FrameConfig`:
   whether the hole and the bodies keep their pixels as the camera moves.
-  The frame loop also counts two things across frames: the camera's whole
-  turns, so that the sky does not jump a turn, and the stars' twinkles,
-  which both frames of a crossfade share.
+  The clock also counts the stars' twinkles, which both frames of a
+  crossfade share.
 - **The scene stands still** while the app is not resumed: on the web,
   while the window has no focus or the tab is hidden. The clock stops.
   The clock ticks while one or more of its tick reasons are true. Each
@@ -432,7 +445,7 @@ The site uses these works by other authors. Each one's license text is in
 - **Kepler 256o** by otaviogood: the planets with land and oceans.
   <https://www.shadertoy.com/view/XsjGRd>, CC0.
 - **Hash without Sine** by Dave Hoskins: the noise in the planets'
-  textures. <https://www.shadertoy.com/view/4djSRW>, MIT.
+  textures and in the sky. <https://www.shadertoy.com/view/4djSRW>, MIT.
 - **Black Hole** by nethe550: the hole and its disk.
   <https://www.shadertoy.com/view/tXsGR2>, MIT.
 - **webgl-noise** by Ian McEwan (Ashima Arts): the noise in the disk's

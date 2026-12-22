@@ -1,21 +1,18 @@
 #version 460 core
 #include <flutter/runtime_effect.glsl>
 
-// The hole over the sky, without bodies.
+// The hole, without bodies, over the sky's layer (sky_layer.frag).
 
-#include "include/sky_lattice.glsl"
 #include "include/hole.glsl"
 #include "include/camera.glsl"
 #include "include/sphere.glsl"
 #include "include/hole_light.glsl"
 #include "include/hole_path.glsl"
 #include "include/hole_pass.glsl"
-#include "include/panorama.glsl"
-#include "include/sky_image.glsl"
 #include "include/pixel_art.glsl"
 
 // The least light of the hole, from 0 to 1 in its brightest channel, that
-// hides the sky. Fainter light leaves the sky as it is.
+// shows, and hides the sky. Fainter light does not show.
 const float minCoveringLight = 0.22;
 // The least light of the gas over the shadow, from 0 to 1 in its brightest
 // channel, that is lifted. Fainter gas stays as it is.
@@ -101,17 +98,12 @@ void main() {
   float brightest =
     max(notCaughtGraded.r, max(notCaughtGraded.g, notCaughtGraded.b));
   float covers = step(minCoveringLight, brightest);
-  // Read the sky through the stars' panorama, so that the nebula keeps its
-  // place against the stars.
-  vec3 sky = skyImageAt(skyAfterHole(skyBeforeHole(pixel), pass));
-  // Give the hole's light more hue. Without this, faint gas is nearly gray,
-  // and takes the art colors of a gray sky.
-  vec3 notCaught = min(mix(sky, moreSaturation(notCaughtGraded), covers), 1.0);
-  // Only the shadow and bright gas hide the stars. Elsewhere, this layer adds
-  // its light to them.
-  float hidesStars = max(shadowCoverage, covers);
-  fragColor = vec4(
-    pixelArtColor(mix(notCaught, caught, shadowCoverage)),
-    hidesStars
-  );
+  // Give the hole's light more hue, because faint gas is nearly gray.
+  vec3 notCaught = min(moreSaturation(notCaughtGraded), 1.0);
+  // Only the shadow and bright gas hide the sky. Elsewhere, this layer is
+  // see-through, and the sky's layer shows.
+  float hidesSky = max(shadowCoverage, covers);
+  fragColor = hidesSky > 0.0
+    ? vec4(pixelArtColor(mix(notCaught, caught, shadowCoverage)), hidesSky)
+    : vec4(0.0);
 }

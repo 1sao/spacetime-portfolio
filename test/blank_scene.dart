@@ -4,12 +4,13 @@ import 'package:spacetime_portfolio/scene/pixel_art/art_pixel_grid.dart';
 import 'package:spacetime_portfolio/scene/pixel_art/crossfade.dart';
 import 'package:spacetime_portfolio/scene/pixel_art/pixel_art_table.dart';
 import 'package:spacetime_portfolio/scene/pixel_art/ramp.dart';
+import 'package:spacetime_portfolio/scene/pixel_art/sky/sky_look.dart';
+import 'package:spacetime_portfolio/scene/pixel_art/sky/sky_textures.dart';
 import 'package:spacetime_portfolio/scene/render/bodies/gas_textures.dart';
 import 'package:spacetime_portfolio/scene/render/bodies/kepler_textures.dart';
 import 'package:spacetime_portfolio/scene/render/hole/hole_textures.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_textures.dart';
 import 'package:spacetime_portfolio/scene/render/shader/blank_image.dart';
-import 'package:spacetime_portfolio/scene/render/sky/sky_image.dart';
 
 SceneTextures blankSceneTextures({
   GasTextures? gas,
@@ -20,7 +21,14 @@ SceneTextures blankSceneTextures({
   gas: gas ?? GasTextures.blank(),
   kepler: KeplerTextures.blank(),
   hole: hole ?? BlankHoleTextures(),
-  sky: SkyImage(skyColor.onePixelImage, cells: 1),
+  // An empty sky, of tone 0 on the cold ramp, which has the sky's color for
+  // every tone.
+  sky: SkyTextures(
+    const Color(0xFF000000).imageOf(width: 1, height: 1),
+    seed: 0,
+    cells: 1,
+    ramps: skyColor.imageOf(width: skyToneCount, height: 2),
+  ),
   art: art ?? PixelArtTables.blank(),
 );
 
@@ -53,12 +61,15 @@ class BlankHoleTextures implements HoleTextures {
 }
 
 extension on Color {
-  Image get onePixelImage {
+  /// An image of [width] by [height] pixels of this color.
+  Image imageOf({required int width, required int height}) {
     final recorder = PictureRecorder();
-    Canvas(recorder)
-        .drawRect(const Rect.fromLTWH(0, 0, 1, 1), Paint()..color = this);
+    Canvas(recorder).drawRect(
+      Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+      Paint()..color = this,
+    );
     final picture = recorder.endRecording();
-    final image = picture.toImageSync(1, 1);
+    final image = picture.toImageSync(width, height);
     picture.dispose();
     return image;
   }
