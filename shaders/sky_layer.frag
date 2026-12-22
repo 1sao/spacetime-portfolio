@@ -19,34 +19,39 @@
 out vec4 fragColor;
 
 // The sky's direction at fragCoord, after the hole bends the ray there.
-vec3 skyThrough(vec2 fragCoord) {
+vec3 bentSkyDirectionAt(vec2 fragCoord) {
   vec2 pixel = pixelAt(fragCoord);
-  return skyAfterHole(skyBeforeHole(pixel), passHole(rayThrough(pixel)));
+  return bentByHole(panoramaDirectionAt(pixel), passHole(rayThrough(pixel)));
 }
 
-SkyRays skyRaysAt(vec2 fragCoord) {
+SkyDirections skyDirectionsAt(vec2 fragCoord) {
   vec2 right = fragCoord + vec2(1.0, 0.0);
   vec2 down = fragCoord + vec2(0.0, 1.0);
   vec2 pixel = pixelAt(fragCoord);
   HolePass pass = passHole(rayThrough(pixel));
-  vec3 here = skyBeforeHole(pixel);
+  vec3 here = panoramaDirectionAt(pixel);
   // Take the rays next to an unbent ray as unbent too, so they need no passes.
   if (!pass.isBent) {
-    return SkyRays(
+    return SkyDirections(
       here,
-      skyBeforeHole(pixelAt(right)),
-      skyBeforeHole(pixelAt(down))
+      panoramaDirectionAt(pixelAt(right)),
+      panoramaDirectionAt(pixelAt(down))
     );
   }
-  return SkyRays(skyAfterHole(here, pass), skyThrough(right), skyThrough(down));
+  return SkyDirections(
+    bentByHole(here, pass),
+    bentSkyDirectionAt(right),
+    bentSkyDirectionAt(down)
+  );
 }
 
 void main() {
-  SkyRays rays = skyRaysAt(FlutterFragCoord().xy);
+  SkyDirections directions = skyDirectionsAt(FlutterFragCoord().xy);
   // Read the nebula on this layer's grid, so that it moves with the stars by
   // whole art pixels, and does not jitter.
-  vec2 densityAndWarmth = skyDensityAndWarmthAt(rays.here);
-  float tone = skyStarTone(rays, skyStretchAt(rays), densityAndWarmth.x);
+  vec2 densityAndWarmth = skyDensityAndWarmthAt(directions.here);
+  float tone =
+    skyStarTone(directions, skyStretchAt(directions), densityAndWarmth.x);
   vec3 nebula = nebulaColorOf(densityAndWarmth);
   vec3 star = tone == noStar ? vec3(0.0) : starColorOf(tone);
   // Add the star's light to the nebula's, so that a star in a bright cloud

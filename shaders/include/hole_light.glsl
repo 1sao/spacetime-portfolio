@@ -152,10 +152,14 @@ vec3 straightLight(
   return light;
 }
 
+float brightestChannel(vec3 color) {
+  return max(color.r, max(color.g, color.b));
+}
+
 // c with its light above maxLinearDiskLight grown only by its logarithm, so
 // that the pattern of the brightest gas keeps its tones.
 vec3 heldLight(vec3 c) {
-  float brightest = max(c.r, max(c.g, c.b));
+  float brightest = brightestChannel(c);
   if (brightest <= maxLinearDiskLight) return c;
   return c *
     (maxLinearDiskLight * (1.0 + log(brightest / maxLinearDiskLight)) /

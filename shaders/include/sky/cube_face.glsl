@@ -16,7 +16,6 @@ struct CubeFace {
   vec3 along;
 };
 
-// The face with index: 0 to 5 for right, left, up, down, front, back.
 CubeFace cubeFaceAt(float index) {
   if (index < 0.5) {
     return CubeFace(0.0, vec3(1, 0, 0), vec3(0, 0, 1), vec3(0, 1, 0));

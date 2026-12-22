@@ -24,7 +24,17 @@ uniform float uTwinkleStep;
 uniform sampler2D uStarShapes;
 
 const float maxShapeReach = 8.0;
-const float shapeTiles = 16.0;
+// The tiles of one shape, one for each twinkle from minTwinkle to 2.
+const float tilesPerShape = 4.0;
+const float minTwinkle = -1.0;
+// Medium stars have an even and an odd shape, and large stars a narrow and a
+// wide one.
+const float tilesPerSize = 2.0 * tilesPerShape;
+const float shapeTiles = 2.0 * tilesPerSize;
+
+// The steps from one twinkle of a star to its next.
+const float smallTwinkleCycle = 40.0;
+const float shapeTwinkleCycle = 23.0;
 
 const float noStar = -1.0;
 const float smallStar = 0.0;
@@ -35,6 +45,9 @@ const float largeStar = 2.0;
 // would crowd, so they are hidden, or dimmed by a tone.
 const float hiddenBelowGrowth = 0.2;
 const float dimmedBelowGrowth = 0.6;
+
+// The least area of the sky, in art pixels, that a pixel counts as showing.
+const float minAreaShrink = 1e-6;
 
 // The densities where a cell's chance starts to move from the empty sky's,
 // and where it reaches the thick clouds'.
@@ -49,7 +62,7 @@ const vec3 starColor3 = vec3(1.0);
 
 // The sky's directions that a pixel shows, and the pixels to its right and
 // below, after the hole bends their rays.
-struct SkyRays {
+struct SkyDirections {
   vec3 here;
   vec3 right;
   vec3 down;
@@ -57,15 +70,13 @@ struct SkyRays {
 
 // The offset in art pixels from from to to, on the panorama with no hole.
 //
-// Measure on the panorama, not in the camera's view, because the panorama
-// stretches the sky sideways away from its horizon. Measured in the camera's
-// view, that stretch would stretch the stars too. Past a pole, where the
-// panorama shows the sky upside down, the offset is upside down too, and
-// SkyStretch turns it back.
+// Measure on the panorama, because it stretches the sky sideways away from
+// its horizon. Measured in the camera's view, the stars would stretch too.
+// Past a pole, the offset is upside down, and SkyStretch turns it back.
 vec2 panoramaArtPixelsBetween(vec3 from, vec3 to) {
   vec2 angleOffset = panoramaAnglesOf(to) - panoramaAnglesOf(from);
   angleOffset.x = mod(angleOffset.x + holePi, 2.0 * holePi) - holePi;
-  return screenOffsetOf(angleOffset * uFocalLength) * uScale;
+  return withRoll(angleOffset * uFocalLength) * uScale;
 }
 
 // How the hole stretches the sky around a pixel.
@@ -76,20 +87,29 @@ struct SkyStretch {
   float areaGrowth;
 };
 
-SkyStretch skyStretchAt(SkyRays rays) {
+float determinantOf(mat2 m) {
+  return m[0][0] * m[1][1] - m[1][0] * m[0][1];
+}
+
+// The inverse of m, where a determinant nearer 0 than minDeterminant counts as
+// minDeterminant.
+mat2 inverseOf(mat2 m, float minDeterminant) {
+  float determinant = determinantOf(m);
+  return mat2(m[1][1], -m[0][1], -m[1][0], m[0][0]) /
+    (sign(determinant) * max(abs(determinant), minDeterminant));
+}
+
+SkyStretch skyStretchAt(SkyDirections directions) {
   // How far the sky moves, in art pixels, for one pixel right and one down.
   mat2 skyFromScreen = mat2(
-    panoramaArtPixelsBetween(rays.here, rays.right),
-    panoramaArtPixelsBetween(rays.here, rays.down)
+    panoramaArtPixelsBetween(directions.here, directions.right),
+    panoramaArtPixelsBetween(directions.here, directions.down)
   );
-  float determinant = skyFromScreen[0][0] * skyFromScreen[1][1] -
-    skyFromScreen[1][0] * skyFromScreen[0][1];
-  float areaShrink = max(abs(determinant), 1e-6);
-  mat2 screenFromSky = mat2(
-    skyFromScreen[1][1], -skyFromScreen[0][1],
-    -skyFromScreen[1][0], skyFromScreen[0][0]
-  ) / (sign(determinant) * areaShrink);
-  return SkyStretch(screenFromSky, 1.0 / areaShrink);
+  float areaShrink = max(abs(determinantOf(skyFromScreen)), minAreaShrink);
+  return SkyStretch(
+    inverseOf(skyFromScreen, minAreaShrink),
+    1.0 / areaShrink
+  );
 }
 
 // A star at a random place in a cell of the grid of its size.
@@ -116,6 +136,12 @@ struct StarGrid {
   float margin;
 };
 
+// Whether a star at angles on a face is at least margin from the face's edges.
+bool isInsideFace(vec2 angles, float margin) {
+  float limit = 0.5 * quarterTurn - margin + 1e-5;
+  return abs(angles.x) <= limit && abs(angles.y) <= limit;
+}
+
 // The star of grid in cell on face, or one of size noStar if the cell has
 // none. The cell's row is shifted right by rowShift cells, and the star's
 // middle keeps margin from the cell's left and right edges, and from its top
@@ -132,24 +158,22 @@ Star starAt(
   float cellAngle = quarterTurn / grid.cells;
   vec4 hash =
     hash44(vec4(cell, face.index * 3.0 + grid.size, uSkySeed) + 17.0);
+  float chanceRoll = hash.x;
+  vec2 placeInCell = hash.yz;
+  float phaseRoll = hash.w;
   // Skip the density's read where no density gives a star. Direct3D may run
   // the read anyway.
-  if (hash.x >= max(grid.emptyChance, grid.denseChance)) return none;
+  if (chanceRoll >= max(grid.emptyChance, grid.denseChance)) return none;
   vec2 cellCorner =
     (cell - vec2(rowShift, 0.0) - 0.5 * grid.cells) * cellAngle;
-  vec2 starAngles = cellCorner + margin + hash.yz * (cellAngle - 2.0 * margin);
-  // A shifted row's cells reach past the face's edges, and so do the stars
-  // that may sit anywhere in their cell's height. Keep each star inside its
-  // face, which the pixels across the edge never check.
-  float faceLimit = 0.5 * quarterTurn - grid.margin + 1e-5;
-  if (abs(starAngles.x) > faceLimit || abs(starAngles.y) > faceLimit) {
-    return none;
-  }
+  vec2 starAngles =
+    cellCorner + margin + placeInCell * (cellAngle - 2.0 * margin);
+  // The pixels past the face's edge never check this cell, so a star that
+  // reached over the edge would be cut.
+  if (!isInsideFace(starAngles, grid.margin)) return none;
   vec3 direction = directionAt(face, starAngles);
-  // Read the density at the star's middle, so that each pixel of the star
-  // gets the same chance, and a cloud's edge never cuts a star. A small star
-  // is a single pixel, and shows only in the pixel at its middle, so it takes
-  // that pixel's density and needs no read of its own.
+  // Read the density at the star's middle, so that a cloud's edge never cuts
+  // a star. A small star is a single pixel, so it needs no read of its own.
   float density = grid.size == smallStar
     ? pixelDensity
     : skyDensityAndWarmthAt(direction).x;
@@ -158,10 +182,10 @@ Star starAt(
     grid.denseChance,
     smoothstep(emptySkyDensity, denseCloudDensity, density)
   );
-  if (hash.x >= chance) return none;
-  // Reuse hash.x for the kind: below chance, hash.x / chance is spread evenly
-  // from 0 to 1.
-  return Star(direction, grid.size, hash.x / chance, floor(hash.w * 997.0));
+  if (chanceRoll >= chance) return none;
+  // Below chance, chanceRoll / chance is spread evenly from 0 to 1.
+  float kind = chanceRoll / chance;
+  return Star(direction, grid.size, kind, floor(phaseRoll * 997.0));
 }
 
 // The star of grid in the cell at angles on face, or one of size noStar if
@@ -199,71 +223,83 @@ vec2 neverLongerThan(vec2 screen, vec2 sky) {
 }
 
 // The whole art pixels from star's middle to the pixel that shows the sky
-// in direction ray.
+// in direction.
 //
 // Each square of a star gets one whole offset, so that a star keeps its shape
 // wherever it is on the grid. Where the hole makes the sky larger, the star
 // grows with it. Where the hole makes it smaller, the star keeps its size on
 // the screen: thinner than an art pixel, most pixels would miss it.
-vec2 artPixelsFromStar(Star star, vec3 ray, SkyStretch stretch) {
-  vec2 sky = panoramaArtPixelsBetween(star.direction, ray);
+vec2 artPixelsFromStar(Star star, vec3 direction, SkyStretch stretch) {
+  vec2 sky = panoramaArtPixelsBetween(star.direction, direction);
   return nearestArtPixel(neverLongerThan(stretch.screenFromSky * sky, sky));
+}
+
+bool isStep(float stepInCycle, float index) {
+  return abs(stepInCycle - index) < 0.5;
 }
 
 // 1 or 2 for a moment when the star is larger, -1 when it is smaller, and 0
 // for most of the time.
 float twinkleOf(Star star) {
-  float stepInCycle =
-    mod(uTwinkleStep + star.phase, star.size == smallStar ? 40.0 : 23.0);
-  if (stepInCycle < 0.5 || abs(stepInCycle - 2.0) < 0.5) return 1.0;
-  if (abs(stepInCycle - 1.0) < 0.5) {
-    return star.size == smallStar ? 1.0 : 2.0;
-  }
-  if (abs(stepInCycle - 9.0) < 0.5 || abs(stepInCycle - 10.0) < 0.5) {
-    return -1.0;
-  }
+  bool isSmall = star.size == smallStar;
+  float stepInCycle = mod(
+    uTwinkleStep + star.phase,
+    isSmall ? smallTwinkleCycle : shapeTwinkleCycle
+  );
+  if (isStep(stepInCycle, 0.0) || isStep(stepInCycle, 2.0)) return 1.0;
+  if (isStep(stepInCycle, 1.0)) return isSmall ? 1.0 : 2.0;
+  if (isStep(stepInCycle, 9.0) || isStep(stepInCycle, 10.0)) return -1.0;
   return 0.0;
 }
 
-// The tone, from 0 (dim) to 3 (bright), of star's square at offset from its
-// middle, or noStar.
-float toneAt(Star star, vec2 offset) {
-  float twinkle = twinkleOf(star);
-  float variant = mod(star.phase, 2.0) >= 1.0 ? 1.0 : 0.0;
-  if (star.size == smallStar) {
-    if (offset != vec2(0.0)) return noStar;
-    // A third of the small stars are brighter than the others.
-    float brightness = star.kind < 2.0 / 3.0 ? 0.0 : 1.0;
-    return clamp(brightness + variant + twinkle, 0.0, 3.0);
-  }
+bool hasOddPhase(Star star) {
+  return mod(star.phase, 2.0) >= 1.0;
+}
+
+// The tone of a small star, a single square.
+float smallStarTone(Star star, vec2 offset) {
+  if (offset != vec2(0.0)) return noStar;
+  // A third of the small stars are brighter than the others.
+  float brightness = star.kind < 2.0 / 3.0 ? 0.0 : 1.0;
+  if (hasOddPhase(star)) brightness += 1.0;
+  return clamp(brightness + twinkleOf(star), 0.0, 3.0);
+}
+
+// The tone of a medium or large star, from its tile of uStarShapes.
+float shapeTone(Star star, vec2 offset) {
   if (max(abs(offset.x), abs(offset.y)) > maxShapeReach) return noStar;
   // A third of the large stars are wide.
-  if (star.size == largeStar) variant = star.kind < 1.0 / 3.0 ? 1.0 : 0.0;
-  float tile = (star.size - mediumStar) * 8.0 + variant * 4.0 + twinkle + 1.0;
+  bool hasSecondShape =
+    star.size == largeStar ? star.kind < 1.0 / 3.0 : hasOddPhase(star);
+  float tile = (star.size - mediumStar) * tilesPerSize +
+    (hasSecondShape ? tilesPerShape : 0.0) +
+    twinkleOf(star) - minTwinkle;
   float tileWidth = 2.0 * maxShapeReach + 1.0;
-  vec2 texel = vec2(
-    tile * tileWidth + offset.x + maxShapeReach + 0.5,
-    offset.y + maxShapeReach + 0.5
-  );
+  vec2 texel = vec2(tile * tileWidth, 0.0) + offset + maxShapeReach + 0.5;
   float stored =
     texture(uStarShapes, texel / vec2(shapeTiles, 1.0) / tileWidth).r;
   return floor(stored * 4.0 + 0.5) - 1.0;
 }
 
-// The tone of grid's large stars that the pixel with rays shows, or noStar.
+// The tone, from 0 (dim) to 3 (bright), of star's square at offset from its
+// middle, or noStar.
+float toneAt(Star star, vec2 offset) {
+  if (star.size == smallStar) return smallStarTone(star, offset);
+  return shapeTone(star, offset);
+}
+
+// The tone of grid's large stars that the pixel with directions shows, or
+// noStar.
 //
-// Large stars are big next to their cells, so the margins would hold them in
-// a small part of each cell. In thick clouds, where most cells have a star,
-// they would line up in rows and columns. So each row of cells is shifted by
-// its own random amount, which breaks the columns, and a star's middle may
-// be anywhere in its cell's height, which breaks the rows. A star can then
-// reach into the row above or below, so the pixel checks its own cell and
-// the one over it in the nearer row.
+// Large stars are big next to their cells, so in thick clouds they would line
+// up in rows and columns. To break the columns, each row is shifted by a random
+// amount. To break the rows, a star's middle may be anywhere in its cell's
+// height, so it can reach into the next row, and the pixel checks two rows.
 float largeStarTone(
   StarGrid grid,
   CubeFace face,
   vec2 angles,
-  SkyRays rays,
+  SkyDirections directions,
   SkyStretch stretch,
   float pixelDensity
 ) {
@@ -283,19 +319,23 @@ float largeStarTone(
       pixelDensity
     );
     if (star.size != noStar) {
-      vec2 offset = artPixelsFromStar(star, rays.here, stretch);
+      vec2 offset = artPixelsFromStar(star, directions.here, stretch);
       tone = max(tone, toneAt(star, offset));
     }
   }
   return tone;
 }
 
-// The tone of the stars that the pixel with rays shows, or noStar.
+// The tone of the stars that the pixel with directions shows, or noStar.
 // pixelDensity is the nebula's density at the pixel.
-float skyStarTone(SkyRays rays, SkyStretch stretch, float pixelDensity) {
+float skyStarTone(
+  SkyDirections directions,
+  SkyStretch stretch,
+  float pixelDensity
+) {
   if (stretch.areaGrowth < hiddenBelowGrowth) return noStar;
-  CubeFace face = cubeFaceFacing(rays.here);
-  vec2 angles = anglesOf(face, rays.here);
+  CubeFace face = cubeFaceFacing(directions.here);
+  vec2 angles = anglesOf(face, directions.here);
   float tone = noStar;
   // Test the three sizes in a loop. Written out three times, the test is
   // compiled three times by Direct3D, which makes the shader slower to load.
@@ -310,12 +350,12 @@ float skyStarTone(SkyRays rays, SkyStretch stretch, float pixelDensity) {
     if (size == 2) {
       tone = max(
         tone,
-        largeStarTone(grid, face, angles, rays, stretch, pixelDensity)
+        largeStarTone(grid, face, angles, directions, stretch, pixelDensity)
       );
     } else {
       Star star = starInCell(grid, face, angles, pixelDensity);
       if (star.size != noStar) {
-        vec2 offset = artPixelsFromStar(star, rays.here, stretch);
+        vec2 offset = artPixelsFromStar(star, directions.here, stretch);
         tone = max(tone, toneAt(star, offset));
       }
     }

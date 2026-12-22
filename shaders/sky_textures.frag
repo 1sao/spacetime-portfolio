@@ -4,13 +4,10 @@
 // lib/scene/pixel_art/sky/sky_textures.dart: the nebula on the faces of the
 // cube around the camera, in two rows of three.
 //
-// Each cell holds two numbers, and sky_image.glsl turns them into a color
-// when the sky is drawn. Red is the density: large clouds of smooth noise,
-// with round puffs in and near the clouds, from 0 to 1. More density is a
-// lighter tone. Green is the warmth, from a noise with large shapes, read
-// once for each puff: below 0.5 picks the cold ramp, and 0.5 or more the warm
-// ramp. The colors are not baked, because a blend of two colors can match a
-// third art color, and shows as a speck.
+// Red is the density: large clouds of smooth noise, with round puffs in and
+// near them. Green is the warmth, from a noise with large shapes. The colors
+// are not baked, because a blend of two colors can match a third art color,
+// and shows as a speck.
 
 #include <flutter/runtime_effect.glsl>
 #include "include/sky/cube_face.glsl"
@@ -25,6 +22,14 @@ out vec4 fragColor;
 
 // The size of the large clouds, in radians.
 const float cloudSize = 0.5;
+// Spread the clouds' noise to about -1 to 1, and move it so that about half of
+// the sky has clouds.
+const float cloudSpread = 1.3;
+const float cloudShift = 0.03;
+// Where thick clouds start, and how fast they rise from there, as a share of
+// thinner clouds. At 1, all thick clouds would reach the lightest tone.
+const float thickCloudStart = 0.3;
+const float thickCloudRise = 0.25;
 // The size of the warmth noise's shapes, in radians.
 const float warmthSize = 0.8;
 // The boxes of the puffs' grid along one radius of the sphere of directions.
@@ -38,6 +43,11 @@ const float maxPuffRadius = 1.0;
 // How much a puff of the largest radius adds to the density at its middle,
 // in the large clouds.
 const float puffStrength = 0.35;
+// Puffs start to show a little outside the large clouds, and show in full
+// puffFadeWidth later, so that the empty sky stays empty, and the clouds'
+// edges are round.
+const float puffFadeStart = -0.25;
+const float puffFadeWidth = 0.45;
 // The most that a puff moves the sky's warmth. Before it is stored, a warmth
 // below 0 picks the cold ramp, and 0 or more the warm ramp.
 const float maxPuffWarmthChange = 0.3;
@@ -68,35 +78,62 @@ float gradientNoise(vec3 point) {
 
 // The large clouds toward direction: around 0, and over 0 where clouds are.
 float cloudsToward(vec3 direction) {
-  // Spread the noise to about -1 to 1, and move it so that about half of the
-  // sky has clouds.
-  float clouds = 1.3 * gradientNoise(direction / cloudSize) + 0.03;
-  // Above 0.3, let the clouds rise only a quarter as fast. Without this, all
-  // thick clouds reach the lightest tone.
-  return clouds > 0.3 ? 0.3 + 0.25 * (clouds - 0.3) : clouds;
+  float clouds =
+    cloudSpread * gradientNoise(direction / cloudSize) + cloudShift;
+  return clouds > thickCloudStart
+    ? thickCloudStart + thickCloudRise * (clouds - thickCloudStart)
+    : clouds;
+}
+
+// A round puff in the grid of boxes. Seen from its front, it is a dome.
+struct Puff {
+  vec3 middle;
+  // In boxes.
+  float radius;
+  // How much it moves the sky's warmth, as a share of maxPuffWarmthChange,
+  // from -1 to 1.
+  float warmthChange;
+  // Random, from 0 to 1. The puff with the largest rank is in front.
+  float rank;
+};
+
+// The puff in box, at a random place in it.
+Puff puffIn(vec3 box) {
+  vec3 placeInBox = hash33(box - uSeed);
+  // Take the traits from the lower digits of the place, which are random too,
+  // but unrelated to it. This saves a hash. Past about 64, the hash runs out
+  // of digits.
+  vec3 traits = fract(placeInBox * 64.0);
+  // Raise to a power above 1, so that small puffs are more common than large
+  // ones.
+  float radius = mix(minPuffRadius, maxPuffRadius, pow(traits.y, 1.5));
+  return Puff(box + placeInBox, radius, traits.x * 2.0 - 1.0, traits.z);
+}
+
+// The height of puff's dome at point: 0 at its edge and outside it, up to 1
+// in the middle of the largest puffs.
+float domeHeightAt(vec3 point, Puff puff) {
+  vec3 fromMiddle = point - puff.middle;
+  return (puff.radius / maxPuffRadius) * sqrt(max(
+    1.0 - dot(fromMiddle, fromMiddle) / (puff.radius * puff.radius),
+    0.0
+  ));
 }
 
 // The puffs, as seen in one direction.
 struct Puffs {
-  // The height of the highest dome there: 0 at a puff's edge and where no
-  // puff is, up to 1 in the middle of the largest puffs.
+  // The height of the highest dome there, or 0 where no puff is.
   float height;
-  // How much the front puff there moves the sky's warmth, as a share of
-  // maxPuffWarmthChange, from -1 to 1.
-  float warmthChange;
-  // The direction of the front puff's middle.
-  vec3 frontMiddle;
+  // Has the rank -1 where no puff is.
+  Puff front;
 };
 
-// The puffs toward direction. The puffs are one in each box of a grid in
-// space, at a random place in the box, with a random radius. A puff can reach
-// into the boxes next to its own, so the loop reads the 27 boxes around the
-// point.
+// The puffs toward direction. A puff can reach into the boxes next to its own,
+// so the loop reads the 27 boxes around the point.
 Puffs puffsToward(vec3 direction) {
   vec3 point = direction * puffBoxesPerRadius;
   vec3 box = floor(point);
-  Puffs puffs = Puffs(0.0, 0.0, vec3(0.0));
-  float frontRank = -1.0;
+  Puffs puffs = Puffs(0.0, Puff(vec3(0.0), 0.0, 0.0, -1.0));
   for (int neighbor = 0; neighbor < 27; neighbor++) {
     float index = float(neighbor);
     vec3 offset = vec3(
@@ -104,32 +141,13 @@ Puffs puffsToward(vec3 direction) {
       mod(floor(index / 3.0), 3.0),
       floor(index / 9.0)
     ) - 1.0;
-    vec3 middleInBox = hash33(box + offset - uSeed);
-    vec3 fromMiddle = point - (box + offset + middleInBox);
-    // Take the radius, the warmth change and the rank from lower digits of
-    // where the middle is in the box. They are random for each puff, like the
-    // place, but unrelated to it, so the large puffs don't all sit high in
-    // their boxes. Without this, they would need a hash of their own. Past
-    // about 64, the hash runs out of digits.
-    vec3 traits = fract(middleInBox * 64.0);
-    // Raise to a power above 1, so that small puffs are more common than
-    // large ones.
-    float radius = mix(minPuffRadius, maxPuffRadius, pow(traits.y, 1.5));
-    float height = (radius / maxPuffRadius) * sqrt(max(
-      1.0 - dot(fromMiddle, fromMiddle) / (radius * radius),
-      0.0
-    ));
+    Puff puff = puffIn(box + offset);
+    float height = domeHeightAt(point, puff);
     puffs.height = max(puffs.height, height);
-    // Take the warmth from the front puff, the one with the largest rank, a
-    // random order, not from the highest dome. Two domes are equally high
-    // along a straight line, and a cold and a warm puff would meet there. The
-    // front puff keeps its warmth up to its round edge, and each cell picks
-    // the same front puff, because the rank belongs to the puff.
-    if (height > 0.0 && traits.z > frontRank) {
-      frontRank = traits.z;
-      puffs.warmthChange = traits.x * 2.0 - 1.0;
-      puffs.frontMiddle = normalize(box + offset + middleInBox);
-    }
+    // Pick the front puff by its rank, not by the highest dome. Two domes are
+    // equally high along a straight line, and a cold and a warm puff would
+    // meet there, not at a round edge.
+    if (height > 0.0 && puff.rank > puffs.front.rank) puffs.front = puff;
   }
   return puffs;
 }
@@ -143,21 +161,17 @@ void main() {
 
   float clouds = cloudsToward(direction);
   Puffs puffs = puffsToward(direction);
-  // Raise puffs only in and near the large clouds, so that the empty sky
-  // stays empty, and the clouds' edges are round.
-  float puffsShown = clamp((clouds + 0.25) / 0.45, 0.0, 1.0);
+  float puffsShown = clamp((clouds - puffFadeStart) / puffFadeWidth, 0.0, 1.0);
   float density = clouds + puffStrength * puffs.height * puffsShown;
 
   // Read the warmth noise at the middle of the front puff, so that the whole
-  // puff takes one ramp. Read at each cell, the noise changes across a puff,
-  // and where it crosses 0, it cuts the puff into a cold and a warm part.
-  // Then move each puff's warmth a little, so that cold and warm puffs mix
-  // where cold and warm clouds meet.
+  // puff takes one ramp. Then move each puff's warmth a little, so that cold
+  // and warm puffs mix where cold and warm clouds meet.
   bool isInPuff = puffs.height > 0.0;
   float warmth = gradientNoise(
-    (isInPuff ? puffs.frontMiddle : direction) / warmthSize +
+    (isInPuff ? normalize(puffs.front.middle) : direction) / warmthSize +
       warmthNoiseOffset
-  ) + (isInPuff ? maxPuffWarmthChange * puffs.warmthChange : 0.0);
+  ) + (isInPuff ? maxPuffWarmthChange * puffs.front.warmthChange : 0.0);
   // Store the warmth around 0.5, so that the border between the ramps, at 0,
   // stays inside 0 to 1.
   fragColor = vec4(

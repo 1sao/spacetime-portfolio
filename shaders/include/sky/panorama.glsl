@@ -8,16 +8,27 @@ uniform vec2 uPanoramaTurn;
 // The cosine and sine of the camera's roll (Camera.roll).
 uniform vec2 uPanoramaRoll;
 
-// The direction that the panorama shows at pixel, in logical pixels from the
-// top left.
-vec3 skyBeforeHole(vec2 pixel) {
-  vec2 offset = pixel - uTargetPixel;
-  // As the camera would see it with no roll.
-  vec2 level = vec2(
+// offset, on the screen, as it would be if the camera had no roll.
+vec2 withoutRoll(vec2 offset) {
+  return vec2(
     offset.x * uPanoramaRoll.x + offset.y * uPanoramaRoll.y,
     offset.y * uPanoramaRoll.x - offset.x * uPanoramaRoll.y
   );
-  vec2 angles = -(level + uPanoramaTurn) / uFocalLength;
+}
+
+// The opposite of withoutRoll.
+vec2 withRoll(vec2 offset) {
+  return vec2(
+    offset.x * uPanoramaRoll.x - offset.y * uPanoramaRoll.y,
+    offset.x * uPanoramaRoll.y + offset.y * uPanoramaRoll.x
+  );
+}
+
+// The direction that the panorama shows at pixel, in logical pixels from the
+// top left.
+vec3 panoramaDirectionAt(vec2 pixel) {
+  vec2 angles =
+    -(withoutRoll(pixel - uTargetPixel) + uPanoramaTurn) / uFocalLength;
   float yaw = angles.x;
   float pitch = angles.y;
   // Past a pole, continue over it, to the sky behind it, upside down. Without
@@ -38,23 +49,18 @@ vec2 panoramaAnglesOf(vec3 direction) {
   );
 }
 
-// The offset on the screen, in logical pixels, of level: an offset on the
-// panorama with no roll.
-vec2 screenOffsetOf(vec2 level) {
-  return vec2(
-    level.x * uPanoramaRoll.x - level.y * uPanoramaRoll.y,
-    level.x * uPanoramaRoll.y + level.y * uPanoramaRoll.x
-  );
+// vector turned by angle around axis, which has a length of 1.
+vec3 rotatedAround(vec3 axis, vec3 vector, float angle) {
+  return vector * cos(angle) +
+    cross(axis, vector) * sin(angle) +
+    axis * (dot(axis, vector) * (1.0 - cos(angle)));
 }
 
 // direction turned as the hole turns pass's ray. Unchanged if the hole does
 // not bend the ray.
-vec3 skyAfterHole(vec3 direction, HolePass pass) {
+vec3 bentByHole(vec3 direction, HolePass pass) {
   if (!pass.isBent) return direction;
-  float turn = pathValue(pass.share, turnRow) * turnLimit;
-  // The ray turns from its direction away from across (directionAfter).
+  // Around this axis, the ray turns toward the hole, as in directionAfter.
   vec3 axis = cross(pass.across, pass.direction);
-  return direction * cos(turn) +
-    cross(axis, direction) * sin(turn) +
-    axis * (dot(axis, direction) * (1.0 - cos(turn)));
+  return rotatedAround(axis, direction, turnOf(pass));
 }

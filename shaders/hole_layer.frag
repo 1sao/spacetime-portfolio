@@ -26,8 +26,17 @@ out vec4 fragColor;
 // color with more saturation: farther from a gray of its brightest channel. A
 // faint color gets up to twice its saturation, and a color at 1 keeps it.
 vec3 moreSaturation(vec3 color) {
-  float brightest = max(color.r, max(color.g, color.b));
+  float brightest = brightestChannel(color);
   return max(mix(vec3(brightest), color, 2.0 - brightest), 0.0);
+}
+
+// Faint gas over the shadow, made brighter. The disk's light grows with the
+// length of the ray in it, so without this, the disk in front of the shadow
+// looks clear from above.
+vec3 liftedGas(vec3 gas) {
+  float brightest = brightestChannel(gas);
+  if (brightest <= minLiftedGasLight) return gas;
+  return moreSaturation(gas * pow(brightest, gasLiftExponent) / brightest);
 }
 
 void main() {
@@ -83,21 +92,11 @@ void main() {
   }
   // Each color is limited to 1 before the mix, because the glow at the edge
   // is many times brighter than the screen can show.
-  vec3 caught = min(grade(light), 1.0);
-  // Lift faint gas over the shadow, because the disk's light grows with the
-  // length of the ray in it: seen from above, the disk in front looks clear.
-  float caughtBrightest = max(caught.r, max(caught.g, caught.b));
-  if (caughtBrightest > minLiftedGasLight) {
-    caught = moreSaturation(
-      caught * pow(caughtBrightest, gasLiftExponent) / caughtBrightest
-    );
-  }
+  vec3 caught = liftedGas(min(grade(light), 1.0));
   vec3 notCaughtGraded = grade(light + notCaughtLight);
   // Draw the hole's bright light in place of the sky, not added to it, so
   // that the hole shows as an object in front of the sky.
-  float brightest =
-    max(notCaughtGraded.r, max(notCaughtGraded.g, notCaughtGraded.b));
-  float covers = step(minCoveringLight, brightest);
+  float covers = step(minCoveringLight, brightestChannel(notCaughtGraded));
   // Give the hole's light more hue, because faint gas is nearly gray.
   vec3 notCaught = min(moreSaturation(notCaughtGraded), 1.0);
   // Only the shadow and bright gas hide the sky. Elsewhere, this layer is
