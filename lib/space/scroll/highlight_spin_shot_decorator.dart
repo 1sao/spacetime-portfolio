@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../combined_value.dart';
+import '../../utils/combined_value.dart';
 import '../easing.dart';
 import '../system/body.dart';
 import 'scroll_script.dart';

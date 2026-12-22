@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import '../../utils/combined_value.dart';
 import '../camera/camera_turn.dart';
-import '../combined_value.dart';
 import '../easing.dart';
 import 'scroll_script.dart';
 import 'shot_decorator.dart';

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../space/combined_value.dart';
+import '../utils/combined_value.dart';
 import '../utils/still_value.dart';
 import 'framing/scroll_script_provider.dart';
 import 'page_scroll.dart';

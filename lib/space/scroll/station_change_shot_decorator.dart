@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../combined_value.dart';
+import '../../utils/combined_value.dart';
 import 'scroll_script.dart';
 import 'shot_decorator.dart';
 import 'station_view.dart';

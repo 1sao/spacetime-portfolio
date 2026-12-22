@@ -1,5 +1,5 @@
-import '../../../coerce.dart';
 import '../../../demos/device_kind.dart';
+import '../../../utils/coerce.dart';
 import '../../../viewport/window_size.dart';
 import 'device_frame.dart';
 

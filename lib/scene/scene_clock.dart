@@ -17,8 +17,6 @@ final sceneClockProvider = Provider.autoDispose<SceneClock>((ref) {
   final pageOffset = ref.watch(pageScrollControllerProvider).pageOffset;
   final clock = SceneClock(
     isMotionReduced: () => ref.read(isMotionReducedProvider),
-    // On the Landing the bodies are a few art pixels across, where a turning
-    // surface looks noisy. They turn there only when highlighted.
     isSpinHeld: () =>
         isVisitorReading.value || script.value.isLandingAt(pageOffset.value),
     twinkleStepsPerSecond: () => isVisitorReading.value

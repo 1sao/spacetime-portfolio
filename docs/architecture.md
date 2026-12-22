@@ -174,7 +174,6 @@ lib/
   debug/       debug tools, kept apart from the rest
   utils/       small helpers that are not about the site or the scene
   router.dart  the routes
-  coerce.dart  Kotlin's coerceAtLeast and coerceAtMost for numbers
   providers.dart
                providers for content/ and space/
   third_party_licenses.dart
@@ -192,9 +191,9 @@ web/           the host page, the script that compiles those programs,
                config, and the stub that names the WebAssembly source map
 ```
 
-`space/` and `content/` are plain Dart: they import no Riverpod. Of
-Flutter, `space/` imports only `foundation`, for its listenables, and
-`content/` imports none. So their tests need no widgets.
+`space/`, `utils/` and `content/` are plain Dart: they import no Riverpod.
+Of Flutter, `space/` and `utils/` import only `foundation`, for their
+listenables, and `content/` imports none. So their tests need no widgets.
 
 ## Rules
 

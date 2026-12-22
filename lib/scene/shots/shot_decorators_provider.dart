@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../space/combined_value.dart';
 import '../../space/scroll/arrival_shot_decorator.dart';
 import '../../space/scroll/default_station_transition.dart';
 import '../../space/scroll/follow_cursor_shot_decorator.dart';
@@ -10,6 +9,7 @@ import '../../space/scroll/shot_decorator.dart';
 import '../../space/scroll/station_change_shot_decorator.dart';
 import '../../space/scroll/tilt_down_arrival.dart';
 import '../../space/scroll/wobble_shot_decorator.dart';
+import '../../utils/combined_value.dart';
 import '../../viewport/motion.dart';
 import '../framing/scene_screen.dart';
 import '../is_visitor_reading.dart';
