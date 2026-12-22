@@ -68,9 +68,10 @@ vec4 shadeRinged(Body body, vec2 pixel, vec3 origin, vec3 direction) {
   vec3 bodyOrigin = toBodyPoint(space, origin) * space.scale;
   vec3 bodyDirection = toBodyDirection(space, direction);
   BodyLight light = lightOn(body, space);
-  // Measure how much the ring radius changes over an art pixel, as fwidth
-  // would, from rays one art pixel across and one down. Turn each ray as the
-  // camera's ray turns from the pixel to the next one.
+  // Measure how much the ring radius changes over an art pixel, from rays one
+  // art pixel across and one down. Flutter's shaders have no fwidth, which
+  // would give this directly. Turn each ray as the camera's ray turns from the
+  // pixel to the next one.
   vec3 centerRay = rayThrough(pixel);
   float center = ringPlaneRadius(bodyOrigin, bodyDirection);
   vec2 changes = vec2(0.0);
