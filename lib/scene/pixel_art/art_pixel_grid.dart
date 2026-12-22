@@ -37,14 +37,12 @@ class ArtPixelGrid {
   LayerOnGrid get unsnapped =>
       LayerOnGrid._(this, drawnToSnapped: .zero, moveAfterDrawing: .zero);
 
-  /// The layer whose anchor is at [anchor]. [drawnAnchor] is where the anchor
-  /// is in the frame that the layer is drawn from, if that is an earlier
-  /// frame.
-  LayerOnGrid snap(Offset anchor, {Offset? drawnAnchor}) {
+  /// The layer whose anchor is at [anchor].
+  LayerOnGrid snap(Offset anchor) {
     final snappedAnchor = _middleOfArtPixelAt(anchor);
     return LayerOnGrid._(
       this,
-      drawnToSnapped: snappedAnchor - (drawnAnchor ?? anchor),
+      drawnToSnapped: snappedAnchor - anchor,
       moveAfterDrawing: anchor - snappedAnchor,
     );
   }
@@ -84,21 +82,12 @@ class LayerOnGrid {
 
   final ArtPixelGrid _grid;
 
-  /// The move, in logical pixels, from the anchor in the drawn frame to the
-  /// middle of its art pixel.
+  /// The move, in logical pixels, from the anchor to the middle of its art
+  /// pixel.
   final Offset drawnToSnapped;
 
   /// The move, in logical pixels, that the layer makes after it is drawn.
   final Offset moveAfterDrawing;
-
-  /// The same snap, moved so that the point at [drawn] in the drawn frame
-  /// lands on [exact].
-  LayerOnGrid followingPoint({required Offset drawn, required Offset exact}) =>
-      LayerOnGrid._(
-        _grid,
-        drawnToSnapped: drawnToSnapped,
-        moveAfterDrawing: exact - drawn - drawnToSnapped,
-      );
 
   /// What the layer draws of [boxes] to show in [shownIn], once it moves.
   List<Rect> partsToDraw(List<Rect> boxes, {required List<Rect> shownIn}) {

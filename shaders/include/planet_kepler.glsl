@@ -116,6 +116,34 @@ vec2 spiral(vec2 uv, float blurriness) {
   return uv + offset * blend * 1.1 * blurriness;
 }
 
+// The cells around the planet's equator, each about an art pixel wide, or 0
+// to read the surface at each ray's own point. Each ray reads the surface at
+// the middle of its cell, so the colors are fixed to the surface and turn
+// with it, as the art pixel grid moves with the camera.
+uniform float uSurfaceCells;
+
+// The middle of the cell that polar is in, as read with the look's seed.
+// Without cells, polar.
+vec2 inCell(Kepler look, vec2 polar) {
+  if (uSurfaceCells <= 0.0) return polar;
+  vec2 own = polar - look.seed;
+  float cellAngle = 2.0 * keplerPi / uSurfaceCells;
+  float latitude = asin(clamp(own.y, -1.0, 1.0));
+  float cellLatitude = (floor(latitude / cellAngle) + 0.5) * cellAngle;
+  // Fewer cells around nearer the poles, so that they stay about as wide.
+  float around = max(floor(uSurfaceCells * cos(cellLatitude) + 0.5), 1.0);
+  float cellWidth = 4.0 / around;
+  return vec2(
+    (floor(own.x / cellWidth) + 0.5) * cellWidth,
+    sin(cellLatitude)
+  ) + look.seed;
+}
+
+// The width of a cell at the equator, in planet radii, or 0 without cells.
+float cellRadii() {
+  return uSurfaceCells > 0.0 ? 2.0 * keplerPi / uSurfaceCells : 0.0;
+}
+
 // The height of the land at polar, above the sea level.
 float landHeightAt(Kepler look, vec2 polar) {
   return surface(polar * 0.25).g - look.seaLevel;
@@ -165,10 +193,10 @@ vec4 keplerRay(Kepler look, vec3 origin, vec3 direction, BodyLight light) {
   if (isHit > 0.0) {
     // The longitude, 4 texture units to a turn, and the height along the
     // axis.
-    vec2 polar = vec2(
+    vec2 polar = inCell(look, vec2(
       atan(normal.z, normal.x) * 2.0 / keplerPi + look.spin,
       normal.y
-    ) + look.seed;
+    ) + look.seed);
     vec3 noiseValues = vec3(
       noise(polar * 2.0).x,
       noise(polar * 1.0).y,
@@ -183,7 +211,11 @@ vec4 keplerRay(Kepler look, vec3 origin, vec3 direction, BodyLight light) {
     float texFlip = surface(1.0 - polar * 0.5).r;
     texFlip *= texFlip;
 
-    vec2 cloudPolar = spiral(polar, blurriness) + vec2(look.cloudShift, 0.0);
+    // The clouds move over the surface by whole cells.
+    float cloudShift = uSurfaceCells > 0.0
+      ? floor(look.cloudShift * uSurfaceCells / 4.0) * 4.0 / uSurfaceCells
+      : look.cloudShift;
+    vec2 cloudPolar = spiral(polar, blurriness) + vec2(cloudShift, 0.0);
     float cloudTex = surface(cloudPolar).r;
     cloudTex *= cloudTex;
     float cloudTexFlip = surface(1.0 - cloudPolar * 0.5).r;
@@ -233,10 +265,15 @@ vec4 keplerRay(Kepler look, vec3 origin, vec3 direction, BodyLight light) {
       float eastward = (normal.x * along.z - normal.z * along.x) / aroundAxis;
       vec2 towardLight =
         vec2(eastward * 2.0 / keplerPi / aroundAxis, along.y) *
-        landReliefDistance;
-      float rise = landShape(landHeightAt(look, polar + towardLight)) -
+        max(landReliefDistance, cellRadii());
+      float rise =
+        landShape(landHeightAt(look, inCell(look, polar + towardLight))) -
         landShape(landHeight);
-      bumpedNormal = normalize(bumpedNormal - rise * along);
+      // A cell wider than the relief's distance would light a whole cell, so
+      // tilt it less.
+      float reliefStrength =
+        min(1.0, landReliefDistance / max(cellRadii(), landReliefDistance));
+      bumpedNormal = normalize(bumpedNormal - rise * reliefStrength * along);
     }
     vec3 reflected = normalize(reflect(direction, bumpedNormal));
     reflectionNoise = reflectionNoise * 0.25 + 0.75;

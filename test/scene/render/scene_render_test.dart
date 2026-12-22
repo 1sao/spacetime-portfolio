@@ -143,38 +143,6 @@ void main() {
     });
   }
 
-  testWidgets('in pixel art, a body held from the last frame is drawn where '
-      'the camera moved it', (tester) async {
-    await tester.runAsync(() async {
-      final renderer = await flatScene();
-      final camera = cameras['aimed at the hole']!;
-      // Move the camera's target on the screen by 3.5 art pixels, and keep
-      // where it looks. The bodies look as in the first frame, so they keep
-      // its pixels and only move.
-      final moved = Camera(
-        target: camera.target,
-        fromTarget: camera.fromTarget,
-        focalLength: camera.focalLength,
-        screenPoint: Vector2(0.5 + 3.5 * artPixelSize / _screen.width, 0.5),
-      );
-      await _renderPixelArt(
-        renderer,
-        _frame(camera, bodies, isSnappingBodies: true),
-      );
-      final pixels = await _renderPixelArt(
-        renderer,
-        _frame(moved, bodies, isSnappingBodies: true),
-      );
-      _expectDisksAtProjection(
-        pixels,
-        moved,
-        disks,
-        tolerance: artPixelSize,
-        reason: 'moved',
-      );
-    });
-  });
-
   testWidgets('a body inside the lensing sphere is drawn', (tester) async {
     await tester.runAsync(() async {
       final renderer = await flatScene();

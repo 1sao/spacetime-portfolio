@@ -2,18 +2,21 @@ import 'dart:ui';
 
 import 'package:vector_math/vector_math_64.dart' show Vector3;
 
+import '../../../space/camera/camera.dart';
 import '../../../space/camera/screen_extent.dart';
 import '../../../space/frame_snapshot.dart';
+import '../../../space/system/body.dart';
 import '../../../space/system/body_look.dart';
 import '../../pixel_art/art_pixel_grid.dart';
-import '../../pixel_art/held_body_views.dart';
 import '../../pixel_art/pixel_art_table.dart';
+import '../../pixel_art/surface_cells.dart';
 import '../hole/hole_textures.dart';
 import '../hole/hole_uniforms.dart';
 import '../hole/lensing_radius.dart';
 import '../looks.dart';
 import '../rects_outside.dart';
 import '../shader/camera_uniforms.dart';
+import '../shader/checked_uniforms.dart';
 import '../shader/samplers.dart';
 import 'body_uniforms.dart';
 import 'planet_textures.dart';
@@ -56,7 +59,10 @@ class BodyLayer {
       _hole = HoleUniforms(fragmentShader, holeLook),
       _body = BodyUniforms(fragmentShader, look, lighting),
       _artTable = artTable.image,
-      _samplers = Samplers(fragmentShader) {
+      _samplers = Samplers(fragmentShader),
+      _surfaceCells = look is KeplerLook
+          ? fragmentShader.getSingleUniformFloat('uSurfaceCells')
+          : null {
     planetTextures?.setSizes(fragmentShader);
   }
 
@@ -69,18 +75,18 @@ class BodyLayer {
   final Image _artTable;
   final Samplers _samplers;
 
-  /// The boxes that the body in [view] is drawn in, in art pixels: its own
-  /// box, and the rest of the lensing sphere's box. The body's box moves as
-  /// [bodyOnGrid], and the bent rays' boxes as [bodyOnGrid] while the body is
-  /// on the lensing sphere's circle, else as [bodyFollowingHole]. The boxes
-  /// do not overlap, also once they move, so no pixel is drawn twice.
-  ({Rect body, List<Rect> bentRays, LayerOnGrid bentRaysOnGrid}) boxesOf(
-    BodyView view,
+  /// `uSurfaceCells`, for a Kepler planet.
+  final UniformFloatSlot? _surfaceCells;
+
+  /// The boxes that [pose] is drawn in, in art pixels: its own box, and the
+  /// rest of the lensing sphere's box, for its bent rays. Both move as
+  /// [bodyOnGrid].
+  List<Rect> boxesOf(
+    FrameSnapshot frame,
+    BodyPose pose,
     ArtPixelGrid grid, {
     required LayerOnGrid bodyOnGrid,
-    required LayerOnGrid bodyFollowingHole,
   }) {
-    final (:frame, :pose) = view;
     final shift = bodyOnGrid.drawnToSnapped * grid.scale;
     final body = frame
         .boxOfSphere(pose.sphere.center, pose.reach, grid)
@@ -88,42 +94,37 @@ class BodyLayer {
     final lensing = frame
         .boxOfSphere(Vector3.zero(), lensingRadius, grid)
         .shift(shift);
-    // Move the images in the bent rays with the hole, so that they stay on it,
-    // unless the body is in the lensing sphere's circle. There, the lens moves
-    // parts of the body's own picture into the bent rays' boxes, and two moves
-    // would tear it apart. A held body there stays within an art pixel of its
-    // place to the hole.
-    final isOnLens =
-        (body.center - lensing.center).distance <
-        (body.width + lensing.width) / 2;
-    final bentRaysOnGrid = isOnLens ? bodyOnGrid : bodyFollowingHole;
-    // Cut out the body twice: where the bent rays' layer has the body itself,
-    // and where the body's own layer puts it after the two moves.
-    final bodyOnHole = body.shift(
-      (bodyOnGrid.moveAfterDrawing - bentRaysOnGrid.moveAfterDrawing) *
-          grid.scale,
-    );
-    return (
-      body: body,
-      bentRays: lensing.rectsOutside([body, bodyOnHole]),
-      bentRaysOnGrid: bentRaysOnGrid,
-    );
+    return [
+      body,
+      ...lensing.rectsOutside([body]),
+    ];
   }
 
   void set(
-    BodyView view,
+    FrameSnapshot frame,
+    BodyPose pose,
     ArtPixelGrid grid, {
     required Offset drawnToSnapped,
     required double holeSpinTime,
   }) {
-    final (:frame, :pose) = view;
     _camera.set(frame, grid, drawnToSnapped: drawnToSnapped);
     _hole.set(spinTime: holeSpinTime);
     _body.set(pose, frame.camera);
+    _surfaceCells?.set(_cellsOf(pose, frame.camera, grid));
     _samplers.set([..._images, _artTable]);
   }
 
   void dispose() => fragmentShader.dispose();
+}
+
+/// The cells around the equator of [pose], or 0 if the body is not fully in
+/// front of [camera].
+double _cellsOf(BodyPose pose, Camera camera, ArtPixelGrid grid) {
+  final depth = (pose.sphere.center - camera.position).dot(camera.forward);
+  if (depth <= pose.reach) return 0;
+  return surfaceCellsAround(
+    pose.sphere.radius * camera.focalLength * grid.scale / depth,
+  );
 }
 
 extension on FrameSnapshot {
