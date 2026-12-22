@@ -21,8 +21,9 @@ final sceneClockProvider = Provider.autoDispose<SceneClock>((ref) {
     // surface looks noisy. They turn there only when highlighted.
     isSpinHeld: () =>
         isReading.value || script.value.isLandingAt(pageOffset.value),
-    twinklesPerSecond: () =>
-        isReading.value ? _twinklesPerSecondWhileReading : _twinklesPerSecond,
+    twinkleStepsPerSecond: () => isReading.value
+        ? _twinkleStepsPerSecondWhileReading
+        : _twinkleStepsPerSecond,
   );
   // TODO: Stop the clock while another page, such as the license page,
   //  covers the site's page. The scene is not drawn then, but it still ticks.
@@ -34,22 +35,22 @@ final sceneClockProvider = Provider.autoDispose<SceneClock>((ref) {
   return clock;
 });
 
-const _twinklesPerSecond = 6.0;
-const _twinklesPerSecondWhileReading = 1.5;
+const _twinkleStepsPerSecond = 6.0;
+const _twinkleStepsPerSecondWhileReading = 1.5;
 
 /// Counts the seconds that the scene has run, and the spin drift and the
-/// stars' twinkles that they add. It ticks while one or more of its tick
-/// reasons are true.
+/// twinkle steps that they add. It ticks while one or more of its tick reasons
+/// are true.
 class SceneClock extends ChangeNotifier implements ValueListenable<SceneTime> {
   SceneClock({
     required this._isMotionReduced,
     required this._isSpinHeld,
-    required this._twinklesPerSecond,
+    required this._twinkleStepsPerSecond,
   });
 
   final bool Function() _isMotionReduced;
   final bool Function() _isSpinHeld;
-  final double Function() _twinklesPerSecond;
+  final double Function() _twinkleStepsPerSecond;
   final _spinDrift = SpinDrift();
   late final _ticker = _PausableTicker(_tick);
   final _tickReasons = <ValueListenable<bool>>[];
@@ -60,7 +61,7 @@ class SceneClock extends ChangeNotifier implements ValueListenable<SceneTime> {
 
   // Added up tick by tick, because the rate changes when the visitor starts
   // or stops reading. The elapsed time times the rate would jump then.
-  var _twinkles = 0.0;
+  var _twinkleSteps = 0.0;
 
   void addTickReason(ValueListenable<bool> isTickNeeded) {
     _tickReasons.add(isTickNeeded);
@@ -85,11 +86,11 @@ class SceneClock extends ChangeNotifier implements ValueListenable<SceneTime> {
   void _tick(double elapsedSeconds) {
     final seconds = elapsedSeconds - _value.elapsedSeconds;
     if (!_isMotionReduced() && !_isSpinHeld()) _spinDrift.advance(seconds);
-    _twinkles += seconds * _twinklesPerSecond();
+    _twinkleSteps += seconds * _twinkleStepsPerSecond();
     _value = SceneTime(
       elapsedSeconds: elapsedSeconds,
       spinDrift: _spinDrift.value,
-      twinkleStep: _twinkles.floor(),
+      twinkleStep: _twinkleSteps.floor(),
     );
     notifyListeners();
   }
@@ -104,8 +105,8 @@ class SceneClock extends ChangeNotifier implements ValueListenable<SceneTime> {
   }
 }
 
-/// The seconds that the scene has run, and the spin drift and the twinkles
-/// that they added.
+/// The seconds that the scene has run, and the spin drift and the twinkle
+/// steps that they added.
 @immutable
 class SceneTime {
   const SceneTime({
@@ -117,7 +118,8 @@ class SceneTime {
   final double elapsedSeconds;
   final double spinDrift;
 
-  /// How many times the stars have twinkled.
+  /// How many steps the stars' twinkle animation has advanced. A star takes
+  /// many steps for one twinkle, and each star starts at a different step.
   final int twinkleStep;
 }
 

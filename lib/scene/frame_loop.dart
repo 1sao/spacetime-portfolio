@@ -77,7 +77,7 @@ final frameSnapshotListenableProvider =
 
 extension on Shot {
   /// This shot's frame, and its outgoing shot's frame, which shares its
-  /// time, config and twinkles.
+  /// time, config and twinkle step.
   FrameSnapshot frameOf(
     List<Body> bodies, {
     required double elapsedSeconds,

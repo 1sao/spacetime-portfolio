@@ -57,8 +57,9 @@ class FrameSnapshot {
 
   final FrameConfig config;
 
-  /// How many times the stars have twinkled. Both frames of a crossfade get
-  /// the same count, so that their stars twinkle together.
+  /// How many steps the stars' twinkle animation has advanced. A star takes
+  /// many steps for one twinkle, and each star starts at a different step. Both
+  /// frames of a crossfade get the same step, so that their stars match.
   final int twinkleStep;
 
   /// In page order.

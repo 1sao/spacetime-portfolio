@@ -11,7 +11,7 @@ void main() {
     final clock = SceneClock(
       isMotionReduced: () => false,
       isSpinHeld: () => isSpinHeld,
-      twinklesPerSecond: () => 0,
+      twinkleStepsPerSecond: () => 0,
     )..addTickReason(ValueNotifier(true));
     addTearDown(clock.dispose);
     await tester.pump();
@@ -30,20 +30,20 @@ void main() {
     expect(clock.value.spinDrift, greaterThan(drift));
   });
 
-  testWidgets('when the twinkles slow down, they go on from their count '
+  testWidgets('when the twinkle steps slow down, they go on from their count '
       'rather than jump back', (tester) async {
-    var twinklesPerSecond = 2.0;
+    var twinkleStepsPerSecond = 2.0;
     final clock = SceneClock(
       isMotionReduced: () => false,
       isSpinHeld: () => false,
-      twinklesPerSecond: () => twinklesPerSecond,
+      twinkleStepsPerSecond: () => twinkleStepsPerSecond,
     )..addTickReason(ValueNotifier(true));
     addTearDown(clock.dispose);
     await tester.pump();
     await tester.pump(second);
     expect(clock.value.twinkleStep, 2);
 
-    twinklesPerSecond = 1;
+    twinkleStepsPerSecond = 1;
     await tester.pump(second);
     expect(clock.value.twinkleStep, 3);
   });
