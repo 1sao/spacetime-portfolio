@@ -55,7 +55,7 @@ const float maxPuffWarmthChange = 0.3;
 // part of it, so that the warmth does not follow the clouds.
 const vec3 warmthNoiseOffset = vec3(57.0);
 
-// Gradient noise at point, around 0, from about -0.7 to 0.7.
+// Smooth random noise at point, from about -0.7 to 0.7.
 float gradientNoise(vec3 point) {
   vec3 box = floor(point);
   vec3 inBox = point - box;
@@ -76,7 +76,7 @@ float gradientNoise(vec3 point) {
   return sum;
 }
 
-// The large clouds toward direction: around 0, and over 0 where clouds are.
+// How thick the large clouds are toward direction. Below 0 is empty sky.
 float cloudsToward(vec3 direction) {
   float clouds =
     cloudSpread * gradientNoise(direction / cloudSize) + cloudShift;
@@ -93,7 +93,8 @@ struct Puff {
   // How much it moves the sky's warmth, as a share of maxPuffWarmthChange,
   // from -1 to 1.
   float warmthChange;
-  // Random, from 0 to 1. The puff with the largest rank is in front.
+  // Random, from 0 to 1. The puff with the largest rank is in front. If two
+  // are equal, it is the one that puffsToward reads first.
   float rank;
 };
 

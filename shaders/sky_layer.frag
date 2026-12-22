@@ -14,6 +14,7 @@
 #include "include/sky/cube_face.glsl"
 #include "include/sky/sky_hash.glsl"
 #include "include/sky/sky_image.glsl"
+#include "include/sky/sky_stretch.glsl"
 #include "include/sky/pixel_stars.glsl"
 
 out vec4 fragColor;
@@ -30,7 +31,9 @@ SkyDirections skyDirectionsAt(vec2 fragCoord) {
   vec2 pixel = pixelAt(fragCoord);
   HolePass pass = passHole(rayThrough(pixel));
   vec3 here = panoramaDirectionAt(pixel);
-  // Take the rays next to an unbent ray as unbent too, so they need no passes.
+  // If the hole does not bend this ray, skip passHole for the two next to it.
+  // One of them may be bent, but only slightly, because the bend starts from
+  // nothing.
   if (!pass.isBent) {
     return SkyDirections(
       here,
@@ -47,8 +50,6 @@ SkyDirections skyDirectionsAt(vec2 fragCoord) {
 
 void main() {
   SkyDirections directions = skyDirectionsAt(FlutterFragCoord().xy);
-  // Read the nebula on this layer's grid, so that it moves with the stars by
-  // whole art pixels, and does not jitter.
   vec2 densityAndWarmth = skyDensityAndWarmthAt(directions.here);
   float tone =
     skyStarTone(directions, skyStretchAt(directions), densityAndWarmth.x);

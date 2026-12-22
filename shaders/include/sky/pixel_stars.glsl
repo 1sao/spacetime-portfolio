@@ -1,7 +1,7 @@
 // Stars of a few squares each, at random places on the sky: at most one in
 // each cell of a grid on each face of the cube around the camera. Denser
-// clouds of the nebula have more stars. Needs hole.glsl, camera.glsl,
-// panorama.glsl, cube_face.glsl, sky_hash.glsl and sky_image.glsl.
+// clouds of the nebula have more stars. Needs cube_face.glsl, sky_hash.glsl,
+// sky_image.glsl and sky_stretch.glsl.
 
 // The nebula's seed, which places the stars too.
 uniform float uSkySeed;
@@ -35,6 +35,9 @@ const float shapeTiles = 2.0 * tilesPerSize;
 // The steps from one twinkle of a star to its next.
 const float smallTwinkleCycle = 40.0;
 const float shapeTwinkleCycle = 23.0;
+// Many more than a cycle's steps, so that a star is about equally likely to
+// start at each step.
+const float phaseCount = 997.0;
 
 const float noStar = -1.0;
 const float smallStar = 0.0;
@@ -45,9 +48,6 @@ const float largeStar = 2.0;
 // would crowd, so they are hidden, or dimmed by a tone.
 const float hiddenBelowGrowth = 0.2;
 const float dimmedBelowGrowth = 0.6;
-
-// The least area of the sky, in art pixels, that a pixel counts as showing.
-const float minAreaShrink = 1e-6;
 
 // The densities where a cell's chance starts to move from the empty sky's,
 // and where it reaches the thick clouds'.
@@ -60,58 +60,6 @@ const vec3 starColor1 = vec3(0.690, 0.290, 0.549);
 const vec3 starColor2 = vec3(0.949, 0.635, 0.769);
 const vec3 starColor3 = vec3(1.0);
 
-// The sky's directions that a pixel shows, and the pixels to its right and
-// below, after the hole bends their rays.
-struct SkyDirections {
-  vec3 here;
-  vec3 right;
-  vec3 down;
-};
-
-// The offset in art pixels from from to to, on the panorama with no hole.
-//
-// Measure on the panorama, because it stretches the sky sideways away from
-// its horizon. Measured in the camera's view, the stars would stretch too.
-// Past a pole, the offset is upside down, and SkyStretch turns it back.
-vec2 panoramaArtPixelsBetween(vec3 from, vec3 to) {
-  vec2 angleOffset = panoramaAnglesOf(to) - panoramaAnglesOf(from);
-  angleOffset.x = mod(angleOffset.x + holePi, 2.0 * holePi) - holePi;
-  return withRoll(angleOffset * uFocalLength) * uScale;
-}
-
-// How the hole stretches the sky around a pixel.
-struct SkyStretch {
-  // From the sky's art pixels to the screen's.
-  mat2 screenFromSky;
-  // How much larger the hole makes the sky here, by area.
-  float areaGrowth;
-};
-
-float determinantOf(mat2 m) {
-  return m[0][0] * m[1][1] - m[1][0] * m[0][1];
-}
-
-// The inverse of m, where a determinant nearer 0 than minDeterminant counts as
-// minDeterminant.
-mat2 inverseOf(mat2 m, float minDeterminant) {
-  float determinant = determinantOf(m);
-  return mat2(m[1][1], -m[0][1], -m[1][0], m[0][0]) /
-    (sign(determinant) * max(abs(determinant), minDeterminant));
-}
-
-SkyStretch skyStretchAt(SkyDirections directions) {
-  // How far the sky moves, in art pixels, for one pixel right and one down.
-  mat2 skyFromScreen = mat2(
-    panoramaArtPixelsBetween(directions.here, directions.right),
-    panoramaArtPixelsBetween(directions.here, directions.down)
-  );
-  float areaShrink = max(abs(determinantOf(skyFromScreen)), minAreaShrink);
-  return SkyStretch(
-    inverseOf(skyFromScreen, minAreaShrink),
-    1.0 / areaShrink
-  );
-}
-
 // A star at a random place in a cell of the grid of its size.
 struct Star {
   vec3 direction;
@@ -120,7 +68,7 @@ struct Star {
   // Random, from 0 to 1. Picks the bright small stars and the wide large
   // ones.
   float kind;
-  // Random, a whole number from 0 to 996. Sets when the star twinkles.
+  // Random, a whole number below phaseCount. Sets when the star twinkles.
   float phase;
 };
 
@@ -143,9 +91,9 @@ bool isInsideFace(vec2 angles, float margin) {
 }
 
 // The star of grid in cell on face, or one of size noStar if the cell has
-// none. The cell's row is shifted right by rowShift cells, and the star's
-// middle keeps margin from the cell's left and right edges, and from its top
-// and bottom ones. pixelDensity is the nebula's density at the pixel.
+// none. rowShift is how far the cell's row is shifted left, in cells, and
+// margin keeps the star's middle from the cell's edges. pixelDensity is the
+// nebula's density at the pixel.
 Star starAt(
   StarGrid grid,
   CubeFace face,
@@ -161,8 +109,7 @@ Star starAt(
   float chanceRoll = hash.x;
   vec2 placeInCell = hash.yz;
   float phaseRoll = hash.w;
-  // Skip the density's read where no density gives a star. Direct3D may run
-  // the read anyway.
+  // Skip the density's read where no density gives a star.
   if (chanceRoll >= max(grid.emptyChance, grid.denseChance)) return none;
   vec2 cellCorner =
     (cell - vec2(rowShift, 0.0) - 0.5 * grid.cells) * cellAngle;
@@ -185,7 +132,7 @@ Star starAt(
   if (chanceRoll >= chance) return none;
   // Below chance, chanceRoll / chance is spread evenly from 0 to 1.
   float kind = chanceRoll / chance;
-  return Star(direction, grid.size, kind, floor(phaseRoll * 997.0));
+  return Star(direction, grid.size, kind, floor(phaseRoll * phaseCount));
 }
 
 // The star of grid in the cell at angles on face, or one of size noStar if
@@ -202,7 +149,7 @@ Star starInCell(
   return starAt(grid, face, cell, 0.0, vec2(grid.margin), pixelDensity);
 }
 
-// How far row of grid's cells on face is shifted right, in cells, from 0 to
+// How far row of grid's cells on face is shifted left, in cells, from 0 to
 // 1. Each seed shifts the rows in its own way.
 float rowShiftOf(StarGrid grid, CubeFace face, float row) {
   return hash11(
