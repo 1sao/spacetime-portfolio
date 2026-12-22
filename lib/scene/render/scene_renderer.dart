@@ -1,14 +1,14 @@
 import 'dart:ui';
 
 import '../../space/frame_snapshot.dart';
-import 'scene_resolution.dart';
+import '../pixel_art/art_pixel_grid.dart';
 
 abstract interface class SceneRenderer {
   /// Draws [frame] into [parts], which are in art pixels.
   void paint(
     Canvas canvas,
     FrameSnapshot frame,
-    SceneResolution resolution, {
+    ArtPixelGrid grid, {
     required List<Rect> parts,
   });
 }

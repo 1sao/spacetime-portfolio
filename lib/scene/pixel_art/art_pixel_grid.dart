@@ -49,6 +49,9 @@ class ArtPixelGrid {
     );
   }
 
+  /// Maps [rect] from logical pixels to art pixels.
+  Rect toArtPixels(Rect rect) => rect.topLeft * scale & rect.size * scale;
+
   ArtPixelGrid withOffGridShare(double offGridShare) => ArtPixelGrid(
     devicePixelsPerArtPixel: devicePixelsPerArtPixel,
     pixelRatio: pixelRatio,

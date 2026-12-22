@@ -1,7 +1,7 @@
 import 'dart:ui';
 
 import '../../../space/frame_snapshot.dart';
-import '../scene_resolution.dart';
+import '../../pixel_art/art_pixel_grid.dart';
 import 'checked_uniforms.dart';
 import 'uniform_values.dart';
 
@@ -26,11 +26,11 @@ class CameraUniforms {
 
   void set(
     FrameSnapshot frame,
-    SceneResolution resolution, {
+    ArtPixelGrid grid, {
     required Offset drawnToSnapped,
   }) {
     final FrameSnapshot(:camera, :screen) = frame;
-    _scale.set(resolution.scale);
+    _scale.set(grid.scale);
     _focalLength.set(camera.focalLength);
     final targetPixel = camera.targetPixel(screen);
     _targetPixel.set(

@@ -13,7 +13,6 @@ import '../hole/hole_uniforms.dart';
 import '../hole/lensing_radius.dart';
 import '../looks.dart';
 import '../rects_outside.dart';
-import '../scene_resolution.dart';
 import '../shader/camera_uniforms.dart';
 import '../shader/samplers.dart';
 import 'body_uniforms.dart';
@@ -77,17 +76,17 @@ class BodyLayer {
   /// do not overlap, also once they move, so no pixel is drawn twice.
   ({Rect body, List<Rect> bentRays, LayerOnGrid bentRaysOnGrid}) boxesOf(
     BodyView view,
-    SceneResolution resolution, {
+    ArtPixelGrid grid, {
     required LayerOnGrid bodyOnGrid,
     required LayerOnGrid bodyFollowingHole,
   }) {
     final (:frame, :pose) = view;
-    final shift = bodyOnGrid.drawnToSnapped * resolution.scale;
+    final shift = bodyOnGrid.drawnToSnapped * grid.scale;
     final body = frame
-        .boxOfSphere(pose.sphere.center, pose.reach, resolution)
+        .boxOfSphere(pose.sphere.center, pose.reach, grid)
         .shift(shift);
     final lensing = frame
-        .boxOfSphere(Vector3.zero(), lensingRadius, resolution)
+        .boxOfSphere(Vector3.zero(), lensingRadius, grid)
         .shift(shift);
     // Move the images in the bent rays with the hole, so that they stay on it,
     // unless the body is in the lensing sphere's circle. There, the lens moves
@@ -102,7 +101,7 @@ class BodyLayer {
     // and where the body's own layer puts it after the two moves.
     final bodyOnHole = body.shift(
       (bodyOnGrid.moveAfterDrawing - bentRaysOnGrid.moveAfterDrawing) *
-          resolution.scale,
+          grid.scale,
     );
     return (
       body: body,
@@ -113,12 +112,12 @@ class BodyLayer {
 
   void set(
     BodyView view,
-    SceneResolution resolution, {
+    ArtPixelGrid grid, {
     required Offset drawnToSnapped,
     required double holeSpinTime,
   }) {
     final (:frame, :pose) = view;
-    _camera.set(frame, resolution, drawnToSnapped: drawnToSnapped);
+    _camera.set(frame, grid, drawnToSnapped: drawnToSnapped);
     _hole.set(spinTime: holeSpinTime);
     _body.set(pose, frame.camera);
     _samplers.set([..._images, _artTable]);
@@ -131,13 +130,13 @@ extension on FrameSnapshot {
   /// The box that a sphere is drawn in, in art pixels. It is empty if the
   /// sphere is behind the camera, and the whole canvas if only part of the
   /// sphere is at or behind the plane through the camera.
-  Rect boxOfSphere(Vector3 center, double radius, SceneResolution resolution) {
+  Rect boxOfSphere(Vector3 center, double radius, ArtPixelGrid grid) {
     final depth = (center - camera.position).dot(camera.forward);
     if (depth <= -radius) return Rect.zero;
     final pixel = camera.project(center, screen);
     final pixelRadius = camera.boundingRadius(center, radius);
     if (pixel == null || pixelRadius == null) return Rect.largest;
-    return resolution.toDrawn(
+    return grid.toArtPixels(
       Rect.fromCircle(center: Offset(pixel.x, pixel.y), radius: pixelRadius),
     );
   }

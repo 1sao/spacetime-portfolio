@@ -15,7 +15,6 @@ import 'loading/scene_detail.dart';
 import 'loading/scene_textures.dart';
 import 'looks.dart';
 import 'scene_renderer.dart';
-import 'scene_resolution.dart';
 
 final layeredSceneRendererProvider = FutureProvider.autoDispose
     .family<SceneRenderer, SceneDetail>(
@@ -76,16 +75,15 @@ class LayeredSceneRenderer implements SceneRenderer {
   void paint(
     Canvas canvas,
     FrameSnapshot frame,
-    SceneResolution resolution, {
+    ArtPixelGrid grid, {
     required List<Rect> parts,
   }) {
     final FrameSnapshot(:bodies, :camera) = frame;
-    final grid = resolution.grid;
     final holeOnGrid =
         frame.snappedLayerOf(Vector3.zero(), grid) ?? grid.unsnapped;
     _holeLayer
-      ..set(frame, resolution, drawnToSnapped: holeOnGrid.drawnToSnapped)
-      ..paintBehind(canvas, frame, resolution, parts: parts);
+      ..set(frame, grid, drawnToSnapped: holeOnGrid.drawnToSnapped)
+      ..paintBehind(canvas, frame, grid, parts: parts);
     holeOnGrid.draw(
       canvas,
       holeOnGrid.partsToDraw(const [Rect.largest], shownIn: parts),
@@ -106,7 +104,7 @@ class LayeredSceneRenderer implements SceneRenderer {
     for (final index in farthestFirst) {
       final layer = _bodyLayers[index];
       final view = frame.config.isSnappingBodies
-          ? _heldBodyViews.viewOf(index, frame, scale: resolution.scale)
+          ? _heldBodyViews.viewOf(index, frame, scale: grid.scale)
           : (frame: frame, pose: bodies[index]);
       final snappedBody = frame.snappedLayerOf(
         bodies[index].sphere.center,
@@ -117,7 +115,7 @@ class LayeredSceneRenderer implements SceneRenderer {
       final bodyOnGrid = snappedBody ?? grid.unsnapped;
       final (:body, :bentRays, :bentRaysOnGrid) = layer.boxesOf(
         view,
-        resolution,
+        grid,
         bodyOnGrid: bodyOnGrid,
         bodyFollowingHole: snappedBody == null
             ? bodyOnGrid
@@ -131,7 +129,7 @@ class LayeredSceneRenderer implements SceneRenderer {
       if (bodyParts.isEmpty && bentRaysParts.isEmpty) continue;
       layer.set(
         view,
-        resolution,
+        grid,
         drawnToSnapped: bodyOnGrid.drawnToSnapped,
         // The disk shows in front of the body too, where it turns as it does
         // around the body.

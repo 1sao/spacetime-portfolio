@@ -8,7 +8,6 @@ import 'package:spacetime_portfolio/scene/render/bodies/gas_textures.dart';
 import 'package:spacetime_portfolio/scene/render/bodies/kepler_textures.dart';
 import 'package:spacetime_portfolio/scene/render/hole/hole_textures.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_textures.dart';
-import 'package:spacetime_portfolio/scene/render/scene_resolution.dart';
 import 'package:spacetime_portfolio/scene/render/shader/blank_image.dart';
 import 'package:spacetime_portfolio/scene/render/sky/sky_image.dart';
 
@@ -33,12 +32,8 @@ Future<PixelArtTables> ownColorTables() async => PixelArtTables(
   Crossfade.blank(),
 );
 
-/// The scene at full size, one pixel for each logical pixel.
-SceneResolution fullSizeResolution({required double skyFocalLength}) =>
-    SceneResolution(
-      skyFocalLength: skyFocalLength,
-      grid: const ArtPixelGrid(devicePixelsPerArtPixel: 1, pixelRatio: 1),
-    );
+/// The grid of a scene at full size, one art pixel for each logical pixel.
+const fullSizeGrid = ArtPixelGrid(devicePixelsPerArtPixel: 1, pixelRatio: 1);
 
 class BlankHoleTextures implements HoleTextures {
   @override
