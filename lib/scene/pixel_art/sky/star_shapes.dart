@@ -4,37 +4,41 @@ import 'dart:ui';
 /// The shapes of the medium and large stars, in one row of tiles for
 /// `shaders/include/sky/pixel_stars.glsl`.
 ///
-/// Each tile is [_reach] * 2 + 1 art pixels across, with the star's middle in
-/// its middle. The tiles are the medium stars with even and odd phases, then
+/// Each tile is [_maxReach] * 2 + 1 art pixels across, with the star's middle
+/// in its middle. The tiles are the medium stars with even and odd phases, then
 /// the large stars that are narrow and wide, each with twinkles -1, 0, 1 and 2.
-/// Red is the tone, from 0 (dim) to 3 (bright), plus 1, over 4. Black is no
-/// square.
+///
+/// The red level of an art pixel gives its tone: 1/4 is tone 0 (dim), 2/4 is
+/// tone 1, 3/4 is tone 2, and 4/4 is tone 3 (bright). Level 0 means that the
+/// star does not cover the art pixel.
 abstract final class StarShapes {
-  static const _reach = 9;
+  /// The art pixels from a star's middle to its farthest square, in the shape
+  /// that reaches the farthest: a wide large star with twinkle 2.
+  static const _maxReach = 8;
 
   static Image image() {
-    const size = 2 * _reach + 1;
+    const size = 2 * _maxReach + 1;
     final recorder = PictureRecorder();
     final canvas = Canvas(recorder);
     var tile = 0;
     for (final isLarge in const [false, true]) {
       for (final isOdd in const [false, true]) {
         for (var twinkle = -1; twinkle <= 2; twinkle++) {
-          for (var y = -_reach; y <= _reach; y++) {
-            for (var x = -_reach; x <= _reach; x++) {
+          for (var y = -_maxReach; y <= _maxReach; y++) {
+            for (var x = -_maxReach; x <= _maxReach; x++) {
               final tone = isLarge
                   ? _largeTone(x, y, twinkle, isWide: isOdd)
                   : _mediumTone(x, y, twinkle, isOdd: isOdd);
               if (tone < 0) continue;
-              final value = ((tone + 1) * 255 / 4).round();
+              final red = ((tone + 1) * 255 / 4).round();
               canvas.drawRect(
                 Rect.fromLTWH(
-                  (tile * size + x + _reach).toDouble(),
-                  (y + _reach).toDouble(),
+                  (tile * size + x + _maxReach).toDouble(),
+                  (y + _maxReach).toDouble(),
                   1,
                   1,
                 ),
-                Paint()..color = Color.fromARGB(255, value, value, value),
+                Paint()..color = Color.fromARGB(255, red, 0, 0),
               );
             }
           }

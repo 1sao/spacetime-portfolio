@@ -19,10 +19,11 @@ uniform vec3 uStarMargins;
 // the stars twinkle at different times.
 uniform float uTwinkleStep;
 // The shapes of medium and large stars (StarShapes), in tiles of
-// 2 * shapeReach + 1 art pixels: red is the tone plus 1, over 4.
+// 2 * maxShapeReach + 1 art pixels. Red is 0 where there is no star, and 1/4,
+// 2/4, 3/4 and 4/4 for tones 0 (dim) to 3 (bright).
 uniform sampler2D uStarShapes;
 
-const float shapeReach = 9.0;
+const float maxShapeReach = 8.0;
 const float shapeTiles = 16.0;
 
 const float noStar = -1.0;
@@ -235,14 +236,14 @@ float toneAt(Star star, vec2 offset) {
     float brightness = star.kind < 2.0 / 3.0 ? 0.0 : 1.0;
     return clamp(brightness + variant + twinkle, 0.0, 3.0);
   }
-  if (max(abs(offset.x), abs(offset.y)) > shapeReach) return noStar;
+  if (max(abs(offset.x), abs(offset.y)) > maxShapeReach) return noStar;
   // A third of the large stars are wide.
   if (star.size == largeStar) variant = star.kind < 1.0 / 3.0 ? 1.0 : 0.0;
   float tile = (star.size - mediumStar) * 8.0 + variant * 4.0 + twinkle + 1.0;
-  float tileWidth = 2.0 * shapeReach + 1.0;
+  float tileWidth = 2.0 * maxShapeReach + 1.0;
   vec2 texel = vec2(
-    tile * tileWidth + offset.x + shapeReach + 0.5,
-    offset.y + shapeReach + 0.5
+    tile * tileWidth + offset.x + maxShapeReach + 0.5,
+    offset.y + maxShapeReach + 0.5
   );
   float stored =
     texture(uStarShapes, texel / vec2(shapeTiles, 1.0) / tileWidth).r;
