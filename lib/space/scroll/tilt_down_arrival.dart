@@ -26,4 +26,4 @@ class TiltDownArrival implements Arrival {
 
 /// How far the picture moves up the screen during the tilt. A shorter move
 /// can start with part of a phone's column of bodies in view.
-const _moveInScreenHeights = 2.5;
+const _moveInScreenHeights = 2.6;

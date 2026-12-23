@@ -162,7 +162,7 @@ final class PositionedStation {
 }
 
 /// Each body station's scroll time is this much more than the one above it.
-const _scrollTimePerStation = 3.3;
+const _scrollTimePerStation = 1.5;
 
 /// A time when no body is in front of the hole.
-const _holeScrollTime = 1.6;
+const _holeScrollTime = 4.0;

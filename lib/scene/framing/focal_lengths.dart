@@ -22,11 +22,9 @@ class FocalLengths {
       screen.height * 1.9,
     );
     return FocalLengths._(
-      landing:
-          _landingZoom *
-          (isVertical
-              ? math.min(screen.height * 0.56, screen.width * 1.6)
-              : sections),
+      landing: isVertical
+          ? math.min(screen.height * 0.63, screen.width * 1.8)
+          : sections,
       sections: sections,
     );
   }
@@ -42,7 +40,3 @@ class FocalLengths {
 }
 
 const _lineLengthPerFocalLength = 0.8;
-
-/// How much the Landing zooms in past the framing that fits its line of
-/// bodies, so that the hole and the bodies have more art pixels.
-const _landingZoom = 1.12;

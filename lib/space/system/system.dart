@@ -29,9 +29,9 @@ const lineUpViewpoint = DirectionAndDistance(
 
 final Map<SectionId, Body> bodies = {
   SectionId.about: _body(
-    alongLine: -15,
-    towardViewpoint: -1,
-    radius: 0.65,
+    alongLine: -8.6,
+    towardViewpoint: 14.3,
+    radius: 0.54,
     tilt: 0.22,
     spinRate: 0.77,
     obliquity: 0.4,
@@ -39,9 +39,9 @@ final Map<SectionId, Body> bodies = {
     cameraDistanceInRadii: 7.2,
   ),
   SectionId.work: _body(
-    alongLine: -7,
-    towardViewpoint: 10,
-    radius: 1.1,
+    alongLine: -7.25,
+    towardViewpoint: 5.8,
+    radius: 1.24,
     tilt: -0.16,
     spinRate: 0.45,
     obliquity: 0.12,
@@ -50,7 +50,7 @@ final Map<SectionId, Body> bodies = {
   ),
   SectionId.personal: _body(
     alongLine: 6.6,
-    towardViewpoint: 8.7,
+    towardViewpoint: 8.8,
     radius: 0.85,
     tilt: 0.34,
     spinRate: 0.59,
@@ -59,9 +59,9 @@ final Map<SectionId, Body> bodies = {
     cameraDistanceInRadii: 7.2,
   ),
   SectionId.contact: _body(
-    alongLine: 13.5,
-    towardViewpoint: 1.5,
-    radius: 0.5,
+    alongLine: 7.9,
+    towardViewpoint: 16.4,
+    radius: 0.39,
     tilt: -0.28,
     spinRate: 1,
     obliquity: 0.25,
