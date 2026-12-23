@@ -89,9 +89,10 @@ fragments do not yet move the scene.
   The page gives the Landing a floor a little above the top of the
   intro. The Landing's line moves up until the hole and the bodies are
   above the floor, but no higher than the top of the screen. Where the
-  stars are, and how many there are, depend on one focal length for all
-  framings. So no star comes or goes when the camera moves between
-  framings.
+  stars are, and how many there are, depend on a focal length of their
+  own. The window size class sets it too, so the sky keeps its stars when
+  the camera moves between framings, or when the window's size changes
+  within a class.
 - **Overlays are Flutter widgets,** such as the body titles and their
   leaders, placed by the CPU projection. It does not bend rays: the design
   keeps the bodies that have titles out of the region where the hole's

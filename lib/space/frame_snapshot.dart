@@ -70,7 +70,7 @@ class FrameSnapshot {
 class FrameConfig {
   const FrameConfig({required this.skyFocalLength});
 
-  /// The focal length that the stars are placed for. It stays the same
-  /// between framings.
+  /// The focal length that the stars are placed for, which can differ from
+  /// the camera's. While it stays the same, so do the stars.
   final double skyFocalLength;
 }

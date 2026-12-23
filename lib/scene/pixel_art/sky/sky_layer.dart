@@ -51,9 +51,9 @@ class SkyLayer {
   /// chance of a star moves between the two with the nebula's density at the
   /// star, so the sky's count follows its clouds.
   static const _sizes = [
-    (emptySkyStars: 1035, denseCloudStars: 4140, reach: 1),
-    (emptySkyStars: 75, denseCloudStars: 750, reach: 3),
-    (emptySkyStars: 9, denseCloudStars: 430, reach: 9),
+    (emptySkyStars: 1400, denseCloudStars: 5600, reach: 1),
+    (emptySkyStars: 100, denseCloudStars: 1010, reach: 3),
+    (emptySkyStars: 12, denseCloudStars: 580, reach: 9),
   ];
 
   static const _countsFocalLength = 1000.0;
@@ -108,7 +108,9 @@ class SkyLayer {
   }) {
     _camera.set(frame, grid, drawnToSnapped: drawnToSnapped);
     final countScale = frame.starCountScale;
-    final artPixelAngle = 1 / (grid.scale * frame.camera.focalLength);
+    // Take the sky's focal length, not the camera's. Without this, the stars
+    // move in their cells as the camera zooms.
+    final artPixelAngle = 1 / (grid.scale * frame.config.skyFocalLength);
     final starGrids = [
       for (final size in _sizes)
         _starGrid(
@@ -131,8 +133,9 @@ class SkyLayer {
   /// in each cell. A cell's chance of a star is the one that gives about
   /// [emptySkyStars] over a sky of empty sky, and [denseCloudStars] over a
   /// sky of thick clouds. The grid's margin is an angle across or along a
-  /// face, in radians. [artPixelAngle] is an art pixel's angle in the middle
-  /// of the screen.
+  /// face, in radians. [artPixelAngle] is the angle that an art pixel would
+  /// cover in the middle of the screen if the camera had the sky's focal
+  /// length.
   static ({double cells, double emptyChance, double denseChance, double margin})
   _starGrid({
     required double emptySkyStars,
@@ -156,7 +159,8 @@ class SkyLayer {
       // One radian of sky spans from 1 to about 1.5 radians of a face's
       // angles, by where it is on the face. Take the most, so that no star
       // reaches past its cell's edge, or past the face's edge for the large
-      // stars, which keep the margin only from their cell's sides.
+      // stars, which keep the margin only from their cell's sides. This holds
+      // while the camera's focal length is not much shorter than the sky's.
       margin: math.min(
         1.5 * reach * artPixelAngle,
         0.45 * (math.pi / 2) / across,
@@ -170,7 +174,8 @@ class SkyLayer {
 extension on FrameSnapshot {
   /// How many stars the sky has, as a share of the counts in
   /// [SkyLayer._sizes]. A shorter focal length shows more of the sky, so the
-  /// sky gets fewer stars, and the screen has as many as before.
+  /// sky gets fewer stars. Without this, the stars would crowd in small
+  /// windows.
   double get starCountScale => math
       .pow(config.skyFocalLength / SkyLayer._countsFocalLength, 2)
       .toDouble();

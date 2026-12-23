@@ -26,17 +26,41 @@ class FocalLengths {
           ? math.min(screen.height * 0.63, screen.width * 1.8)
           : sections,
       sections: sections,
+      sky: screen.skyFocalLength,
     );
   }
 
-  const FocalLengths._({required this.landing, required this.sections});
+  const FocalLengths._({
+    required this.landing,
+    required this.sections,
+    required this.sky,
+  });
 
   final double landing;
   final double sections;
 
-  /// The focal length that the stars are placed for. One length for every
-  /// framing keeps the same stars when the camera moves between framings.
-  double get sky => math.min(landing, sections);
+  /// The focal length that the stars are placed for. It depends only on the
+  /// window's size class, so the stars stay the same between framings, and
+  /// when the window's size changes within the class.
+  final double sky;
 }
+
+extension on Screen {
+  /// Near the shortest focal length that the size class's windows usually
+  /// have. With a longer one, the stars would crowd in the smaller windows,
+  /// and the large stars would be cut.
+  double get skyFocalLength => switch (WidthClass.of(width)) {
+    // The height alone sets the Landing's focal length here, so it is far
+    // shorter on a small phone on its side.
+    .compact || .medium when height < _compactHeightEnd => 230,
+    .compact => 360,
+    .medium => 560,
+    .expanded => 880,
+    .large => 1260,
+  };
+}
+
+/// Where Material 3's compact window height class ends.
+const _compactHeightEnd = 480;
 
 const _lineLengthPerFocalLength = 0.8;
