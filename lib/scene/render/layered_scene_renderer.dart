@@ -122,10 +122,9 @@ class LayeredSceneRenderer implements SceneRenderer {
 }
 
 extension on FrameSnapshot {
-  /// The layer whose anchor is at [anchor]. Null if the hole and the bodies do
-  /// not snap, or the anchor is behind the camera.
+  /// The layer whose anchor is at [anchor]. Null if the anchor is behind the
+  /// camera.
   LayerOnGrid? snappedLayerOf(Vector3 anchor, ArtPixelGrid grid) {
-    if (!config.isSnappingBodies) return null;
     final pixel = pixelOf(anchor);
     return pixel == null ? null : grid.snap(pixel);
   }

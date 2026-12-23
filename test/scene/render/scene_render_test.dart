@@ -111,37 +111,54 @@ void main() {
           pixels,
           camera,
           disks,
-          tolerance: 0.25,
+          // Allow for the snap to whole pixels, which moves a disk by up to
+          // half a pixel on each axis.
+          tolerance: 1,
           reason: name,
         );
       }
     });
   });
 
-  for (final isSnappingBodies in [false, true]) {
-    final snapping = isSnappingBodies ? ', with the bodies snapped' : '';
-    testWidgets('in pixel art$snapping, the hole and the bodies are within an '
-        'art pixel of the CPU projection', (tester) async {
-      await tester.runAsync(() async {
-        final renderer = await flatScene();
-        for (final MapEntry(key: name, value: camera) in cameras.entries) {
-          final frame = _frame(
-            camera,
-            bodies,
-            isSnappingBodies: isSnappingBodies,
+  testWidgets('in pixel art, the hole and the bodies are within an art pixel '
+      'of the CPU projection', (tester) async {
+    await tester.runAsync(() async {
+      final renderer = await flatScene();
+      for (final MapEntry(key: name, value: camera) in cameras.entries) {
+        final pixels = await _renderPixelArt(renderer, _frame(camera, bodies));
+        _expectDisksAtProjection(
+          pixels,
+          camera,
+          disks,
+          tolerance: artPixelSize,
+          reason: name,
+        );
+      }
+    });
+  });
+
+  testWidgets('the hole and the bodies keep their art pixels as they scroll', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final renderer = await flatScene();
+      final height = _screen.height.toInt();
+      for (final MapEntry(key: name, value: camera) in cameras.entries) {
+        final before = await _renderPixelArt(renderer, _frame(camera, bodies));
+        for (var pixels = 1; pixels < artPixelSize; pixels++) {
+          final after = await _renderPixelArt(
+            renderer,
+            _frame(camera.scrolledBy(pixels), bodies),
           );
-          final pixels = await _renderPixelArt(renderer, frame);
-          _expectDisksAtProjection(
-            pixels,
-            camera,
-            disks,
-            tolerance: artPixelSize,
-            reason: name,
+          expect(
+            after.rows(0, height - pixels),
+            before.rows(pixels, height),
+            reason: '$name, scrolled by $pixels pixels',
           );
         }
-      });
+      }
     });
-  }
+  });
 
   testWidgets('a body inside the lensing sphere is drawn', (tester) async {
     await tester.runAsync(() async {
@@ -439,16 +456,12 @@ FrameSnapshot _frame(
   Camera camera,
   List<Sphere> bodies, {
   double spinAngle = 0,
-  bool isSnappingBodies = false,
 }) => FrameSnapshot(
   elapsedSeconds: 0,
   clocks: const Clocks(scrollTime: 0),
   screen: _screen,
   camera: camera,
-  config: FrameConfig(
-    isSnappingBodies: isSnappingBodies,
-    skyFocalLength: camera.focalLength,
-  ),
+  config: FrameConfig(skyFocalLength: camera.focalLength),
   bodies: [
     for (final sphere in bodies)
       BodyPose(
@@ -590,6 +603,15 @@ Vector2? _centroid(
 }
 
 extension on Camera {
+  /// This camera with its picture moved up by [pixels].
+  Camera scrolledBy(int pixels) => Camera(
+    target: target,
+    fromTarget: fromTarget,
+    focalLength: focalLength,
+    screenPoint: screenPoint - Vector2(0, pixels / _screen.height),
+    roll: roll,
+  );
+
   /// Whether the straight ray through [pixel] meets [sphere] before the
   /// lensing sphere.
   bool reachesFirst(Sphere sphere, Vector2 pixel, Screen screen) {
@@ -621,6 +643,12 @@ extension on Screen {
 extension on ByteData {
   int redAt(Vector2 pixel) =>
       getUint8((pixel.y.floor() * _screen.width.toInt() + pixel.x.floor()) * 4);
+
+  /// The colors of the pixel rows from [start] up to [end], without [end].
+  Uint32List rows(int start, int end) {
+    final width = _screen.width.toInt();
+    return buffer.asUint32List().sublist(start * width, end * width);
+  }
 }
 
 extension on Color {

@@ -49,10 +49,7 @@ final frameSnapshotListenableProvider =
           bodiesInPageOrder,
           elapsedSeconds: elapsedSeconds,
           screen: screen,
-          config: FrameConfig(
-            isSnappingBodies: script.isLandingAt(scroll.pageOffset.value),
-            skyFocalLength: skyFocalLength,
-          ),
+          config: FrameConfig(skyFocalLength: skyFocalLength),
           twinkleStep: twinkleStep,
         );
       }

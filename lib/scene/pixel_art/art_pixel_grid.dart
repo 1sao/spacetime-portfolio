@@ -10,8 +10,7 @@ import 'package:vector_math/vector_math_64.dart' show Matrix4;
 ///
 /// A layer that snaps to the grid keeps its art pixels as it moves. It is
 /// drawn with its anchor (a body's center, the hole, the sky's origin) in the
-/// middle of an art pixel, and then moved to the anchor's exact place. The
-/// stars always snap; the hole and the bodies snap while the Landing shows.
+/// middle of an art pixel, and then moved to the anchor's exact place.
 ///
 /// Offsets are in logical pixels, and a layer's rectangles are in art pixels.
 class ArtPixelGrid {

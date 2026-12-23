@@ -34,13 +34,11 @@ fragments do not yet move the scene.
   screen (`scene/pixel_art/`). A table for the hole's layer and one for
   each body, computed at load, give a shader the art color of any color in
   one read. The nebula needs no table: its tones are art colors already.
-  While the Landing shows, the hole and each body snap to the screen's
-  grid of art pixels: each is drawn with its center in the middle of an
-  art pixel, and then moved to its center's exact place. The sky snaps the
-  same way to its panorama, so that the nebula and the stars keep their
-  art pixels. A body is also drawn from an earlier frame until its picture
-  changes by about an art pixel. Without these, each small move or turn
-  changes a few of its art pixels.
+  The hole and each body snap to the screen's grid of art pixels: each is
+  drawn with its center in the middle of an art pixel, and then moved to its
+  center's exact place. The sky snaps the same way to its panorama. Without
+  this, each small move changes a few of a layer's art pixels, so the layer
+  shimmers as the page scrolls.
 - **A crossfade draws two frames,** each with its own shaders: Skwasm
   changes the uniforms of a shader that has already drawn. The new frame's
   art pixels replace the old frame's, a few at a time. It does not mix the
