@@ -23,7 +23,7 @@ const holeDiskSpinRate = 0.45;
 /// Seen from here, the bodies' start points form one straight line.
 const lineUpViewpoint = DirectionAndDistance(
   azimuth: 0,
-  elevation: -0.12,
+  elevation: 0.08,
   distance: 36,
 );
 
@@ -46,7 +46,7 @@ final Map<SectionId, Body> bodies = {
     spinRate: 0.45,
     obliquity: 0.12,
     look: RingedLook.teal,
-    cameraDistanceInRadii: 7.56,
+    cameraDistanceInRadii: 7.2,
   ),
   SectionId.personal: _body(
     alongLine: 6.6,
@@ -56,7 +56,7 @@ final Map<SectionId, Body> bodies = {
     spinRate: 0.59,
     obliquity: -0.2,
     look: RingedLook.gold,
-    cameraDistanceInRadii: 7.92,
+    cameraDistanceInRadii: 7.2,
   ),
   SectionId.contact: _body(
     alongLine: 13.5,
