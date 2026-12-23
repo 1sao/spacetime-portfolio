@@ -88,7 +88,7 @@ vec4 shadeRinged(Body body, vec2 pixel, vec3 origin, vec3 direction) {
     ) - center;
   }
   float footprint = max(length(changes), 1e-4);
-  vec4 ring =
+  RingHit ring =
     ringsAlong(ringed, bodyOrigin, bodyDirection, light.hole, footprint);
   vec4 c = ringedRay(ringed, bodyOrigin, bodyDirection, light, ring);
   // The color is premultiplied, so a channel below 0 would darken what

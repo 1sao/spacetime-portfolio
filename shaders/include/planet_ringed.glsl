@@ -53,6 +53,11 @@ float ringHalfWidth(vec4 ringLayout) {
 }
 const float ringedPi = 3.141592654;
 
+// How many times as thick the rings look against the sky where the planet's
+// shadow is darkest. A shadowed ring gives no light, so over the nebula only
+// its opacity shows it.
+const float shadowedRingThickness = 4.0;
+
 // ringedPostProcess makes dim light dimmer, so a ringed planet needs more
 // ambient light than a Kepler one.
 const float ringedAmbientScale = 3.0;
@@ -225,10 +230,21 @@ float ringPlaneRadius(vec3 origin, vec3 direction) {
   return length((origin - direction * (origin.y / dirY)).xz);
 }
 
-// The color and opacity of the rings where the ray meets them, averaged
-// over footprint, how much the ring radius changes over the pixel. 0
-// where the ray misses them.
-vec4 ringsAlong(
+// The rings where a ray meets them. shadow is the planet's shadow on them: 0 is
+// full light, 1 is the darkest.
+struct RingHit {
+  vec3 shadowedColor;
+  float opacity;
+  float shadow;
+};
+
+RingHit missedRings() {
+  return RingHit(vec3(0.0), 0.0, 0.0);
+}
+
+// The rings along the ray, averaged over footprint, how much the ring radius
+// changes over the pixel.
+RingHit ringsAlong(
   Ringed look,
   vec3 origin,
   vec3 direction,
@@ -236,13 +252,13 @@ vec4 ringsAlong(
   float footprint
 ) {
   float toRingPlane = -origin.y / direction.y;
-  if (toRingPlane <= 0.0) return vec4(0.0);
+  if (toRingPlane <= 0.0) return missedRings();
   vec3 ringPoint = origin + direction * toRingPlane;
   float ringRadius = length(ringPoint.xz);
   float halfWidth = ringHalfWidth(look.ringLayout);
   // The outermost edges fade over half a footprint outside the rings.
   if (abs(ringRadius - look.ringLayout.x) > halfWidth + 0.5 * footprint) {
-    return vec4(0.0);
+    return missedRings();
   }
   // A ring seen at a low angle is more opaque.
   vec4 ring = rings(look, ringRadius, footprint, pow(abs(direction.y), 0.4));
@@ -254,8 +270,8 @@ vec4 ringsAlong(
     ringedRadius
   );
   float shadowDepth = (shadowChord.y - shadowChord.x) / (2.0 * ringedRadius);
-  ring.rgb *= 1.0 - smoothstep(0.0, 1.0, shadowDepth);
-  return ring;
+  float shadow = smoothstep(0.0, 1.0, shadowDepth);
+  return RingHit(ring.rgb * (1.0 - shadow), ring.a, shadow);
 }
 
 // The premultiplied color and the coverage along one ray, with ring from
@@ -265,7 +281,7 @@ vec4 ringedRay(
   vec3 origin,
   vec3 direction,
   BodyLight light,
-  vec4 ring
+  RingHit ring
 ) {
   vec4 c = vec4(0.0);
   float nearestSoFar = noHit;
@@ -278,7 +294,15 @@ vec4 ringedRay(
 
   float toRingPlane = -origin.y / direction.y;
   if (toRingPlane <= 0.0 || toRingPlane >= nearestSoFar) return c;
-  return mix(c, vec4(ring.rgb, 1.0), ring.a);
+  c = mix(c, vec4(ring.shadowedColor, 1.0), ring.opacity);
+  // Cover more of the sky where the ring is in shadow, but add no light, so
+  // that the ring shows as a dark band over the nebula. Leave a ring in front
+  // of the planet as it is, because there the band would hide the gas.
+  if (nearestSoFar == noHit) {
+    float thickness = mix(1.0, shadowedRingThickness, ring.shadow);
+    c.a = 1.0 - pow(max(1.0 - ring.opacity, 0.0), thickness);
+  }
+  return c;
 }
 
 vec3 ringedPostProcess(vec3 c) {
