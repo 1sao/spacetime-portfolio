@@ -5,6 +5,7 @@ import 'reading/heading.dart';
 import 'reading/text_link.dart';
 import 'site_page.dart';
 import 'spacing.dart';
+import 'tab_skipped_selection_area.dart';
 import 'type.dart';
 
 /// What the site collects about a visit, and where it goes.
@@ -51,7 +52,7 @@ class SitePrivacyPage extends StatelessWidget {
       // Make the title a heading, so that a screen reader can jump to the
       // page's start.
       appBar: AppBar(title: const Heading('Privacy', level: 1)),
-      body: SelectionArea(
+      body: TabSkippedSelectionArea(
         child: SingleChildScrollView(
           padding: const .all(SiteSpacing.gutter),
           child: Center(

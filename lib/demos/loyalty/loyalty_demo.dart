@@ -2,11 +2,11 @@ import 'package:flutter/widgets.dart';
 
 import '../app_demo.dart';
 import '../device_kind.dart';
-import '../moment_controller.dart';
+import 'brand_scale.dart';
 import 'loyalty_content.dart';
 import 'loyalty_screen.dart';
 
-class LoyaltyDemo extends AppDemo<Never> {
+class LoyaltyDemo extends AppDemo {
   const LoyaltyDemo();
 
   @override
@@ -16,15 +16,15 @@ class LoyaltyDemo extends AppDemo<Never> {
   DeviceKind get device => .phone;
 
   @override
+  Widget get control => const BrandScale();
+
+  @override
   String get note => LoyaltyContent.note;
 
   @override
   String get semanticLabel => LoyaltyContent.semanticLabel;
 
   @override
-  List<Never> get moments => const [];
-
-  @override
-  Widget buildScreen(MomentController<Never> momentController) =>
-      const LoyaltyScreen();
+  Widget buildScreen({required bool hasBeenSeen}) =>
+      LoyaltyScreen(hasBeenSeen: hasBeenSeen);
 }

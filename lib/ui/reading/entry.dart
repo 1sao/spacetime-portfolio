@@ -3,7 +3,6 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../demos/app_demo.dart';
-import '../../demos/demo_moment.dart';
 import '../../viewport/window_size.dart';
 import '../previews.dart';
 import '../spacing.dart';
@@ -25,7 +24,7 @@ class Entry extends HookConsumerWidget {
 
   final String title;
   final String details;
-  final AppDemo<DemoMoment> demo;
+  final AppDemo demo;
   final List<Widget> children;
 
   static const _demoGap = 40.0;

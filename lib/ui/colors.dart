@@ -29,7 +29,7 @@ abstract final class SiteColors {
   /// Labels, meta lines and title descriptors.
   static const dialGray = Color(0xFFA99D84);
 
-  /// The drag hint and the lines under app demos: the lowest text tone.
+  /// The drag hint and the notes under app demos: the lowest text tone.
   static const fadedPrint = Color(0xFF8D836D);
 
   /// Everything that points at the sky, links or measures: titles,

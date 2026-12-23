@@ -3,15 +3,17 @@
   "configurations": [
     {
       "name": "web",
-      "runtimeExecutable": "flutter",
-      "runtimeArgs": ["run", "-d", "web-server", "--web-port", "8080"],
-      "port": 8080
+      "runtimeExecutable": "sh",
+      "runtimeArgs": ["-c", "exec flutter run -d web-server --web-port ${PORT:-8080}"],
+      "port": 8080,
+      "autoPort": true
     },
     {
       "name": "phone",
-      "runtimeExecutable": "flutter",
-      "runtimeArgs": ["run", "-d", "web-server", "--web-port", "8081", "--web-hostname", "0.0.0.0", "--release", "--wasm", "--no-cross-origin-isolation"],
-      "port": 8081
+      "runtimeExecutable": "sh",
+      "runtimeArgs": ["-c", "exec flutter run -d web-server --web-port ${PORT:-8081} --web-hostname 0.0.0.0 --release --wasm --no-cross-origin-isolation"],
+      "port": 8081,
+      "autoPort": true
     }
   ]
 }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'router.dart';
 import 'ui/colors.dart';
+import 'ui/scroll_into_view_traversal_policy.dart';
 import 'ui/theme.dart';
 import 'viewport/window_size.dart';
 
@@ -24,6 +25,10 @@ class App extends ConsumerWidget {
         ref.watch(windowSizeProvider.select((window) => window.widthClass)),
       ),
       routerConfig: ref.watch(routerProvider),
+      builder: (_, child) => FocusTraversalGroup(
+        policy: ScrollIntoViewTraversalPolicy(),
+        child: child!,
+      ),
     );
   }
 }

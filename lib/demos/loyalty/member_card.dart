@@ -3,24 +3,38 @@ import 'package:material_ui/material_ui.dart';
 import '../../ui/previews.dart';
 import 'loyalty_content.dart';
 import 'loyalty_theme.dart';
+import 'rolling_points.dart';
 import 'tappable_card.dart';
 
 /// The member's name, level, points and barcode.
 class MemberCard extends StatelessWidget {
-  const MemberCard({super.key});
+  const MemberCard({super.key, required this.hasBeenSeen});
+
+  final bool hasBeenSeen;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final ink = colors.onPrimaryContainer;
+    final inkStyle = TextStyle(color: ink);
     return Padding(
       padding: const .symmetric(horizontal: 16),
       child: TappableCard(
         color: colors.primaryContainer,
         child: Theme(
           data: theme.copyWith(
-            textTheme: theme.textTheme.apply(bodyColor: ink, displayColor: ink),
+            // Add the color to each style. TextTheme.apply does this in one
+            // call, but it also rounds the weights down to whole hundreds, so
+            // the text gets bolder in steps during a brand change.
+            textTheme: theme.textTheme.merge(
+              TextTheme(
+                displaySmall: inkStyle,
+                titleMedium: inkStyle,
+                titleSmall: inkStyle,
+                labelMedium: inkStyle,
+              ),
+            ),
           ),
           child: Padding(
             padding: const .symmetric(horizontal: 20, vertical: 18),
@@ -34,7 +48,7 @@ class MemberCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 14),
-                const _MemberPoints(),
+                _MemberPoints(hasBeenSeen: hasBeenSeen),
                 const SizedBox(height: 16),
                 const _Barcode(),
               ],
@@ -79,26 +93,20 @@ class _MemberLevel extends StatelessWidget {
 }
 
 class _MemberPoints extends StatelessWidget {
-  const _MemberPoints();
+  const _MemberPoints({required this.hasBeenSeen});
+
+  final bool hasBeenSeen;
 
   @override
-  Widget build(BuildContext context) {
-    final textTheme = TextTheme.of(context);
-    return Text.rich(
-      TextSpan(
-        text: '${LoyaltyContent.memberPoints} ',
-        style: textTheme.displaySmall,
-        children: [
-          TextSpan(
-            text: LoyaltyContent.pointsUnit,
-            style: textTheme.titleSmall,
-          ),
-        ],
-      ),
-      maxLines: 1,
-      overflow: .ellipsis,
-    );
-  }
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: .baseline,
+    textBaseline: .alphabetic,
+    spacing: 8,
+    children: [
+      RollingPoints(LoyaltyContent.memberPoints, hasStarted: hasBeenSeen),
+      Text(LoyaltyContent.pointsUnit, style: TextTheme.of(context).titleSmall),
+    ],
+  );
 }
 
 class _Barcode extends StatelessWidget {
@@ -151,4 +159,4 @@ class _BarcodePainter extends CustomPainter {
 
 @PhoneScreenPreview('MemberCard')
 Widget memberCardPreview() =>
-    const LoyaltyTheme(child: Material(child: MemberCard()));
+    const LoyaltyTheme(child: Material(child: MemberCard(hasBeenSeen: true)));

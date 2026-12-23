@@ -2,11 +2,10 @@ import 'package:flutter/widgets.dart';
 
 import '../../../demos/app_demo.dart';
 import '../../../demos/device_kind.dart';
-import '../../../demos/moment_controller.dart';
 
 /// A blank device that holds the place of an app demo. Its [note] says what
 /// the demo will show.
-class PlaceholderDemo extends AppDemo<Never> {
+class PlaceholderDemo extends AppDemo {
   const PlaceholderDemo({required this.device, required this.note});
 
   @override
@@ -25,9 +24,5 @@ class PlaceholderDemo extends AppDemo<Never> {
   bool get isInteractive => false;
 
   @override
-  List<Never> get moments => const [];
-
-  @override
-  Widget buildScreen(MomentController<Never> momentController) =>
-      const SizedBox.shrink();
+  Widget buildScreen({required bool hasBeenSeen}) => const SizedBox.shrink();
 }

@@ -20,7 +20,7 @@ class NewsRow extends StatelessWidget {
         child: const Icon(Icons.campaign_outlined),
       ),
       title: Text(item.title),
-      subtitle: Text(item.date),
+      subtitle: Text(item.lastChange),
     );
   }
 }

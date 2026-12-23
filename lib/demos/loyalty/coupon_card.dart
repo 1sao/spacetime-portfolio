@@ -4,11 +4,12 @@ import '../../ui/previews.dart';
 import 'card_reel.dart';
 import 'icon_tile.dart';
 import 'loyalty_content.dart';
+import 'loyalty_look.dart';
 import 'loyalty_theme.dart';
 import 'tappable_card.dart';
 
-/// A coupon that looks like a paper coupon. Its terms are on a stub at the
-/// bottom, below a dashed tear line with a notch at each end.
+/// A coupon that can look like a paper one, with its terms on a stub below a
+/// tear line.
 class CouponCard extends StatelessWidget {
   const CouponCard(this.coupon, {super.key});
 
@@ -24,6 +25,7 @@ class CouponCard extends StatelessWidget {
       child: CustomPaint(
         foregroundPainter: _TearLinePainter(
           stubHeight: _stubHeight,
+          paperness: LoyaltyLook.of(context).couponPaperness,
           dashColor: colors.onPrimary,
           notchColor: colors.surface,
         ),
@@ -86,8 +88,9 @@ class _CouponStub extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final paperness = LoyaltyLook.of(context).couponPaperness;
     return ColoredBox(
-      color: colors.primary,
+      color: .lerp(theme.cardTheme.color, colors.primary, paperness)!,
       child: Padding(
         padding: const .symmetric(horizontal: 12),
         child: Center(
@@ -95,7 +98,13 @@ class _CouponStub extends StatelessWidget {
             terms,
             maxLines: 1,
             overflow: .ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(color: colors.onPrimary),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: .lerp(
+                colors.onSurfaceVariant,
+                colors.onPrimary,
+                paperness,
+              ),
+            ),
           ),
         ),
       ),
@@ -109,11 +118,13 @@ class _CouponStub extends StatelessWidget {
 class _TearLinePainter extends CustomPainter {
   const _TearLinePainter({
     required this.stubHeight,
+    required this.paperness,
     required this.dashColor,
     required this.notchColor,
   });
 
   final double stubHeight;
+  final double paperness;
   final Color dashColor;
   final Color notchColor;
 
@@ -125,7 +136,7 @@ class _TearLinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final y = size.height - stubHeight;
-    final dashPaint = Paint()..color = dashColor;
+    final dashPaint = Paint()..color = dashColor.withValues(alpha: paperness);
     const start = _notchRadius + 4;
     final end = size.width - start;
     for (var x = start; x + _dashLength <= end; x += _dashLength + _dashGap) {
@@ -137,14 +148,16 @@ class _TearLinePainter extends CustomPainter {
     // 0.25 s the first time, while its GPU programs compile. A hard-edged clip
     // looks jagged.
     final notchPaint = Paint()..color = notchColor;
+    final notchRadius = _notchRadius * paperness;
     canvas
-      ..drawCircle(Offset(0, y), _notchRadius, notchPaint)
-      ..drawCircle(Offset(size.width, y), _notchRadius, notchPaint);
+      ..drawCircle(Offset(0, y), notchRadius, notchPaint)
+      ..drawCircle(Offset(size.width, y), notchRadius, notchPaint);
   }
 
   @override
   bool shouldRepaint(_TearLinePainter oldDelegate) =>
       stubHeight != oldDelegate.stubHeight ||
+      paperness != oldDelegate.paperness ||
       dashColor != oldDelegate.dashColor ||
       notchColor != oldDelegate.notchColor;
 }

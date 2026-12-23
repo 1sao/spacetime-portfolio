@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -485,6 +486,52 @@ void main() {
     });
   });
 
+  group('the keyboard focus', () {
+    testWidgets('from the Landing, Tab goes to the first control on the '
+        'reading screen and scrolls it into view', (tester) async {
+      await pumpApp(tester);
+      await tester.pump();
+
+      await tester.pressTab();
+
+      expect(tester.isFocused('Marineris'), isTrue);
+      expect(tester.focusedRect.top, greaterThanOrEqualTo(0));
+      expect(tester.focusedRect.bottom, lessThanOrEqualTo(wideWindow.height));
+    });
+
+    testWidgets('Tab scrolls up to a control that the visitor has scrolled '
+        'past', (tester) async {
+      await pumpApp(tester);
+      await tester.pump();
+      tester.pagePosition.jumpTo(tester.pagePosition.maxScrollExtent);
+      await tester.pump();
+
+      await tester.pressTab();
+
+      expect(tester.isFocused('Marineris'), isTrue);
+      expect(tester.focusedRect.top, greaterThanOrEqualTo(0));
+      expect(tester.focusedRect.bottom, lessThanOrEqualTo(wideWindow.height));
+    });
+
+    testWidgets('Tab past the last link leaves the page, and the next Tab '
+        'starts at the Landing', (tester) async {
+      await pumpApp(tester);
+      await tester.pump();
+      while (!tester.isFocused('Privacy')) {
+        await tester.pressTab();
+      }
+
+      await tester.pressTab();
+
+      expect(FocusManager.instance.primaryFocus, isA<FocusScopeNode>());
+      expect(tester.pagePosition.pixels, 0);
+
+      await tester.pressTab();
+
+      expect(tester.isFocused('ABOUT'), isTrue);
+    });
+  });
+
   group('the cursor', () {
     Vector2? cursorOf(WidgetTester tester) =>
         tester.container().read(cursorPositionProvider).value;
@@ -533,6 +580,19 @@ extension on WidgetTester {
 
   double get landingEnd =>
       container().read(scrollScriptProvider).landingEndScrollOffset;
+
+  ScrollPosition get pagePosition =>
+      container().read(pageScrollControllerProvider).position;
+
+  Future<void> pressTab() async {
+    await sendKeyEvent(LogicalKeyboardKey.tab);
+    await pumpAndSettle();
+  }
+
+  Rect get focusedRect => FocusManager.instance.primaryFocus!.rect;
+
+  bool isFocused(String controlName) =>
+      Focus.of(element(find.text(controlName))).hasPrimaryFocus;
 }
 
 extension on Rect {

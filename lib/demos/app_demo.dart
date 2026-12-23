@@ -1,17 +1,18 @@
 import 'package:flutter/widgets.dart';
 
-import 'demo_moment.dart';
 import 'device_kind.dart';
-import 'moment_controller.dart';
 
 /// An app demo that runs in a device on the reading screen.
-abstract class AppDemo<M extends DemoMoment> {
+abstract class AppDemo {
   const AppDemo();
 
   /// A short name that analytics reports show.
   String get id;
 
   DeviceKind get device;
+
+  /// Shows between the device and [note].
+  Widget? get control => null;
 
   /// One short line under the device.
   String get note;
@@ -22,12 +23,8 @@ abstract class AppDemo<M extends DemoMoment> {
   /// Whether the visitor can tap and scroll the app.
   bool get isInteractive => true;
 
-  List<M> get moments;
-
-  /// Makes the controller that [buildScreen] takes.
-  MomentController<M> createMomentController() => MomentController<M>();
-
   /// Builds the app's screen, which lays out at [device]'s screen size.
-  /// [momentController] plays the demo's [moments] on it.
-  Widget buildScreen(MomentController<M> momentController);
+  /// [hasBeenSeen] turns true once, when the visitor has seen the device. The
+  /// app can then play one short animation, but not with reduced motion.
+  Widget buildScreen({required bool hasBeenSeen});
 }

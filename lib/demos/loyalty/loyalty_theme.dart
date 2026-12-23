@@ -1,21 +1,31 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The loyalty app's theme over [child], made from its brand color.
-class LoyaltyTheme extends StatelessWidget {
+import 'shown_brand.dart';
+
+class LoyaltyTheme extends ConsumerWidget {
   const LoyaltyTheme({super.key, required this.child});
 
   final Widget child;
 
-  static const _brandColor = Color(0xFF17703F);
-  static const _cardCornerRadius = 16.0;
+  static const blendCurve = Curves.easeInOutCubic;
+
+  static Duration blendTimeOf(BuildContext context) =>
+      MediaQuery.disableAnimationsOf(context)
+      ? .zero
+      : const Duration(milliseconds: 700);
 
   @override
-  Widget build(BuildContext context) {
-    final colors = ColorScheme.fromSeed(seedColor: _brandColor);
-    return Theme(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final style = ref.watch(shownBrandProvider).style;
+    final colors = style.colors;
+    return AnimatedTheme(
+      duration: blendTimeOf(context),
+      curve: blendCurve,
       data: ThemeData(
         platform: Theme.of(context).platform,
         colorScheme: colors,
+        textTheme: style.textTheme,
         // Show a press with only a faint ripple, because the ripple is over a
         // card's words and icons. Flutter's default gray makes them hard to
         // read.
@@ -28,15 +38,15 @@ class LoyaltyTheme extends StatelessWidget {
           shadowColor: colors.shadow,
         ),
         cardTheme: CardThemeData(
-          color: colors.surfaceContainerHighest,
-          elevation: 0,
-          margin: .zero,
-          clipBehavior: .antiAlias,
-          shape: RoundedRectangleBorder(
-            borderRadius: .circular(_cardCornerRadius),
-          ),
+          color: style.cardColor,
+          shape: style.cardShape,
         ),
-        navigationBarTheme: const NavigationBarThemeData(height: 72),
+        // Blend the buttons with the rest. Without this, their own animation
+        // makes them late.
+        textButtonTheme: const TextButtonThemeData(
+          style: ButtonStyle(animationDuration: .zero),
+        ),
+        extensions: [style.look],
       ),
       child: child,
     );

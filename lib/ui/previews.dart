@@ -65,7 +65,7 @@ final class PagePreview extends MultiPreview {
 
 /// A part of an app demo at the top of a phone's screen.
 final class PhoneScreenPreview extends Preview {
-  const PhoneScreenPreview(String group)
+  const PhoneScreenPreview(String group, {super.name})
     : super(group: group, wrapper: onPhoneScreen);
 }
 

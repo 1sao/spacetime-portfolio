@@ -14,6 +14,7 @@ import '../telemetry/page_impressions.dart';
 import '../viewport/lifecycle_resumed.dart';
 import '../viewport/window_size.dart';
 import 'landing.dart';
+import 'page_focus_scope.dart';
 import 'reading_screen.dart';
 import 'smooth_wheel_scroll.dart';
 
@@ -37,49 +38,54 @@ class SitePage extends HookConsumerWidget {
       impressions.isPageVisible = isPageVisible;
       return null;
     }, [impressions, isPageVisible]);
-    return Scaffold(
-      body: _CursorArea(
-        child: Stack(
-          children: [
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: window.largeHeight,
-              child: SceneView(opaqueSurfaces: opaqueSurfaces),
-            ),
-            NotificationListener<ScrollMetricsNotification>(
-              onNotification: (notification) {
-                if (notification.depth > 0) return false;
-                final metrics = notification.metrics;
-                pageHeight.value =
-                    metrics.maxScrollExtent + metrics.viewportDimension;
-                return false;
-              },
-              child: SingleChildScrollView(
-                controller: ref.watch(pageScrollControllerProvider),
-                child: SmoothWheelScroll(
-                  isTrackpadReportedAsMouse: ref.watch(isFirefoxProvider),
-                  child: Column(
-                    children: [
-                      const Landing(),
-                      ReadingScreen(
-                        opaqueSurfaces: opaqueSurfaces,
-                        pageHeight: pageHeight,
-                      ),
-                    ],
+    return PageFocusScope(
+      // Go back to the Landing. Without this, the next Tab skips the bodies'
+      // titles.
+      onTabPastEnd: () => ref.read(pageScrollControllerProvider).jumpTo(0),
+      child: Scaffold(
+        body: _CursorArea(
+          child: Stack(
+            children: [
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: window.largeHeight,
+                child: SceneView(opaqueSurfaces: opaqueSurfaces),
+              ),
+              NotificationListener<ScrollMetricsNotification>(
+                onNotification: (notification) {
+                  if (notification.depth > 0) return false;
+                  final metrics = notification.metrics;
+                  pageHeight.value =
+                      metrics.maxScrollExtent + metrics.viewportDimension;
+                  return false;
+                },
+                child: SingleChildScrollView(
+                  controller: ref.watch(pageScrollControllerProvider),
+                  child: SmoothWheelScroll(
+                    isTrackpadReportedAsMouse: ref.watch(isFirefoxProvider),
+                    child: Column(
+                      children: [
+                        const Landing(),
+                        ReadingScreen(
+                          opaqueSurfaces: opaqueSurfaces,
+                          pageHeight: pageHeight,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-            if (hasDebugPanel)
-              const SafeArea(
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: ExcludeFocus(child: DebugPanel()),
+              if (hasDebugPanel)
+                const SafeArea(
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: ExcludeFocus(child: DebugPanel()),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

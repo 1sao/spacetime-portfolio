@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:riverpod/misc.dart' show Override;
 import 'package:spacetime_portfolio/demos/app_demo.dart';
 import 'package:spacetime_portfolio/demos/device_kind.dart';
-import 'package:spacetime_portfolio/demos/moment_controller.dart';
+import 'package:spacetime_portfolio/demos/loyalty/loyalty_demo.dart';
 import 'package:spacetime_portfolio/telemetry/analytics.dart';
 import 'package:spacetime_portfolio/ui/reading/app_demo/app_demo_view.dart';
 import 'package:spacetime_portfolio/ui/theme.dart';
@@ -71,34 +71,16 @@ void main() {
     },
   );
 
-  testWidgets('a tap on one demo hides the hint under every demo', (
-    tester,
-  ) async {
-    await _pump(
-      tester,
-      const Column(
-        children: [
-          AppDemoView(demo: _TextDemo()),
-          AppDemoView(demo: _TextDemo()),
-        ],
-      ),
-    );
-    await tester.pump();
-    List<double> hintOpacities() => [
-      for (final hint in tester.widgetList<AnimatedOpacity>(
-        find.ancestor(
-          of: find.text('Try interacting with the demo.'),
-          matching: find.byType(AnimatedOpacity),
-        ),
-      ))
-        hint.opacity,
-    ];
-    expect(hintOpacities(), [1, 1]);
+  testWidgets('a tap on the scale under the loyalty demo changes the brand '
+      'of its app', (tester) async {
+    await _pump(tester, const AppDemoView(demo: LoyaltyDemo()));
+    await tester.pumpAndSettle();
+    expect(find.text('Orion Pantry'), findsNothing);
 
-    await tester.tap(find.text('Inside').first);
-    await tester.pump();
+    await tester.tap(find.text('Orion'));
+    await tester.pumpAndSettle();
 
-    expect(hintOpacities(), [0, 0]);
+    expect(find.text('Orion Pantry'), findsOneWidget);
   });
 
   testWidgets('taps on a demo report one use of the demo', (tester) async {
@@ -141,11 +123,11 @@ void main() {
     expect(events, isEmpty);
   });
 
-  testWidgets('a swipe over a demo that scrolls the page leaves the hint', (
-    tester,
-  ) async {
+  testWidgets('a swipe over a demo that scrolls the page reports no use of '
+      'the demo', (tester) async {
     final page = ScrollController();
     addTearDown(page.dispose);
+    final analytics = FakeAnalytics();
     await _pump(
       tester,
       const Column(
@@ -155,6 +137,7 @@ void main() {
         ],
       ),
       page: page,
+      overrides: [analyticsProvider.overrideWithValue(analytics)],
     );
     await tester.pump();
 
@@ -162,7 +145,7 @@ void main() {
     await tester.pump();
 
     expect(page.offset, greaterThan(0));
-    expect(_hintOpacity(tester), 1);
+    expect(analytics.events, isEmpty);
   });
 
   testWidgets("a drag past the end of an app's list moves the page with the "
@@ -215,12 +198,16 @@ void main() {
     expect(page.offset, 0);
   });
 
-  testWidgets("a swipe at the end of an app's list leaves the hint", (
-    tester,
-  ) async {
+  testWidgets("at the end of an app's list, only a swipe back reports a use "
+      'of the demo', (tester) async {
     final page = ScrollController();
     addTearDown(page.dispose);
-    await _pumpListDemo(tester, page: page);
+    final analytics = FakeAnalytics();
+    await _pumpListDemo(
+      tester,
+      page: page,
+      overrides: [analyticsProvider.overrideWithValue(analytics)],
+    );
     final list = tester.state<ScrollableState>(
       find.ancestor(of: _listCard, matching: find.byType(Scrollable)).first,
     );
@@ -231,17 +218,19 @@ void main() {
     await tester.pump();
 
     expect(page.offset, greaterThan(0));
-    expect(_hintOpacity(tester), 1);
+    expect(analytics.events, isEmpty);
 
     await tester.drag(_listCard, const Offset(0, 100));
     await tester.pump();
 
-    expect(_hintOpacity(tester), 0);
+    expect(analytics.shown, [
+      {'event': 'mock', 'id': 'text', 'action': 'scroll'},
+    ]);
   });
 }
 
 /// A phone that shows "Inside" on its screen, in a scroll view.
-class _TextDemo extends AppDemo<Never> {
+class _TextDemo extends AppDemo {
   const _TextDemo();
 
   @override
@@ -257,10 +246,7 @@ class _TextDemo extends AppDemo<Never> {
   String get semanticLabel => 'A phone';
 
   @override
-  List<Never> get moments => const [];
-
-  @override
-  Widget buildScreen(MomentController<Never> momentController) =>
+  Widget buildScreen({required bool hasBeenSeen}) =>
       const SingleChildScrollView(child: Text('Inside'));
 }
 
@@ -270,7 +256,7 @@ class _ListDemo extends _TextDemo {
   const _ListDemo();
 
   @override
-  Widget buildScreen(MomentController<Never> momentController) => ListView(
+  Widget buildScreen({required bool hasBeenSeen}) => ListView(
     children: const [
       SingleChildScrollView(
         scrollDirection: .horizontal,
@@ -310,15 +296,6 @@ Future<void> _pumpListDemo(
   );
   await tester.pump();
 }
-
-double _hintOpacity(WidgetTester tester) => tester
-    .widget<AnimatedOpacity>(
-      find.ancestor(
-        of: find.text('Try interacting with the demo.'),
-        matching: find.byType(AnimatedOpacity),
-      ),
-    )
-    .opacity;
 
 /// Pumps [content] at the top of a page in a window 800 pixels wide, which
 /// [page] scrolls.

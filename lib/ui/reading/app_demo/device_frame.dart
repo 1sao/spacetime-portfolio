@@ -123,6 +123,7 @@ class _Front extends StatelessWidget {
   final Widget screen;
 
   static const _cameraDiameter = 11.0;
+  static const _screenBorderWidth = 2.0;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -135,12 +136,32 @@ class _Front extends StatelessWidget {
       children: [
         Padding(
           padding: .all(device.bezel),
-          child: ClipRRect(
-            borderRadius: .circular(device.cornerRadius - device.bezel),
-            child: ColoredBox(
-              color: _screenOffColor,
-              child: RepaintBoundary(
-                child: AndroidScreen(size: device.screenSize, child: screen),
+          // Clip the screen with a hard edge, and cover its jagged corners
+          // with a smooth border in the front's color. With a smooth clip
+          // here, each clip inside [screen] needs GPU programs that are slow
+          // to compile, and the page freezes when the device first shows.
+          child: DecoratedBox(
+            position: .foreground,
+            decoration: BoxDecoration(
+              borderRadius: .circular(device.screenCornerRadius),
+              border: .all(
+                color: _frontColor,
+                width: _screenBorderWidth,
+                strokeAlign: BorderSide.strokeAlignOutside,
+              ),
+            ),
+            child: ClipRRect(
+              clipBehavior: .hardEdge,
+              // Take the screen's corners under the border. Without this, a
+              // gap can show between them.
+              borderRadius: .circular(
+                device.screenCornerRadius - _screenBorderWidth,
+              ),
+              child: ColoredBox(
+                color: _screenOffColor,
+                child: RepaintBoundary(
+                  child: AndroidScreen(size: device.screenSize, child: screen),
+                ),
               ),
             ),
           ),
@@ -193,6 +214,8 @@ extension on DeviceKind {
     .tablet => 34,
   };
 
+  double get screenCornerRadius => cornerRadius - bezel;
+
   /// The buttons on the right side: the distance of each from the device's
   /// top edge, and its height.
   List<({double top, double height})> get buttons => switch (this) {
@@ -218,12 +241,18 @@ const _cameraColor = Color(0xFF050506);
 const _screenOffColor = Color(0xFF0B0C0E);
 
 @Preview(group: 'DeviceFrame', name: 'Phone, turned', wrapper: onWideWindow)
-Widget turnedPhoneFramePreview() =>
-    const DeviceFrame(device: .phone, pose: .turned, screen: LoyaltyScreen());
+Widget turnedPhoneFramePreview() => const DeviceFrame(
+  device: .phone,
+  pose: .turned,
+  screen: LoyaltyScreen(hasBeenSeen: true),
+);
 
 @Preview(group: 'DeviceFrame', name: 'Phone', wrapper: onWideWindow)
-Widget phoneFramePreview() =>
-    const DeviceFrame(device: .phone, pose: .front, screen: LoyaltyScreen());
+Widget phoneFramePreview() => const DeviceFrame(
+  device: .phone,
+  pose: .front,
+  screen: LoyaltyScreen(hasBeenSeen: true),
+);
 
 @Preview(group: 'DeviceFrame', name: 'Tablet', wrapper: onWideWindow)
 Widget tabletFramePreview() =>

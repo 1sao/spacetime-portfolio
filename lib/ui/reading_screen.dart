@@ -25,6 +25,7 @@ import 'sections/credits_section.dart';
 import 'sections/personal_section.dart';
 import 'sections/work_section.dart';
 import 'spacing.dart';
+import 'tab_skipped_selection_area.dart';
 
 class ReadingScreen extends HookConsumerWidget {
   const ReadingScreen({
@@ -280,7 +281,7 @@ class _Selectable extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Stack(
     children: [
-      SelectionArea(child: child),
+      TabSkippedSelectionArea(child: child),
       if (cover case final cover?) Positioned.fill(child: cover),
     ],
   );

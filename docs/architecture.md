@@ -157,8 +157,9 @@ lib/
                entries, paragraphs, links
       app_demo/
                an app demo on the reading screen: its drawn device, its
-               size and place in the entry, the lines under it, when it
-               builds, and how it shares the scroll with the page
+               size and place in the entry, the control and the note under
+               it, when it builds, and how it shares the scroll with the
+               page
   demos/       the apps that run in devices on the reading screen, one
                folder each, and Android's bars and scrolling
   viewport/    the window's width and its width class, its height with
@@ -340,9 +341,15 @@ range of the scroll, and the ranges meet end to end.
 ## App demos
 
 - **An app demo is an app in a drawn Android device,** laid out at the
-  device's real screen size and scaled down. Nothing in it moves by
-  itself but the clock. On large windows a phone shows beside its entry's text;
-  otherwise, and always for the tablet, between the heading and the text.
+  device's real screen size and scaled down. On large windows a phone
+  shows beside its entry's text; otherwise, and always for the tablet,
+  between the heading and the text.
+- **A demo can play one short animation,** once per page load, when the
+  visitor has seen the device (`useHasBeenSeen`). Nothing else in a demo
+  moves by itself but the clock.
+- **A demo can have a control,** which shows under the device
+  (`AppDemo.control`). In the loyalty demo, it is a tuning scale on which
+  the visitor picks the brand.
 - **The demos build after the page's first frame,** one per frame, so
   they do not delay the first paint. Until its turn, a device's screen is
   blank, and the device's size does not change when the demo builds.
@@ -419,8 +426,8 @@ almost none of the site's words.
 ## Accessibility and motion
 
 - **Reduced motion** (`MediaQuery.disableAnimations`): no arrival, no
-  drift, no sway and no highlight spin, and every station change is a
-  crossfade.
+  drift, no sway, no highlight spin and no animation in an app demo, and
+  every station change is a crossfade.
 - **All the site's text is on the reading screen,** as text with real
   headings, so screen readers and the keyboard reach all of it without the
   scene. Body titles are real, focusable links. The scene is decorative.

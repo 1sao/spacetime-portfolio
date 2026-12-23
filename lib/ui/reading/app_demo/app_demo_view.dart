@@ -3,7 +3,6 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../demos/app_demo.dart';
-import '../../../demos/demo_moment.dart';
 import '../../../demos/device_kind.dart';
 import '../../../demos/loyalty/loyalty_demo.dart';
 import '../../../viewport/window_size.dart';
@@ -11,34 +10,31 @@ import '../../colors.dart';
 import '../../previews.dart';
 import '../../spacing.dart';
 import '../../type.dart';
-import 'demo_hint.dart';
+import 'demo_use_listener.dart';
 import 'device_fit.dart';
 import 'device_frame.dart';
 import 'drag_hand_over.dart';
+import 'has_been_seen.dart';
 import 'late_build.dart';
 import 'wheel_latch.dart';
 
-/// Shows [demo] on the reading screen: its device, its note and the hint.
 class AppDemoView extends HookConsumerWidget {
   const AppDemoView({super.key, required this.demo});
 
-  final AppDemo<DemoMoment> demo;
+  final AppDemo demo;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final momentController = useMemoized(demo.createMomentController, [demo]);
-    useEffect(() => momentController.dispose, [momentController]);
     final widthClass = ref.watch(
       windowSizeProvider.select((window) => window.widthClass),
     );
     final isInteractive =
         demo.isInteractive && demo.device.isUsableAt(widthClass);
     final pose = DevicePose.of(widthClass.sectionLayout, demo.device);
-    final lineStyle = context.type.entryDetails.copyWith(
-      color: SiteColors.fadedPrint,
-    );
+    final deviceKey = useMemoized(GlobalKey.new);
+    final hasBeenSeen = useHasBeenSeen(deviceKey);
     final screen = LateBuild(
-      builder: (_) => demo.buildScreen(momentController),
+      builder: (_) => demo.buildScreen(hasBeenSeen: hasBeenSeen),
     );
 
     return SelectionContainer.disabled(
@@ -57,6 +53,7 @@ class AppDemoView extends HookConsumerWidget {
               spacing: SiteSpacing.sm,
               children: [
                 Semantics(
+                  key: deviceKey,
                   label: demo.semanticLabel,
                   image: true,
                   excludeSemantics: true,
@@ -85,16 +82,27 @@ class AppDemoView extends HookConsumerWidget {
                     ),
                   ),
                 ),
-                // Turn the note and the hint about the device's middle, so
-                // that they lie in the device's plane.
+                // Turn the control and the note with the device, so that all
+                // three lie in one plane.
                 Transform(
+                  // Draw the text in a layer, then turn the layer. Without
+                  // this, text in perspective needs its own GPU program, and
+                  // the page freezes while that program compiles.
+                  filterQuality: .medium,
                   alignment: .topCenter,
                   origin: Offset(0, -(SiteSpacing.sm + deviceSize.height / 2)),
                   transform: pose.transform(scale: scale),
                   child: Column(
+                    spacing: SiteSpacing.sm,
                     children: [
-                      Text(demo.note, textAlign: .center, style: lineStyle),
-                      if (isInteractive) DemoHint(style: lineStyle),
+                      ?demo.control,
+                      Text(
+                        demo.note,
+                        textAlign: .center,
+                        style: context.type.entryDetails.copyWith(
+                          color: SiteColors.fadedPrint,
+                        ),
+                      ),
                     ],
                   ),
                 ),
