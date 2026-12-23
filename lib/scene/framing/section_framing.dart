@@ -2,12 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vector_math/vector_math_64.dart';
 
 import '../../space/camera/camera.dart';
+import '../../space/camera/camera_settings.dart';
 import '../../space/scroll/station_placement.dart';
 import '../../space/station/backdrop.dart';
 import '../../space/station/framing.dart';
 import '../../space/station/screen_point.dart';
 import '../../viewport/reading_panel.dart';
 import '../../viewport/window_size.dart';
+import 'camera_settings_provider.dart';
 import 'focal_lengths.dart';
 import 'reading_screen_geometry.dart';
 import 'scene_screen.dart';
@@ -16,22 +18,27 @@ final sectionFramingProvider = Provider<SectionFraming>(
   (ref) => SectionFraming.of(
     ref.watch(sceneScreenProvider),
     focalLength: ref.watch(focalLengthsProvider).sections,
+    settings: ref.watch(cameraSettingsProvider),
   ),
 );
 
 /// How the sections' stations frame their bodies and the hole on a screen:
 /// beside the reading panel, or between the cards.
 sealed class SectionFraming {
-  SectionFraming._(this._screen, this._focalLength);
+  SectionFraming._(this._screen, this._focalLength, this._settings);
 
-  factory SectionFraming.of(Screen screen, {required double focalLength}) =>
-      switch (WidthClass.of(screen.width).sectionLayout) {
-        SectionLayout.panel => _BesidePanel(screen, focalLength),
-        SectionLayout.cards => _BetweenCards(screen, focalLength),
-      };
+  factory SectionFraming.of(
+    Screen screen, {
+    required double focalLength,
+    CameraSettings settings = const CameraSettings(),
+  }) => switch (WidthClass.of(screen.width).sectionLayout) {
+    SectionLayout.panel => _BesidePanel(screen, focalLength, settings),
+    SectionLayout.cards => _BetweenCards(screen, focalLength, settings),
+  };
 
   final Screen _screen;
   final double _focalLength;
+  final CameraSettings _settings;
 
   StationPlacement get stationPlacement;
 
@@ -58,12 +65,15 @@ sealed class SectionFraming {
 
 /// The scene shows right of the reading panel.
 class _BesidePanel extends SectionFraming {
-  _BesidePanel(super._screen, super._focalLength) : super._();
+  _BesidePanel(super._screen, super._focalLength, super._settings) : super._();
 
   late final _panelRightFraction =
       ReadingPanel.of(_screen.width).right / _screen.width;
 
-  late final _fixedBodyPoint = Vector2((_panelRightFraction + 1) / 2, 0.5);
+  late final _fixedBodyPoint = Vector2(
+    _panelRightFraction + (1 - _panelRightFraction) * _settings[.bodyX],
+    _settings[.bodyY],
+  );
 
   @override
   StationPlacement get stationPlacement => StationPlacement.besidePanel;
@@ -76,8 +86,9 @@ class _BesidePanel extends SectionFraming {
   @override
   Vector2 get _peekingHoleOffset =>
       Vector2(
-        (_panelRightFraction - _fixedBodyPoint.x) * _screen.width,
-        (_fixedBodyPoint.y - 0.62) * _screen.height,
+        (_panelRightFraction + _settings[.holeX] - _fixedBodyPoint.x) *
+            _screen.width,
+        (_fixedBodyPoint.y - _settings[.holeY]) * _screen.height,
       ) /
       _focalLength;
 
@@ -85,13 +96,13 @@ class _BesidePanel extends SectionFraming {
   /// panel than a body does.
   @override
   ScreenPoint _holePoint(int section, ReadingScreenGeometry page) =>
-      ScreenPoint.fixed(_fixedBodyPoint + Vector2(0.04, 0));
+      ScreenPoint.fixed(_fixedBodyPoint + Vector2(_settings[.creditsShift], 0));
 }
 
 /// The sections are cards across the window, and each station shows its
 /// subject in the gap above its card.
 class _BetweenCards extends SectionFraming {
-  _BetweenCards(super._screen, super._focalLength) : super._();
+  _BetweenCards(super._screen, super._focalLength, super._settings) : super._();
 
   @override
   StationPlacement get stationPlacement => StationPlacement.betweenCards;
@@ -107,7 +118,8 @@ class _BetweenCards extends SectionFraming {
   /// In focal lengths, not a fraction of the screen: a phone's short focal
   /// length would turn a fraction of its tall screen into a steep look down.
   @override
-  Vector2 get _peekingHoleOffset => Vector2(0, -0.3);
+  Vector2 get _peekingHoleOffset =>
+      Vector2(_settings[.cardsHoleX], _settings[.cardsHoleY]);
 
   @override
   ScreenPoint _holePoint(int section, ReadingScreenGeometry page) =>

@@ -1,8 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../providers.dart';
+import '../../space/camera/direction_and_distance.dart';
 import '../../space/station/station.dart';
 import '../../space/system/body.dart';
+import '../../space/system/system.dart';
+import 'camera_settings_provider.dart';
 import 'landing_station.dart';
 import 'reading_screen_geometry.dart';
 import 'section_framing.dart';
@@ -23,6 +26,7 @@ final sectionStationsProvider = Provider<List<Station>?>((ref) {
     page,
     framing: ref.watch(sectionFramingProvider),
     landing: ref.watch(landingStationProvider),
+    holeViewpoint: holeViewpointOf(ref.watch(cameraSettingsProvider)),
   );
 });
 
@@ -33,6 +37,7 @@ List<Station> sectionStationsFor(
   ReadingScreenGeometry page, {
   required SectionFraming framing,
   required Station landing,
+  DirectionAndDistance? holeViewpoint,
 }) {
   final stations = <Station>[];
   for (final (section, body) in sectionBodies.indexed) {
@@ -40,6 +45,7 @@ List<Station> sectionStationsFor(
       null => Station.hole(
         framing.holeFraming(section, page),
         sideOf: stations.lastOrNull ?? landing,
+        viewpoint: holeViewpoint,
       ),
       final body => Station.body(
         body,

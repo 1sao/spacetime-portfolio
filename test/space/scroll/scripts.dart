@@ -1,6 +1,8 @@
+import 'package:spacetime_portfolio/content/content.dart';
 import 'package:spacetime_portfolio/space/scroll/scroll_script.dart';
 import 'package:spacetime_portfolio/space/scroll/section_span.dart';
 import 'package:spacetime_portfolio/space/scroll/station_placement.dart';
+import 'package:spacetime_portfolio/space/system/system.dart';
 
 import '../station/stations.dart';
 
@@ -13,6 +15,10 @@ ScrollScript wideWindowScript() => ScrollScript(
     viewHeight: wideWindowViewHeight,
     maxScroll: 8600,
   ),
+  scrollTimes: [
+    0,
+    for (final section in SectionId.values) orbitTimeOf(section),
+  ],
 );
 
 /// Sections with no space between them.

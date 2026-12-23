@@ -15,6 +15,7 @@ class Body {
     required this.obliquity,
     required this.look,
     required this.cameraDistanceInRadii,
+    this.cameraLift = 0,
   }) : spinAxis = _spinAxis(orbit, obliquity);
 
   final Orbit orbit;
@@ -32,6 +33,10 @@ class Body {
 
   /// How far its section's camera stands from it.
   final double cameraDistanceInRadii;
+
+  /// How much higher its section's camera stands, in rad, than where it shows
+  /// the hole at the hole's place on the screen.
+  final double cameraLift;
 
   /// Seen from its tip, the body turns counterclockwise.
   final Vector3 spinAxis;

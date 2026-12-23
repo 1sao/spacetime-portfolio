@@ -13,7 +13,14 @@ final bodyLayersFactoryProvider = FutureProvider.autoDispose
     .family<List<BodyLayer> Function(), SceneDetail>((ref, detail) async {
       if (detail == SceneDetail.hole) return () => const <BodyLayer>[];
       final looks = ref.watch(looksProvider);
-      final bodies = ref.watch(bodiesBySectionProvider).values;
+      // Watch only the looks. Without this, the scene goes blank for a moment
+      // each time a camera slider moves.
+      ref.watch(
+        bodiesBySectionProvider.select(
+          (bodies) => Object.hashAll(bodies.values.map((body) => body.look)),
+        ),
+      );
+      final bodies = ref.read(bodiesBySectionProvider).values;
       final hasFlatLook = bodies.any((body) => body.look is FlatLook);
       final (keplerProgram, ringedProgram, flatProgram, textures) = await (
         FragmentProgram.fromAsset(keplerLayerAsset),

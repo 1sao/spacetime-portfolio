@@ -8,19 +8,21 @@ import '../station/station.dart';
 class ScrollScript {
   /// The page shows each of [stations] while it scrolls through its
   /// [stationOffsets]. Each station's offsets start where the ones before
-  /// them end.
+  /// them end. [scrollTimes] has the scroll time of each station.
   factory ScrollScript({
     required List<Station> stations,
     required List<Range> stationOffsets,
+    required List<double> scrollTimes,
   }) {
     assert(stationOffsets.length == stations.length);
+    assert(scrollTimes.length == stations.length);
     return ScrollScript._(
       List.unmodifiable([
         for (final (index, offsets) in stationOffsets.indexed)
           PositionedStation(
             stations[index],
             scrollOffsets: offsets,
-            scrollTime: index * _scrollTimePerStation,
+            scrollTime: scrollTimes[index],
           ),
       ]),
     );
@@ -156,6 +158,3 @@ final class PositionedStation {
   Camera cameraAt(double scrollOffset, double orbitTime) =>
       _station.cameraAt(orbitTime, scrollOffset: scrollOffset);
 }
-
-/// Each station's scroll time is this much more than the one above it.
-const _scrollTimePerStation = 3.3;

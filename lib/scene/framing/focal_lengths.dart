@@ -3,16 +3,24 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../space/camera/camera.dart';
+import '../../space/camera/camera_settings.dart';
 import '../../viewport/window_size.dart';
+import 'camera_settings_provider.dart';
 import 'scene_screen.dart';
 
 final focalLengthsProvider = Provider<FocalLengths>(
-  (ref) => FocalLengths.of(ref.watch(sceneScreenProvider)),
+  (ref) => FocalLengths.of(
+    ref.watch(sceneScreenProvider),
+    settings: ref.watch(cameraSettingsProvider),
+  ),
 );
 
 /// The focal lengths of the scene's framings on a screen.
 class FocalLengths {
-  factory FocalLengths.of(Screen screen) {
+  factory FocalLengths.of(
+    Screen screen, {
+    CameraSettings settings = const CameraSettings(),
+  }) {
     final isVertical =
         WidthClass.of(screen.width).landingNavigationOrientation ==
         LandingNavigationOrientation.vertical;
@@ -23,9 +31,12 @@ class FocalLengths {
     );
     return FocalLengths._(
       landing:
-          _landingZoom *
+          settings[.landingZoom] *
           (isVertical
-              ? math.min(screen.height * 0.56, screen.width * 1.6)
+              ? math.min(
+                  screen.height * settings[.landingColumnZoom],
+                  screen.width * 1.6,
+                )
               : sections),
       sections: sections,
     );
@@ -42,7 +53,3 @@ class FocalLengths {
 }
 
 const _lineLengthPerFocalLength = 0.8;
-
-/// How much the Landing zooms in past the framing that fits its line of
-/// bodies, so that the hole and the bodies have more art pixels.
-const _landingZoom = 1.12;
