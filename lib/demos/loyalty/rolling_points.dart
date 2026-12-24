@@ -5,14 +5,18 @@ import '../../ui/previews.dart';
 import 'loyalty_content.dart';
 import 'loyalty_theme.dart';
 
-/// Shows zeros until [hasStarted] is true, then rolls each digit to its place
-/// in [points]. The last digit stops last. With reduced motion, shows [points]
-/// from the start.
+/// Shows zeros until [hasAnimationStarted] is true, then rolls each digit to
+/// its place in [points]. The last digit stops last. With reduced motion, shows
+/// [points] from the start.
 class RollingPoints extends HookWidget {
-  const RollingPoints(this.points, {super.key, required this.hasStarted});
+  const RollingPoints(
+    this.points, {
+    super.key,
+    required this.hasAnimationStarted,
+  });
 
   final int points;
-  final bool hasStarted;
+  final bool hasAnimationStarted;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +42,7 @@ class RollingPoints extends HookWidget {
             _DigitReel(
               turns: index + 1,
               digit: int.parse(digit),
-              hasStarted: hasStarted,
+              hasAnimationStarted: hasAnimationStarted,
             ),
         ],
       ),
@@ -47,24 +51,25 @@ class RollingPoints extends HookWidget {
 }
 
 /// A strip of the digits 0 to 9, over and over, of which one digit shows. Once
-/// [hasStarted] is true, it goes around [turns] times and stops at [digit].
+/// [hasAnimationStarted] is true, it goes around [turns] times and stops at
+/// [digit].
 class _DigitReel extends StatelessWidget {
   const _DigitReel({
     required this.turns,
     required this.digit,
-    required this.hasStarted,
+    required this.hasAnimationStarted,
   });
 
   final int turns;
   final int digit;
-  final bool hasStarted;
+  final bool hasAnimationStarted;
 
   @override
   Widget build(BuildContext context) => ClipRect(
     child: TweenAnimationBuilder(
       tween: Tween<double>(
         begin: 0,
-        end: hasStarted ? 10.0 * turns + digit : 0,
+        end: hasAnimationStarted ? 10.0 * turns + digit : 0,
       ),
       duration: Duration(milliseconds: 1000 + 300 * turns),
       curve: Curves.easeInOutCubic,
@@ -84,6 +89,9 @@ class _DigitReel extends StatelessWidget {
 @PhoneScreenPreview('RollingPoints')
 Widget rollingPointsPreview() => const LoyaltyTheme(
   child: Material(
-    child: RollingPoints(LoyaltyContent.memberPoints, hasStarted: true),
+    child: RollingPoints(
+      LoyaltyContent.memberPoints,
+      hasAnimationStarted: true,
+    ),
   ),
 );
