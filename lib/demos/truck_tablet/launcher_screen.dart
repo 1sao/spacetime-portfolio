@@ -7,10 +7,13 @@ import '../android/android_gesture_bar.dart';
 import '../android/current_minute.dart';
 import 'app_tile.dart';
 import 'launcher_content.dart';
+import 'restored_app_tile.dart';
 
 /// The home screen of the tablets in a truck fleet.
 class LauncherScreen extends StatelessWidget {
-  const LauncherScreen({super.key});
+  const LauncherScreen({super.key, required this.hasBeenSeen});
+
+  final bool hasBeenSeen;
 
   static const _wallpaperPlaceholderColor = Color(0xFF6F3D1E);
 
@@ -23,13 +26,13 @@ class LauncherScreen extends StatelessWidget {
         fit: .expand,
         children: [
           Image.asset('images/valles-marineris.webp', fit: .cover),
-          const Padding(
-            padding: .fromLTRB(76, 74, 64, 72),
+          Padding(
+            padding: const .fromLTRB(76, 74, 64, 72),
             child: Row(
               crossAxisAlignment: .start,
               children: [
-                Expanded(child: _ClockAndUnit()),
-                _AppGrid(),
+                const Expanded(child: _ClockAndUnit()),
+                _AppGrid(hasBeenSeen: hasBeenSeen),
               ],
             ),
           ),
@@ -91,7 +94,9 @@ class _Date extends HookWidget {
 }
 
 class _AppGrid extends StatelessWidget {
-  const _AppGrid();
+  const _AppGrid({required this.hasBeenSeen});
+
+  final bool hasBeenSeen;
 
   static const _columnCount = 3;
   static const _columnWidth = 180.0;
@@ -102,8 +107,17 @@ class _AppGrid extends StatelessWidget {
     child: Wrap(
       runSpacing: 34,
       children: [
-        for (final app in LauncherContent.apps)
-          SizedBox(width: _columnWidth, child: AppTile(app)),
+        for (final (index, app) in LauncherContent.restoredApps.indexed)
+          SizedBox(
+            width: _columnWidth,
+            child: RestoredAppTile(
+              app,
+              order: index,
+              hasAnimationStarted: hasBeenSeen,
+            ),
+          ),
+        for (final app in LauncherContent.systemApps)
+          SizedBox(width: _columnWidth, child: AppTile(app, fill: 1)),
       ],
     ),
   );

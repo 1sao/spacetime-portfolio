@@ -8,7 +8,7 @@ abstract final class LauncherContent {
   static const unitName = 'Unit 42';
   static const companyName = 'Marineris Haulage';
 
-  static const apps = [
+  static const restoredApps = [
     LauncherApp(
       name: 'Navigation',
       icon: Icons.near_me_rounded,
@@ -45,6 +45,9 @@ abstract final class LauncherContent {
       tileColor: Color(0xFFE4572E),
       iconColor: Colors.white,
     ),
+  ];
+
+  static const systemApps = [
     LauncherApp(
       name: 'Updates',
       icon: Icons.system_update_rounded,

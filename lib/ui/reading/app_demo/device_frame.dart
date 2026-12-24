@@ -256,5 +256,8 @@ Widget phoneFramePreview() => const DeviceFrame(
 );
 
 @Preview(group: 'DeviceFrame', name: 'Tablet', wrapper: onWideWindow)
-Widget tabletFramePreview() =>
-    const DeviceFrame(device: .tablet, pose: .front, screen: LauncherScreen());
+Widget tabletFramePreview() => const DeviceFrame(
+  device: .tablet,
+  pose: .front,
+  screen: LauncherScreen(hasBeenSeen: true),
+);

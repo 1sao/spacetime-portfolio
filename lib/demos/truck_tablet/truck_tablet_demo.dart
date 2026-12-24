@@ -24,5 +24,6 @@ class TruckTabletDemo extends AppDemo {
   bool get isInteractive => false;
 
   @override
-  Widget buildScreen({required bool hasBeenSeen}) => const LauncherScreen();
+  Widget buildScreen({required bool hasBeenSeen}) =>
+      LauncherScreen(hasBeenSeen: hasBeenSeen);
 }
