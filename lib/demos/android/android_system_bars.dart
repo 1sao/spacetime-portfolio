@@ -1,7 +1,7 @@
-import 'dart:async';
-
-import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'android_clock.dart';
+import 'android_gesture_bar.dart';
 
 /// Android's status bar and gesture bar over [child], edge to edge, in the
 /// theme's ink.
@@ -44,7 +44,9 @@ class AndroidSystemBars extends StatelessWidget {
           right: 0,
           bottom: 0,
           height: _gestureBarHeight,
-          child: _GestureBar(ink: ink),
+          child: Center(
+            child: AndroidGestureBar(size: const Size(108, 4), ink: ink),
+          ),
         ),
       ],
     );
@@ -60,7 +62,7 @@ class _StatusBar extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     spacing: 4,
     children: [
-      _Clock(
+      AndroidClock(
         style: TextStyle(
           color: ink,
           fontSize: 13,
@@ -77,61 +79,4 @@ class _StatusBar extends StatelessWidget {
         Icon(icon, size: 15, color: ink),
     ],
   );
-}
-
-/// The visitor's time in hours and minutes, as Android's status bar shows
-/// it.
-class _Clock extends HookWidget {
-  const _Clock({required this.style});
-
-  final TextStyle style;
-
-  @override
-  Widget build(BuildContext context) {
-    final time = useState(DateTime.now());
-    useEffect(() {
-      final nextMinuteTimer = Timer(
-        time.value.untilNextMinute,
-        () => time.value = DateTime.now(),
-      );
-      return nextMinuteTimer.cancel;
-    }, [time.value]);
-    final timeOfDay = TimeOfDay.fromDateTime(time.value);
-    final localizations = MaterialLocalizations.of(context);
-    return Text(
-      '${localizations.formatHour(timeOfDay)}:'
-      '${localizations.formatMinute(timeOfDay)}',
-      style: style,
-    );
-  }
-}
-
-class _GestureBar extends StatelessWidget {
-  const _GestureBar({required this.ink});
-
-  final Color ink;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: SizedBox(
-      width: 108,
-      height: 4,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: ink.withValues(alpha: 0.75),
-          borderRadius: .circular(2),
-        ),
-      ),
-    ),
-  );
-}
-
-extension on DateTime {
-  Duration get untilNextMinute =>
-      const Duration(minutes: 1) -
-      Duration(
-        seconds: second,
-        milliseconds: millisecond,
-        microseconds: microsecond,
-      );
 }

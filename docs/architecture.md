@@ -182,8 +182,8 @@ shaders/       the layers, and the shaders that bake their textures
   include/     the files that they include
     sky/       the sky's cube faces, panorama, image and stars
 fonts/         the two bundled fonts
-images/        the owner's photo, cut out, and the picture of the scene's
-               sky behind it
+images/        the owner's photo, cut out, the picture of the scene's sky
+               behind it, and the photo that an app demo shows
 LICENSES/      the license texts of works by other authors, one file each,
                whose first line is the name of the work
 bench/, tool/  the performance tour and its driver, the recorder of the
@@ -462,6 +462,9 @@ The site uses these works by other authors. Each one's license text is in
   pattern. <https://github.com/ashima/webgl-noise>, MIT.
 - **Pixel Planet Generator** by Deep-Fold: the site's icon.
   <https://deep-fold.itch.io/pixel-planet-generator>, MIT.
+- **Valles Marineris** by NASA/JPL/USGS: the wallpaper on the truck
+  tablet. <https://images.nasa.gov/details/PIA00422>, NASA media usage
+  guidelines.
 - **Saira** by the Saira Project Authors (Omnibus-Type): names and
   labels. <https://github.com/Omnibus-Type/Saira>, SIL OFL 1.1.
 - **Atkinson Hyperlegible Next** by the Atkinson Hyperlegible Next

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../demos/loyalty/loyalty_demo.dart';
+import '../../demos/truck_tablet/truck_tablet_demo.dart';
 import '../reading/app_demo/placeholder_demo.dart';
 import '../reading/body_text.dart';
 import '../reading/entry.dart';
@@ -31,7 +32,7 @@ class WorkSection extends StatelessWidget {
       Entry(
         title: 'Truck tablets',
         details: '[Client] · [Years] · [Platforms]',
-        demo: PlaceholderDemo(device: .tablet, note: '[App demo]'),
+        demo: TruckTabletDemo(),
         children: [
           BodyText('[The problem in the cab, and how the app solved it.]'),
           BodyText('[My part: the parts of the app I designed or built.]'),
