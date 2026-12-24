@@ -1,6 +1,7 @@
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../ui/previews.dart';
 import '../../ui/type.dart';
 import '../android/android_clock.dart';
 import '../android/android_gesture_bar.dart';
@@ -122,3 +123,6 @@ class _AppGrid extends StatelessWidget {
     ),
   );
 }
+
+@TabletScreenPreview('LauncherScreen')
+Widget launcherScreenPreview() => const LauncherScreen(hasBeenSeen: true);

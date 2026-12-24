@@ -67,6 +67,12 @@ final class PhoneScreenPreview extends Preview {
     : super(group: group, wrapper: onPhoneScreen);
 }
 
+/// An app demo on a tablet's screen.
+final class TabletScreenPreview extends Preview {
+  const TabletScreenPreview(String group)
+    : super(group: group, wrapper: onTabletScreen);
+}
+
 const _phone = WindowSize(width: 390, smallHeight: 844, largeHeight: 844);
 const _wideWindow = WindowSize(width: 1280, smallHeight: 800, largeHeight: 800);
 
@@ -84,6 +90,11 @@ Widget onPhoneScreen(Widget child) => _site(
     size: DeviceKind.phone.screenSize,
     child: Align(alignment: .topCenter, child: child),
   ),
+);
+
+Widget onTabletScreen(Widget child) => _site(
+  _wideWindow,
+  AndroidScreen(size: DeviceKind.tablet.screenSize, child: child),
 );
 
 Widget _onPanel(WindowSize window, Widget child) => _site(
