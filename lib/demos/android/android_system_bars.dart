@@ -9,8 +9,13 @@ import 'android_gesture_bar.dart';
 /// [child] fills the whole screen and paints its own background under the
 /// bars. It gets the bars' heights as `MediaQuery` padding.
 class AndroidSystemBars extends StatelessWidget {
-  const AndroidSystemBars({super.key, required this.child});
+  const AndroidSystemBars({
+    super.key,
+    this.isInAirplaneMode = false,
+    required this.child,
+  });
 
+  final bool isInAirplaneMode;
   final Widget child;
 
   static const _statusBarHeight = 36.0;
@@ -37,7 +42,7 @@ class AndroidSystemBars extends StatelessWidget {
           left: 22,
           right: 22,
           height: _statusBarHeight,
-          child: _StatusBar(ink: ink),
+          child: _StatusBar(isInAirplaneMode: isInAirplaneMode, ink: ink),
         ),
         Positioned(
           left: 0,
@@ -54,8 +59,9 @@ class AndroidSystemBars extends StatelessWidget {
 }
 
 class _StatusBar extends StatelessWidget {
-  const _StatusBar({required this.ink});
+  const _StatusBar({required this.isInAirplaneMode, required this.ink});
 
+  final bool isInAirplaneMode;
   final Color ink;
 
   @override
@@ -71,9 +77,13 @@ class _StatusBar extends StatelessWidget {
         ),
       ),
       const Spacer(),
-      for (final icon in const [
-        Icons.wifi,
-        Icons.signal_cellular_alt,
+      for (final icon in [
+        if (isInAirplaneMode)
+          Icons.airplanemode_active
+        else ...[
+          Icons.wifi,
+          Icons.signal_cellular_alt,
+        ],
         Icons.battery_5_bar,
       ])
         Icon(icon, size: 15, color: ink),
