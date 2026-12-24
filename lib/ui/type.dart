@@ -12,14 +12,11 @@ abstract final class SiteFonts {
 /// The site's type styles for one set of window widths.
 class SiteType extends ThemeExtension<SiteType> {
   const SiteType({
-    required this.ownerName,
     required this.sectionHeading,
     required this.entryHeading,
     required this.firstLine,
-    required this.welcome,
     required this.body,
     required this.entryDetails,
-    required this.roleLabel,
     required this.listLabel,
     required this.bodyTitle,
     required this.bodyDescriptor,
@@ -27,18 +24,11 @@ class SiteType extends ThemeExtension<SiteType> {
 
   SiteType._(WidthClass widthClass)
     : this(
-        ownerName: _saira(
-          size: widthClass.isCompact ? 34 : 44,
-          weight: 700,
-          width: 115,
-          letterSpacing: widthClass.isCompact ? -0.17 : -0.22,
-          color: SiteColors.lampWhite,
-        ),
         sectionHeading: _saira(
-          size: widthClass.isCompact ? 46 : 64,
+          size: widthClass.sectionHeadingSize,
           weight: 700,
           width: 118,
-          letterSpacing: widthClass.isCompact ? -0.46 : -0.64,
+          letterSpacing: -0.01 * widthClass.sectionHeadingSize,
           color: SiteColors.lampWhite,
         ),
         entryHeading: _saira(
@@ -53,18 +43,10 @@ class SiteType extends ThemeExtension<SiteType> {
           height: 1.5,
           color: SiteColors.lampWhite,
         ),
-        welcome: _atkinson(size: widthClass.isCompact ? 17 : 19, height: 1.5),
         body: _atkinson(size: 18, height: 1.6),
         entryDetails: _atkinson(
           size: 15,
           height: 1.5,
-          color: SiteColors.dialGray,
-        ),
-        roleLabel: _saira(
-          size: 15,
-          weight: 600,
-          height: 1.2,
-          letterSpacing: 1.05,
           color: SiteColors.dialGray,
         ),
         listLabel: _saira(
@@ -95,17 +77,13 @@ class SiteType extends ThemeExtension<SiteType> {
 
   static SiteType of(WidthClass widthClass) => _typesByWidthClass[widthClass]!;
 
-  final TextStyle ownerName;
   final TextStyle sectionHeading;
   final TextStyle entryHeading;
   final TextStyle firstLine;
-  final TextStyle welcome;
   final TextStyle body;
 
   /// Client, years and platforms under an entry heading.
   final TextStyle entryDetails;
-
-  final TextStyle roleLabel;
 
   /// The terms of a list, such as the contact list.
   final TextStyle listLabel;
@@ -118,26 +96,20 @@ class SiteType extends ThemeExtension<SiteType> {
 
   @override
   SiteType copyWith({
-    TextStyle? ownerName,
     TextStyle? sectionHeading,
     TextStyle? entryHeading,
     TextStyle? firstLine,
-    TextStyle? welcome,
     TextStyle? body,
     TextStyle? entryDetails,
-    TextStyle? roleLabel,
     TextStyle? listLabel,
     TextStyle? bodyTitle,
     TextStyle? bodyDescriptor,
   }) => SiteType(
-    ownerName: ownerName ?? this.ownerName,
     sectionHeading: sectionHeading ?? this.sectionHeading,
     entryHeading: entryHeading ?? this.entryHeading,
     firstLine: firstLine ?? this.firstLine,
-    welcome: welcome ?? this.welcome,
     body: body ?? this.body,
     entryDetails: entryDetails ?? this.entryDetails,
-    roleLabel: roleLabel ?? this.roleLabel,
     listLabel: listLabel ?? this.listLabel,
     bodyTitle: bodyTitle ?? this.bodyTitle,
     bodyDescriptor: bodyDescriptor ?? this.bodyDescriptor,
@@ -148,14 +120,11 @@ class SiteType extends ThemeExtension<SiteType> {
     if (other == null) return this;
     TextStyle mix(TextStyle a, TextStyle b) => TextStyle.lerp(a, b, t)!;
     return SiteType(
-      ownerName: mix(ownerName, other.ownerName),
       sectionHeading: mix(sectionHeading, other.sectionHeading),
       entryHeading: mix(entryHeading, other.entryHeading),
       firstLine: mix(firstLine, other.firstLine),
-      welcome: mix(welcome, other.welcome),
       body: mix(body, other.body),
       entryDetails: mix(entryDetails, other.entryDetails),
-      roleLabel: mix(roleLabel, other.roleLabel),
       listLabel: mix(listLabel, other.listLabel),
       bodyTitle: mix(bodyTitle, other.bodyTitle),
       bodyDescriptor: mix(bodyDescriptor, other.bodyDescriptor),
@@ -198,4 +167,13 @@ TextStyle _atkinson({
 
 extension on WidthClass {
   bool get isCompact => this == WidthClass.compact;
+
+  double get sectionHeadingSize => switch (this) {
+    .compact => 36,
+    .medium => 60,
+    // Keep headings smaller than in a medium window, because the panel's text
+    // is narrower than a card's.
+    .expanded => 50,
+    .large => 64,
+  };
 }

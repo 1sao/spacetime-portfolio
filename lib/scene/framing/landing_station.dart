@@ -21,24 +21,12 @@ final landingStationProvider = Provider<Station>(
       ref.watch(sceneScreenProvider),
       focalLength: ref.watch(focalLengthsProvider).landing,
       bodies: ref.watch(bodiesBySectionProvider).values.toList(),
-      floor: ref.watch(measuredLandingFloorProvider),
+      floor: ref.watch(windowSizeProvider).landingHeight - _spaceBelowBodies,
     ),
   ),
 );
 
-// TODO: Measure the floor during layout, not after the frame, so that the
-// scene gets it in the same frame.
-final measuredLandingFloorProvider =
-    NotifierProvider<LandingFloorNotifier, double>(LandingFloorNotifier.new);
-
-/// The page sets the floor above the Landing's text after it lays the text
-/// out.
-class LandingFloorNotifier extends Notifier<double> {
-  @override
-  double build() => double.infinity;
-
-  set floor(double floor) => state = floor;
-}
+const _spaceBelowBodies = 44.0;
 
 /// The Landing's framing on [screen], moved up so that neither the hole
 /// nor [bodies] reach below [floor], the lowest point on the screen they

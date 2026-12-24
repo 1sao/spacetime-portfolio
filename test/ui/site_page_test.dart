@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show kThemeAnimationDuration;
 import 'package:spacetime_portfolio/providers.dart';
 import 'package:spacetime_portfolio/scene/frame_loop.dart';
 import 'package:spacetime_portfolio/scene/framing/landing_station.dart';
@@ -20,10 +21,12 @@ import 'package:spacetime_portfolio/scene/shots/cursor_position.dart';
 import 'package:spacetime_portfolio/scene/shots/landing_drag_shot_decorator_provider.dart';
 import 'package:spacetime_portfolio/space/scroll/landing_drag_shot_decorator.dart';
 import 'package:spacetime_portfolio/space/system/system.dart';
+import 'package:spacetime_portfolio/ui/reading/heading.dart';
 import 'package:spacetime_portfolio/ui/reading_screen.dart';
+import 'package:spacetime_portfolio/ui/sections/about_section.dart';
 import 'package:spacetime_portfolio/viewport/lifecycle_resumed.dart';
 import 'package:spacetime_portfolio/viewport/window_size.dart';
-import 'package:vector_math/vector_math_64.dart' show Vector2;
+import 'package:vector_math/vector_math_64.dart' show Vector2, Vector3;
 
 import '../pump_app.dart';
 import '../site_fonts.dart';
@@ -58,9 +61,8 @@ void main() {
     );
   });
 
-  testWidgets('on the Landing, every body is whole in the window and above '
-      'the intro', (tester) async {
-    // The phone held sideways is too short for the intro under the bodies.
+  testWidgets('on the Landing, the hole and every body are whole in the '
+      'window and above the reading screen', (tester) async {
     const sideways = Size(844, 390);
     const windows = [
       Size(1600, 1000),
@@ -76,26 +78,47 @@ void main() {
 
     for (final window in windows) {
       tester.view.physicalSize = window;
-      // The floor is set after a frame, so a second frame applies it.
-      await tester.pump();
       await tester.pump();
       final reason = '${window.width}x${window.height}';
       final container = tester.container();
       final camera = container.read(landingStationProvider).cameraAt(0);
       final screen = container.read(sceneScreenProvider);
-      final intro = tester.getRect(_intro);
+      final readingScreenTop = tester.getTopLeft(find.byType(ReadingScreen)).dy;
 
-      for (final body in bodies.values) {
-        final center = body.positionAt(0);
+      for (final (center, reach) in [
+        (Vector3.zero(), holeShadowRadius),
+        for (final body in bodies.values) (body.positionAt(0), body.reach),
+      ]) {
         final pixel = camera.project(center, screen)!;
-        final radius = camera.projectedRadius(center, body.reach);
+        final radius = camera.projectedRadius(center, reach);
         expect(pixel.x - radius, greaterThan(0), reason: reason);
         expect(pixel.x + radius, lessThan(window.width), reason: reason);
         expect(pixel.y - radius, greaterThanOrEqualTo(0), reason: reason);
-        expect(pixel.y + radius, lessThan(window.height), reason: reason);
-        if (window != sideways) {
-          expect(pixel.y + radius, lessThan(intro.top), reason: reason);
-        }
+        expect(pixel.y + radius, lessThan(readingScreenTop), reason: reason);
+      }
+    }
+  });
+
+  testWidgets('each word of the headings fits on one line, in the narrowest '
+      'window of each width class', (tester) async {
+    await pumpApp(tester);
+    for (final width in [320.0, 600.0, 840.0, 1200.0]) {
+      tester.view.physicalSize = Size(width, 800);
+      // The theme animates to the width class's type sizes.
+      await tester.pump();
+      await tester.pump(kThemeAnimationDuration);
+
+      for (final heading in tester.renderObjectList<RenderParagraph>(
+        find.descendant(
+          of: find.byType(Heading),
+          matching: find.byType(RichText),
+        ),
+      )) {
+        expect(
+          heading.getMinIntrinsicWidth(double.infinity),
+          lessThanOrEqualTo(heading.constraints.maxWidth),
+          reason: '"${heading.text.toPlainText()}" at $width px',
+        );
       }
     }
   });
@@ -217,17 +240,17 @@ void main() {
         "window's top, while the Landing shows", (tester) async {
       await pumpPage(tester);
 
-      await tester.tapAt(tester.getCenter(find.text('About')));
+      await tester.tapAt(tester.getCenter(_greeting));
       await tester.pumpAndSettle();
 
-      expect(tester.getTopLeft(find.text('About')).dy, moreOrLessEquals(40));
+      expect(tester.getTopLeft(_greeting).dy, moreOrLessEquals(40));
     });
 
     testWidgets('while a tap on it scrolls to About, the scene knows where '
         'the scroll ends', (tester) async {
       await pumpPage(tester);
 
-      await tester.tapAt(tester.getCenter(find.text('About')));
+      await tester.tapAt(tester.getCenter(_greeting));
       await tester.pump(const Duration(milliseconds: 100));
       final destination = tester
           .container()
@@ -255,7 +278,7 @@ void main() {
     ) async {
       await pumpPage(tester);
 
-      final heading = tester.getCenter(find.text('About'));
+      final heading = tester.getCenter(_greeting);
       await tester.tapAt(Offset(1200, heading.dy));
       await tester.pumpAndSettle();
 
@@ -268,7 +291,7 @@ void main() {
       final offset = tester.landingEnd + 1;
 
       await scrollTo(tester, offset);
-      await tester.tapAt(tester.getCenter(find.text('About')));
+      await tester.tapAt(tester.getCenter(_greeting));
       await tester.pumpAndSettle();
 
       expect(position(tester).pixels, offset);
@@ -285,7 +308,7 @@ void main() {
         (end + 1, true),
       ]) {
         await scrollTo(tester, offset);
-        final heading = tester.getRect(find.text('About'));
+        final heading = tester.getRect(_greeting);
         final drag = await tester.startGesture(
           heading.centerLeft + const Offset(2, 0),
           kind: PointerDeviceKind.mouse,
@@ -475,11 +498,11 @@ void main() {
       await drag.up();
     });
 
-    testWidgets('on the intro does not move time', (tester) async {
+    testWidgets('on the reading screen does not move time', (tester) async {
       expect(
         await orbitTimeAddedByDrag(
           tester,
-          from: () => tester.getCenter(find.text('[Name]')),
+          from: () => tester.getCenter(_greeting),
         ),
         0,
       );
@@ -566,9 +589,10 @@ void main() {
   });
 }
 
-final _intro = find
-    .ancestor(of: find.text('[Name]'), matching: find.byType(Column))
-    .first;
+final _greeting = find.descendant(
+  of: find.byType(AboutSection),
+  matching: find.byType(Heading),
+);
 
 extension on WidgetTester {
   List<RenderParagraph> get selectedParagraphs => [

@@ -1,96 +1,29 @@
-import 'dart:math' as math;
-
 import 'package:flutter/gestures.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../scene/framing/landing_station.dart';
 import '../scene/shots/landing_drag_shot_decorator_provider.dart';
 import '../telemetry/analytics.dart';
 import '../telemetry/analytics_event.dart';
 import '../viewport/lifecycle_resumed.dart';
-import '../viewport/reading_panel.dart';
 import '../viewport/window_size.dart';
 import 'body_titles/body_titles.dart';
 import 'hooks.dart';
-import 'reading/heading.dart';
-import 'reading_screen.dart';
-import 'spacing.dart';
-import 'type.dart';
 
-class Landing extends ConsumerStatefulWidget {
+class Landing extends ConsumerWidget {
   const Landing({super.key});
 
   @override
-  ConsumerState<Landing> createState() => _LandingState();
-}
-
-class _LandingState extends ConsumerState<Landing> {
-  final _introKey = GlobalKey();
-
-  static const _introMaxWidth = 490.0;
-  static const _floorAboveIntro = 44.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final window = ref.watch(windowSizeProvider);
-    final type = context.type;
-    final widthClass = window.widthClass;
-    final isBesidePanel = widthClass.sectionLayout == SectionLayout.panel;
-    final isCompact = widthClass == WidthClass.compact;
-    // Set the landing floor again when the text size changes, because the
-    // intro's height changes with it.
-    MediaQuery.textScalerOf(context);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _setLandingFloor());
-
-    return SizedBox(
-      height: math.max(
-        0,
-        window.smallHeight -
-            ReadingScreen.landingPeekHeight(widthClass.sectionLayout),
-      ),
-      child: Stack(
-        children: [
-          const Positioned.fill(child: _DragArea()),
-          const Positioned.fill(child: BodyTitles()),
-          Positioned(
-            left: isBesidePanel
-                ? ReadingPanel.of(window.width).left + SiteSpacing.readerPad
-                : 20,
-            right: isBesidePanel ? null : 20,
-            bottom: isCompact ? 26 : 34,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: _introMaxWidth),
-              child: Column(
-                key: _introKey,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Heading('[Name]', level: 1, style: type.ownerName),
-                  const SizedBox(height: 10),
-                  Text('ANDROID AND FLUTTER DEVELOPER', style: type.roleLabel),
-                  const SizedBox(height: 14),
-                  Text('[One welcome sentence.]', style: type.welcome),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _setLandingFloor() {
-    if (!mounted) return;
-    final intro = _introKey.currentContext!.findRenderObject()! as RenderBox;
-    // At scroll 0 the Landing's top is the scene's top.
-    final introTop = intro
-        .localToGlobal(Offset.zero, ancestor: context.findRenderObject())
-        .dy;
-    ref.read(measuredLandingFloorProvider.notifier).floor =
-        introTop - _floorAboveIntro;
-  }
+  Widget build(BuildContext context, WidgetRef ref) => SizedBox(
+    height: ref.watch(windowSizeProvider).landingHeight,
+    child: const Stack(
+      children: [
+        Positioned.fill(child: _DragArea()),
+        Positioned.fill(child: BodyTitles()),
+      ],
+    ),
+  );
 }
 
 /// Reports a press or a drag on the Landing while the scene shows the

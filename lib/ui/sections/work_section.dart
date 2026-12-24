@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../content/content.dart';
 import '../../demos/loyalty/loyalty_demo.dart';
 import '../reading/app_demo/placeholder_demo.dart';
 import '../reading/body_text.dart';
 import '../reading/entry.dart';
 import '../reading/section_frame.dart';
+import '../reading/section_heading.dart';
 import '../spacing.dart';
 
 class WorkSection extends StatelessWidget {
@@ -13,7 +13,7 @@ class WorkSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const SectionFrame(
-    id: SectionId.work,
+    heading: SectionHeading(.work),
     spacing: SiteSpacing.entryGap,
     children: [
       Entry(

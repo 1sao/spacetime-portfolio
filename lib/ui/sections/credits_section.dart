@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../content/content.dart';
 import '../../content/site_content.dart';
 import '../colors.dart';
 import '../reading/section_frame.dart';
+import '../reading/section_heading.dart';
 import '../reading/text_link.dart';
 import '../site_license_page.dart';
 import '../site_privacy_page.dart';
@@ -20,7 +20,7 @@ class CreditsSection extends StatelessWidget {
       fontWeight: FontWeight.w600,
     );
     return SectionFrame(
-      id: SectionId.credits,
+      heading: const SectionHeading(.credits),
       spacing: SiteSpacing.sm,
       children: [
         for (final credit in credits)

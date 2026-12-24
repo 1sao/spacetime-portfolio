@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../content/content.dart';
 import '../reading/app_demo/placeholder_demo.dart';
 import '../reading/body_text.dart';
 import '../reading/entry.dart';
 import '../reading/section_frame.dart';
+import '../reading/section_heading.dart';
 import '../spacing.dart';
 
 class PersonalSection extends StatelessWidget {
@@ -12,7 +12,7 @@ class PersonalSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const SectionFrame(
-    id: SectionId.personal,
+    heading: SectionHeading(.personal),
     spacing: SiteSpacing.entryGap,
     children: [
       Entry(

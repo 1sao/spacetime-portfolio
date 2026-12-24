@@ -30,7 +30,7 @@ class LinkList extends ConsumerWidget {
 const _divider = BoxDecoration(
   border: Border(
     bottom: BorderSide(
-      color: SiteColors.enamelRim,
+      color: SiteColors.linkDividerLine,
       width: SiteSpacing.hairline,
     ),
   ),

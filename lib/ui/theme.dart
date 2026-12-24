@@ -14,8 +14,8 @@ ThemeData siteTheme(WidthClass widthClass) {
       outlineVariant: SiteColors.dividerLine,
     ),
     scaffoldBackgroundColor: SiteColors.deepSpace,
-    cardColor: SiteColors.enamel,
-    highlightColor: SiteColors.enamelRim,
+    cardColor: SiteColors.panel,
+    highlightColor: SiteColors.linkDividerLine,
     // The site's own widgets use [SiteType]. Flutter's widgets, such as the
     // license page, use these styles.
     textTheme: ThemeData(brightness: Brightness.dark).textTheme
