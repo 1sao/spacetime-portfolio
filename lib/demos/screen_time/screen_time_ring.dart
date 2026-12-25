@@ -6,16 +6,19 @@ import 'screen_time_content.dart';
 import 'screen_time_theme.dart';
 
 /// The day's screen time limit as a ring, with a segment for each app and one
-/// for the time that is left.
+/// for the time that is left. The apps' segments appear one after another as
+/// [fill] grows from 0 to 1.
 class ScreenTimeRing extends StatelessWidget {
   const ScreenTimeRing({
     super.key,
     required this.apps,
     required this.limitInMinutes,
+    required this.fill,
   });
 
   final List<UsedApp> apps;
-  final int limitInMinutes;
+  final double limitInMinutes;
+  final double fill;
 
   static const _diameter = 292.0;
   static const _thickness = 58.0;
@@ -23,26 +26,26 @@ class ScreenTimeRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final minutesUsed = apps.totalMinutesUsed;
-    final minutesLeft = limitInMinutes - minutesUsed;
+    final shownMinutesUsed = apps.totalMinutesUsed * fill;
+    final minutesLeft = limitInMinutes - shownMinutesUsed;
     return SizedBox.square(
       dimension: _diameter,
       child: Stack(
         fit: .expand,
         children: [
           for (final (index, app) in apps.indexed)
-            _RingSegment(
-              start: apps.take(index).totalMinutesUsed / limitInMinutes,
-              length: app.minutesUsed / limitInMinutes,
-              color: app.color,
-              child: _MinutesUsed(app),
+            _AppSegment(
+              app,
+              startInMinutes: apps.take(index).totalMinutesUsed,
+              shownMinutesUsed: shownMinutesUsed,
+              limitInMinutes: limitInMinutes,
             ),
           _RingSegment(
-            start: minutesUsed / limitInMinutes,
+            start: shownMinutesUsed / limitInMinutes,
             length: minutesLeft / limitInMinutes,
             color: _timeLeftColor,
           ),
-          Center(child: _MinutesLeft(minutesLeft)),
+          Center(child: _MinutesLeft(minutesLeft.round())),
         ],
       ),
     );
@@ -51,6 +54,39 @@ class ScreenTimeRing extends StatelessWidget {
 
 extension on Iterable<UsedApp> {
   int get totalMinutesUsed => fold(0, (total, app) => total + app.minutesUsed);
+}
+
+/// The part of [shownMinutesUsed] that belongs to [app], whose time starts at
+/// [startInMinutes].
+class _AppSegment extends StatelessWidget {
+  const _AppSegment(
+    this.app, {
+    required this.startInMinutes,
+    required this.shownMinutesUsed,
+    required this.limitInMinutes,
+  });
+
+  final UsedApp app;
+  final int startInMinutes;
+  final double shownMinutesUsed;
+  final double limitInMinutes;
+
+  @override
+  Widget build(BuildContext context) {
+    final shownMinutesUsedInApp = (shownMinutesUsed - startInMinutes).clamp(
+      0,
+      app.minutesUsed,
+    );
+    return _RingSegment(
+      start: startInMinutes / limitInMinutes,
+      length: shownMinutesUsedInApp / limitInMinutes,
+      color: app.color,
+      child: Transform.scale(
+        scale: shownMinutesUsedInApp / app.minutesUsed,
+        child: _MinutesUsed(app),
+      ),
+    );
+  }
 }
 
 /// A part of the ring, with [child] on its middle. [start] and [length] are
@@ -105,17 +141,17 @@ class _RingSegmentPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Draw a smaller shape, and grow it to full size with a round-jointed
-    // stroke. This rounds the corners, which Path has no simple way to do.
     final outerRadius = size.width / 2 - _cornerRadius;
     final innerRadius =
         size.width / 2 - ScreenTimeRing._thickness + _cornerRadius;
     final outerInset = _gapAngle / 2 + _cornerRadius / outerRadius;
     final innerInset = _gapAngle / 2 + _cornerRadius / innerRadius;
-    assert(
-      sweepAngle >= 2 * innerInset,
-      'The segment is too short for its corners.',
-    );
+    // Draw nothing while an app's segment is too short for its rounded corners,
+    // as it is when it starts to fill. Without this, its inner edge runs
+    // backward.
+    if (sweepAngle < 2 * innerInset) return;
+    // Draw a smaller shape, and grow it to full size with a round-jointed
+    // stroke. This rounds the corners, which Path has no simple way to do.
     final center = size.center(.zero);
     final shape = Path()
       ..arcTo(
@@ -189,6 +225,7 @@ class _MinutesLeft extends StatelessWidget {
           height: 0.84,
           fontWeight: .w800,
           letterSpacing: -3.2,
+          fontFeatures: [.tabularFigures()],
         ),
       ),
       const SizedBox(height: 8),

@@ -13,13 +13,18 @@ abstract final class ScreenTimeContent {
   static const dailyLimitInMinutes = 120;
   static const minutesLeftLabel = 'min left';
 
-  static const request = 'Leo asks for 15 more minutes';
+  static const requestedMinutes = 15;
+  static const request = '$childName asks for $requestedMinutes more minutes';
   static const declineRequest = 'Not now';
-  static const grantRequest = 'Give 15 min';
-
-  static const today = 'Today';
+  static const grantRequest = 'Give $requestedMinutes min';
+  static const grantedTitle = 'You gave $childName $requestedMinutes min';
+  static const grantedDetail = 'For today only';
+  static const declinedTitle = 'You said not now';
+  static const declinedDetail = '$childName asked for $requestedMinutes min';
+  static const undo = 'Undo';
 
   static const weekTitle = 'This week';
+  static const today = 'Today';
   static const earlierDays = [
     (day: 'S', minutesUsed: 120),
     (day: 'M', minutesUsed: 70),
@@ -37,6 +42,7 @@ abstract final class ScreenTimeContent {
   static const currentPlace = "Grandma's";
   static const currentStay = 'Now';
 
+  static const dashboardTab = 'Dashboard';
   static const mapTab = 'Map';
   static const scheduleTab = 'Schedule';
 

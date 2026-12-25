@@ -47,7 +47,7 @@ class ScreenTimeTheme extends StatelessWidget {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           elevation: 0,
-          minimumSize: const .fromHeight(48),
+          minimumSize: const Size(0, 48),
           textStyle: const TextStyle(fontSize: 16, fontWeight: .w700),
         ),
       ),

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// A card on the today screen, with a [title] above its [child].
+/// A card on the dashboard, with a [title] above its [child].
 class DashboardCard extends StatelessWidget {
   const DashboardCard({super.key, required this.title, required this.child});
 

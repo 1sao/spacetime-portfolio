@@ -1,19 +1,22 @@
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/previews.dart';
 import '../android/android_navigation_tab.dart';
 import '../android/android_system_bars.dart';
+import 'animated_screen_time_ring.dart';
 import 'app_legend.dart';
 import 'places_card.dart';
 import 'screen_time_content.dart';
-import 'screen_time_ring.dart';
 import 'screen_time_theme.dart';
 import 'time_request_card.dart';
 import 'week_card.dart';
 
 /// The screen on which a parent sees the child's day.
-class TodayScreen extends StatelessWidget {
-  const TodayScreen({super.key});
+class DashboardScreen extends StatelessWidget {
+  const DashboardScreen({super.key, required this.hasBeenSeen});
+
+  final bool hasBeenSeen;
 
   @override
   Widget build(BuildContext context) => ScreenTimeTheme(
@@ -24,30 +27,12 @@ class TodayScreen extends StatelessWidget {
           titleSpacing: 20,
           title: const _ChildHeader(),
         ),
-        body: ListView(
-          padding: const .fromLTRB(16, 4, 16, 16),
-          children: const [
-            Center(
-              child: ScreenTimeRing(
-                apps: ScreenTimeContent.apps,
-                limitInMinutes: ScreenTimeContent.dailyLimitInMinutes,
-              ),
-            ),
-            SizedBox(height: 14),
-            AppLegend(apps: ScreenTimeContent.apps),
-            SizedBox(height: 18),
-            TimeRequestCard(),
-            SizedBox(height: 12),
-            WeekCard(),
-            SizedBox(height: 12),
-            PlacesCard(),
-          ],
-        ),
+        body: _DashboardList(hasBeenSeen: hasBeenSeen),
         bottomNavigationBar: NavigationBar(
           height: 72,
           destinations: const [
             AndroidNavigationTab(
-              label: ScreenTimeContent.today,
+              label: ScreenTimeContent.dashboardTab,
               icon: Icons.donut_large_rounded,
               isSelected: true,
             ),
@@ -64,6 +49,44 @@ class TodayScreen extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _DashboardList extends HookWidget {
+  const _DashboardList({required this.hasBeenSeen});
+
+  final bool hasBeenSeen;
+
+  @override
+  Widget build(BuildContext context) {
+    final requestAnswer = useState<RequestAnswer?>(null);
+    final extraMinutes = requestAnswer.value == .granted
+        ? ScreenTimeContent.requestedMinutes
+        : 0;
+    return ListView(
+      padding: const .fromLTRB(16, 4, 16, 16),
+      children: [
+        Center(
+          child: AnimatedScreenTimeRing(
+            apps: ScreenTimeContent.apps,
+            limitInMinutes:
+                ScreenTimeContent.dailyLimitInMinutes + extraMinutes,
+            hasAnimationStarted: hasBeenSeen,
+          ),
+        ),
+        const SizedBox(height: 14),
+        const AppLegend(apps: ScreenTimeContent.apps),
+        const SizedBox(height: 18),
+        TimeRequestCard(
+          answer: requestAnswer.value,
+          onAnswerChanged: (answer) => requestAnswer.value = answer,
+        ),
+        const SizedBox(height: 12),
+        const WeekCard(),
+        const SizedBox(height: 12),
+        const PlacesCard(),
+      ],
+    );
+  }
 }
 
 class _ChildHeader extends StatelessWidget {
@@ -107,5 +130,5 @@ class _ChildHeader extends StatelessWidget {
   );
 }
 
-@PhoneScreenPreview('TodayScreen')
-Widget todayScreenPreview() => const TodayScreen();
+@PhoneScreenPreview('DashboardScreen')
+Widget dashboardScreenPreview() => const DashboardScreen(hasBeenSeen: true);

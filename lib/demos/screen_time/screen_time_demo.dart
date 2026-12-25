@@ -2,8 +2,8 @@ import 'package:flutter/widgets.dart';
 
 import '../app_demo.dart';
 import '../device_kind.dart';
+import 'dashboard_screen.dart';
 import 'screen_time_content.dart';
-import 'today_screen.dart';
 
 class ScreenTimeDemo extends AppDemo {
   const ScreenTimeDemo();
@@ -21,5 +21,6 @@ class ScreenTimeDemo extends AppDemo {
   String get semanticLabel => ScreenTimeContent.semanticLabel;
 
   @override
-  Widget buildScreen({required bool hasBeenSeen}) => const TodayScreen();
+  Widget buildScreen({required bool hasBeenSeen}) =>
+      DashboardScreen(hasBeenSeen: hasBeenSeen);
 }
