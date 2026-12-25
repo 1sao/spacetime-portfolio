@@ -6,6 +6,8 @@ class ScreenTimeTheme extends StatelessWidget {
   final Widget child;
 
   static const darkInk = Color(0xFF0B1F3A);
+  static const childColor = Color(0xFFFFC21A);
+  static const mutedBlue = Color(0xFF7F93C9);
 
   static const _night = Color(0xFF101A33);
   static const _ink = Color(0xFFEEF4FF);
@@ -30,7 +32,7 @@ class ScreenTimeTheme extends StatelessWidget {
       colorScheme: _colors,
       // Show a press on a tab in a middle tone, because it must show on both
       // the selected tab's light pill and the dark bar.
-      splashColor: const Color(0x667F93C9),
+      splashColor: mutedBlue.withValues(alpha: 0.4),
       highlightColor: Colors.transparent,
       appBarTheme: AppBarThemeData(
         surfaceTintColor: Colors.transparent,

@@ -4,10 +4,12 @@ import '../../ui/previews.dart';
 import '../android/android_navigation_tab.dart';
 import '../android/android_system_bars.dart';
 import 'app_legend.dart';
+import 'places_card.dart';
 import 'screen_time_content.dart';
 import 'screen_time_ring.dart';
 import 'screen_time_theme.dart';
 import 'time_request_card.dart';
+import 'week_card.dart';
 
 /// The screen on which a parent sees the child's day.
 class TodayScreen extends StatelessWidget {
@@ -35,13 +37,17 @@ class TodayScreen extends StatelessWidget {
             AppLegend(apps: ScreenTimeContent.apps),
             SizedBox(height: 18),
             TimeRequestCard(),
+            SizedBox(height: 12),
+            WeekCard(),
+            SizedBox(height: 12),
+            PlacesCard(),
           ],
         ),
         bottomNavigationBar: NavigationBar(
           height: 72,
           destinations: const [
             AndroidNavigationTab(
-              label: ScreenTimeContent.todayTab,
+              label: ScreenTimeContent.today,
               icon: Icons.donut_large_rounded,
               isSelected: true,
             ),
@@ -63,15 +69,13 @@ class TodayScreen extends StatelessWidget {
 class _ChildHeader extends StatelessWidget {
   const _ChildHeader();
 
-  static const _avatarColor = Color(0xFFFFC21A);
-
   @override
   Widget build(BuildContext context) => Row(
     spacing: 12,
     children: [
       const CircleAvatar(
         radius: 22,
-        backgroundColor: _avatarColor,
+        backgroundColor: ScreenTimeTheme.childColor,
         foregroundColor: ScreenTimeTheme.darkInk,
         child: Text(
           ScreenTimeContent.childInitial,

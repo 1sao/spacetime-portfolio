@@ -1,14 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-/// The words and numbers of the screen time demo, and the apps that its ring
-/// shows.
+/// The words and numbers of the screen time demo, and the apps that the child
+/// used today.
 abstract final class ScreenTimeContent {
   static const note = "Artist's rendition";
   static const semanticLabel = 'A phone with a parental control app';
 
   static const childName = 'Leo';
   static const childInitial = 'L';
-  static const childLocation = "At Grandma's, 5 min ago";
+  static const childLocation = 'At $currentPlace, 5 min ago';
 
   static const dailyLimitInMinutes = 120;
   static const minutesLeftLabel = 'min left';
@@ -17,7 +17,26 @@ abstract final class ScreenTimeContent {
   static const declineRequest = 'Not now';
   static const grantRequest = 'Give 15 min';
 
-  static const todayTab = 'Today';
+  static const today = 'Today';
+
+  static const weekTitle = 'This week';
+  static const earlierDays = [
+    (day: 'S', minutesUsed: 120),
+    (day: 'M', minutesUsed: 70),
+    (day: 'T', minutesUsed: 60),
+    (day: 'W', minutesUsed: 84),
+    (day: 'T', minutesUsed: 75),
+    (day: 'F', minutesUsed: 95),
+  ];
+
+  static const placesTitle = 'Places today';
+  static const earlierPlaces = [
+    (place: 'Home', stay: '12 h 45 min'),
+    (place: 'Marineris co-op store', stay: '30 min'),
+  ];
+  static const currentPlace = "Grandma's";
+  static const currentStay = 'Now';
+
   static const mapTab = 'Map';
   static const scheduleTab = 'Schedule';
 
