@@ -79,6 +79,25 @@ void main() {
     });
   });
 
+  group('withHashedAssets', () {
+    test('gives each asset in the page its hashed path', () {
+      expect(
+        withHashedAssets(
+          'url("assets/fonts/Saira.ttf") url("favicon.ico")',
+          assetPaths: ['assets/fonts/Saira.1a2b3c4d.ttf'],
+        ),
+        'url("assets/fonts/Saira.1a2b3c4d.ttf") url("favicon.ico")',
+      );
+    });
+
+    test('rejects a page that names an asset the build does not have', () {
+      expect(
+        () => withHashedAssets('url("assets/fonts/Saira.ttf")', assetPaths: []),
+        throwsStateError,
+      );
+    });
+  });
+
   group('vercelConfig', () {
     List<Object?> routesOf(Map<String, Object> config) =>
         config['routes']! as List<Object?>;
@@ -172,16 +191,15 @@ void main() {
 
     test("serves the app's page for paths that are not files", () {
       final routes = routesOf(vercelConfig(sentryTunnel: null));
+      const appSource = '/[^.]*';
       expect(
-        routes.sublist(routes.length - 2),
-        equals([
-          {'handle': 'filesystem'},
-          {'src': '/[^.]*', 'dest': '/index.html'},
+        routes,
+        containsAllInOrder([
+          equals({'handle': 'filesystem'}),
+          equals({'src': appSource, 'dest': '/index.html'}),
         ]),
       );
-      final appRoute = RegExp(
-        '^${sources(vercelConfig(sentryTunnel: null)).last}\$',
-      );
+      final appRoute = RegExp('^$appSource\$');
       expect(
         {
           for (final path in ['/', '/licenses', '/privacy', '/main.dart.js'])
@@ -192,6 +210,45 @@ void main() {
           '/licenses': true,
           '/privacy': true,
           '/main.dart.js': false,
+        },
+      );
+    });
+
+    test('lets browsers keep only the files with a content hash', () {
+      final routes = routesOf(vercelConfig(sentryTunnel: null));
+      // The routes after this one apply only to a file that exists.
+      final hit = routes.indexWhere(
+        (route) => route is Map && route['handle'] == 'hit',
+      );
+      final keptSources = [
+        for (final route in routes.skip(hit))
+          if (route case {
+            'src': final String src,
+            'headers': {'Cache-Control': 'public, max-age=31536000, immutable'},
+          })
+            RegExp('^$src\$'),
+      ];
+      expect(
+        {
+          for (final path in [
+            '/main.dart.1a2b3c4d.js',
+            '/main.dart.1a2b3c4d.mjs',
+            '/main.dart.1a2b3c4d.wasm',
+            '/assets/fonts/Saira.1a2b3c4d.ttf',
+            '/index.html',
+            '/flutter_bootstrap.js',
+            '/canvaskit/skwasm.wasm',
+          ])
+            path: keptSources.any((source) => source.hasMatch(path)),
+        },
+        {
+          '/main.dart.1a2b3c4d.js': true,
+          '/main.dart.1a2b3c4d.mjs': true,
+          '/main.dart.1a2b3c4d.wasm': true,
+          '/assets/fonts/Saira.1a2b3c4d.ttf': true,
+          '/index.html': false,
+          '/flutter_bootstrap.js': false,
+          '/canvaskit/skwasm.wasm': false,
         },
       );
     });

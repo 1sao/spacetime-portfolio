@@ -45,6 +45,12 @@ void main() {
     );
   });
 
+  test('names the stub for a WebAssembly file with a content hash', () {
+    final event = SourceMapFrames(readDebugIdsByStack: () => {})
+        .apply(eventWithFrames(['$site/main.dart.1a2b3c4d.wasm']), Hint())!;
+    expect(absPathsIn(event), ['$site/stub.dart.js']);
+  });
+
   test('adds the debug ID of each script that a frame names', () {
     final processor = SourceMapFrames(
       readDebugIdsByStack: () => {
