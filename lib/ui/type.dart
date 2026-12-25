@@ -99,7 +99,7 @@ class SiteType extends ThemeExtension<SiteType> {
   /// Client, years and platforms under an entry heading.
   final TextStyle entryDetails;
 
-  /// The terms of a list, such as the contact list.
+  /// The labels of a list's items, such as the contact links.
   final TextStyle listLabel;
 
   /// The titles of the bodies on the Landing.

@@ -117,8 +117,8 @@ fragments do not yet move the scene.
 
 ```
 lib/
-  content/     the sections' ids, titles and descriptors, and the credits:
-               data only
+  content/     the sections' ids, titles and descriptors, the contact email
+               and the credits: data only
   space/       plain Dart: the two clocks, the per-frame snapshot
     system/    the system: orbits, bodies and their looks
     camera/    the camera, projection and pick, and the vector math
@@ -272,6 +272,8 @@ listenables, and `content/` imports none. So their tests need no widgets.
   `web/flutter_bootstrap.js` points that address to a path on this site
   that has no fonts, so such a glyph shows as a box. `pubspec.yaml` also
   names Atkinson `Roboto`, so Flutter does not look for Roboto.
+- **Icons:** the `pixelarticons` package, a font with the icons of the
+  site's own links. The app demos use Material's icons.
 - **State:** Riverpod 3, without code generation. The sections, the router
   and settings such as the bodies are providers, so tests override them.
   A widget that needs listeners or animation controllers uses
@@ -466,6 +468,8 @@ The site uses these works by other authors. Each one's license text is in
 - **Valles Marineris** by NASA/JPL/USGS: the wallpaper on the truck
   tablet. <https://images.nasa.gov/details/PIA00422>, NASA media usage
   guidelines.
+- **pixelarticons** by Gerrit Halfmann: the icons of the contact links.
+  <https://github.com/halfmage/pixelarticons>, MIT.
 - **Saira** by the Saira Project Authors (Omnibus-Type): names and
   labels. <https://github.com/Omnibus-Type/Saira>, SIL OFL 1.1.
 - **Atkinson Hyperlegible Next** by the Atkinson Hyperlegible Next

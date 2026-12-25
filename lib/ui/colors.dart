@@ -22,8 +22,8 @@ abstract final class SiteColors {
   /// The divider between sections on the reading screen.
   static const dividerLine = Color(0xFF3D372E);
 
-  /// The divider under each link of a list.
-  static const linkDividerLine = Color(0xFF2D2922);
+  /// The selected row of a list, as on the license page.
+  static const selectedRow = Color(0xFF2D2922);
 
   /// Unlit ticks of a scale. Too dark for text.
   static const scaleTick = Color(0xFF4A4236);

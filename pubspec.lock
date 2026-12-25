@@ -389,6 +389,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "7.1.0"
+  pixelarticons:
+    dependency: "direct main"
+    description:
+      name: pixelarticons
+      sha256: "4261bba27c549343783fd1e6d6fd9c3dd72c03c916abc5d8c06f0acacde3a74f"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.17.0"
   platform:
     dependency: transitive
     description:
