@@ -1,18 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'speech_content.dart';
+
 /// Shows how loud the user's voice was, as a row of bars from left to right.
+/// After the first [heardBarCount] bars, only dots show.
 class VoiceWaveform extends StatelessWidget {
-  const VoiceWaveform({super.key});
+  const VoiceWaveform({super.key, required this.heardBarCount});
+
+  final int heardBarCount;
 
   static const _height = 84.0;
-  static const _barWidth = 4.0;
-
-  static const _barHeights = <double>[
-    4, 4, 21, 21, 4, 4, 4, 27, 11, 10, 46, 48, 42, //
-    40, 41, 23, 4, 18, 30, 12, 4, 4, 4, 4, 4, 4,
-    4, 13, 24, 4, 11, 37, 53, 58, 31, 15, 4, 4, 4,
-    4, 23, 22, 4, 33, 56, 71, 70, 50, 37, 37, 4, 4,
-  ];
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -21,18 +18,33 @@ class VoiceWaveform extends StatelessWidget {
       mainAxisAlignment: .center,
       spacing: 2,
       children: [
-        for (final barHeight in _barHeights)
-          SizedBox(
-            width: _barWidth,
-            height: barHeight,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: ColorScheme.of(context).onSurface,
-                borderRadius: .circular(_barWidth / 2),
-              ),
-            ),
-          ),
+        for (final (index, barHeight)
+            in SpeechContent.phrase.barHeights.indexed)
+          index < heardBarCount
+              ? _Bar(height: barHeight, opacity: 1)
+              : const _Bar(height: _Bar.width, opacity: 0.55),
       ],
+    ),
+  );
+}
+
+class _Bar extends StatelessWidget {
+  const _Bar({required this.height, required this.opacity});
+
+  final double height;
+  final double opacity;
+
+  static const width = 4.0;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    height: height,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: ColorScheme.of(context).onSurface.withValues(alpha: opacity),
+        borderRadius: .circular(width / 2),
+      ),
     ),
   );
 }

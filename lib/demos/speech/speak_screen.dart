@@ -1,13 +1,17 @@
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/previews.dart';
 import '../android/android_system_bars.dart';
+import 'speak_animations.dart';
 import 'speech_content.dart';
 import 'voice_waveform.dart';
 
 /// The screen on which a person says a phrase, and the phone recognizes it.
 class SpeakScreen extends StatelessWidget {
-  const SpeakScreen({super.key});
+  const SpeakScreen({super.key, required this.hasBeenSeen});
+
+  final bool hasBeenSeen;
 
   static const _ink = Color(0xFF1B1033);
   static const _lilac = Color(0xFFC8B6FF);
@@ -52,20 +56,9 @@ class SpeakScreen extends StatelessWidget {
             Icon(Icons.settings, size: 26),
           ],
         ),
-        body: const Padding(
-          padding: .fromLTRB(20, 18, 20, 44),
-          child: Column(
-            crossAxisAlignment: .stretch,
-            children: [
-              _PhraseBubble(),
-              SizedBox(height: 16),
-              _PhoneSpeechStatus(),
-              SizedBox(height: 28),
-              VoiceWaveform(),
-              Spacer(),
-              _TalkButton(),
-            ],
-          ),
+        body: Padding(
+          padding: const .fromLTRB(20, 18, 20, 44),
+          child: _TalkArea(hasAnimationStarted: hasBeenSeen),
         ),
         bottomNavigationBar: const _NavigationBar(),
       ),
@@ -73,41 +66,116 @@ class SpeakScreen extends StatelessWidget {
   );
 }
 
+/// Once [hasAnimationStarted] is true, plays the animation in which the phone
+/// hears the phrase and says it aloud. A tap on the button plays it again. With
+/// reduced motion, always shows the end of the animation.
+class _TalkArea extends HookWidget {
+  const _TalkArea({required this.hasAnimationStarted});
+
+  final bool hasAnimationStarted;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = useAnimationController(
+      duration: SpeakAnimations.duration,
+    );
+    useEffect(() {
+      if (hasAnimationStarted) controller.forward();
+      return null;
+    }, [hasAnimationStarted]);
+    final isMotionReduced = MediaQuery.disableAnimationsOf(context);
+    final animations = useMemoized(
+      () => SpeakAnimations(
+        isMotionReduced ? kAlwaysCompleteAnimation : controller,
+      ),
+      [controller, isMotionReduced],
+    );
+    return Column(
+      crossAxisAlignment: .stretch,
+      children: [
+        _PhraseBubble(animations),
+        const SizedBox(height: 16),
+        _PhoneSpeechStatus(animations),
+        const SizedBox(height: 28),
+        ValueListenableBuilder(
+          valueListenable: animations.heardBarCount,
+          builder: (context, heardBarCount, child) =>
+              VoiceWaveform(heardBarCount: heardBarCount),
+        ),
+        const Spacer(),
+        _TalkButton(animations, onPressed: () => controller.forward(from: 0)),
+      ],
+    );
+  }
+}
+
 class _PhraseBubble extends StatelessWidget {
-  const _PhraseBubble();
+  const _PhraseBubble(this.animations);
+
+  final SpeakAnimations animations;
 
   static const _cornerRadius = 30.0;
   static const _tailCornerRadius = 6.0;
 
   @override
-  Widget build(BuildContext context) => const Stack(
-    children: [
-      // Draw the bubble as two shapes, each with four equal corners. Without
-      // this, the bubble needs its own GPU program, and the page freezes while
-      // that program compiles.
-      Positioned.fill(child: _BubbleShape(cornerRadius: _cornerRadius)),
-      Positioned(
-        left: 0,
-        bottom: 0,
-        width: 2 * _cornerRadius,
-        height: 2 * _cornerRadius,
-        child: _BubbleShape(cornerRadius: _tailCornerRadius),
-      ),
-      Padding(
-        padding: .fromLTRB(20, 14, 20, 23),
-        child: Text(
-          SpeechContent.phrase,
-          softWrap: false,
-          style: TextStyle(
-            fontSize: 63,
-            height: 0.98,
-            fontWeight: .w800,
-            letterSpacing: -3,
+  Widget build(BuildContext context) {
+    final ink = ColorScheme.of(context).onSurface;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: ScaleTransition(
+            scale: animations.bubbleScale,
+            alignment: .bottomLeft,
+            // Draw the bubble as two shapes, each with four equal corners.
+            // Without this, the bubble needs its own GPU program, and the page
+            // freezes while that program compiles.
+            child: const Stack(
+              children: [
+                Positioned.fill(
+                  child: _BubbleShape(cornerRadius: _cornerRadius),
+                ),
+                Positioned(
+                  left: 0,
+                  bottom: 0,
+                  width: 2 * _cornerRadius,
+                  height: 2 * _cornerRadius,
+                  child: _BubbleShape(cornerRadius: _tailCornerRadius),
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    ],
-  );
+        Padding(
+          padding: const .fromLTRB(20, 14, 20, 23),
+          child: AnimatedBuilder(
+            animation: Listenable.merge(animations.wordOpacities),
+            builder: (context, child) => Text.rich(
+              TextSpan(
+                children: [
+                  for (final (index, word) in SpeechContent.phrase.indexed)
+                    TextSpan(
+                      text: word.text,
+                      style: TextStyle(
+                        color: ink.withValues(
+                          alpha: animations.wordOpacities[index].value,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              softWrap: false,
+              style: const TextStyle(
+                fontSize: 63,
+                height: 0.98,
+                fontWeight: .w800,
+                letterSpacing: -3,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _BubbleShape extends StatelessWidget {
@@ -125,42 +193,65 @@ class _BubbleShape extends StatelessWidget {
 }
 
 class _PhoneSpeechStatus extends StatelessWidget {
-  const _PhoneSpeechStatus();
+  const _PhoneSpeechStatus(this.animations);
+
+  final SpeakAnimations animations;
 
   @override
   Widget build(BuildContext context) {
     final colors = ColorScheme.of(context);
-    return Row(
-      spacing: 12,
-      children: [
-        CircleAvatar(
-          radius: 24,
-          backgroundColor: colors.primary,
-          foregroundColor: colors.onPrimary,
-          child: const Icon(Icons.volume_up, size: 26),
-        ),
-        const Text(
-          SpeechContent.saidAloud,
-          style: TextStyle(fontSize: 18, fontWeight: .w700),
-        ),
-      ],
+    return FadeTransition(
+      opacity: animations.statusOpacity,
+      child: Row(
+        spacing: 12,
+        children: [
+          ScaleTransition(
+            scale: animations.speakerIconScale,
+            child: CircleAvatar(
+              radius: 24,
+              backgroundColor: colors.primary,
+              foregroundColor: colors.onPrimary,
+              child: const Icon(Icons.volume_up, size: 26),
+            ),
+          ),
+          ValueListenableBuilder(
+            valueListenable: animations.isSpeaking,
+            builder: (context, isSpeaking, child) => Text(
+              isSpeaking
+                  ? SpeechContent.speakingAloud
+                  : SpeechContent.saidAloud,
+              style: const TextStyle(fontSize: 18, fontWeight: .w700),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
 class _TalkButton extends StatelessWidget {
-  const _TalkButton();
+  const _TalkButton(this.animations, {required this.onPressed});
+
+  final SpeakAnimations animations;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) => FilledButton.icon(
-    onPressed: () {},
+    onPressed: onPressed,
     style: FilledButton.styleFrom(
+      // Show no shadow under the mouse. Without this, the shadow needs its own
+      // GPU program, and the page freezes while that program compiles.
+      elevation: 0,
       minimumSize: const .fromHeight(104),
       iconSize: 44,
       textStyle: const TextStyle(fontSize: 22, fontWeight: .w700),
     ),
     icon: const Icon(Icons.mic),
-    label: const Text(SpeechContent.tapToTalk),
+    label: ValueListenableBuilder(
+      valueListenable: animations.isListening,
+      builder: (context, isListening, child) =>
+          Text(isListening ? SpeechContent.listening : SpeechContent.tapToTalk),
+    ),
   );
 }
 
@@ -168,24 +259,28 @@ class _NavigationBar extends StatelessWidget {
   const _NavigationBar();
 
   @override
-  Widget build(BuildContext context) => NavigationBar(
-    height: 68,
-    destinations: const [
-      NavigationDestination(
-        icon: Icon(Icons.graphic_eq),
-        label: SpeechContent.speakTab,
-      ),
-      NavigationDestination(
-        icon: Icon(Icons.home),
-        label: SpeechContent.smartHomeTab,
-      ),
-      NavigationDestination(
-        icon: Icon(Icons.checklist),
-        label: SpeechContent.trainTab,
-      ),
-    ],
+  Widget build(BuildContext context) => IgnorePointer(
+    // Take no taps or hovers. Without this, NavigationDestination draws its
+    // ripple and hover color in the wrong place when the drawn phone is turned.
+    child: NavigationBar(
+      height: 68,
+      destinations: const [
+        NavigationDestination(
+          icon: Icon(Icons.graphic_eq),
+          label: SpeechContent.speakTab,
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.home),
+          label: SpeechContent.smartHomeTab,
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.checklist),
+          label: SpeechContent.trainTab,
+        ),
+      ],
+    ),
   );
 }
 
 @PhoneScreenPreview('SpeakScreen')
-Widget speakScreenPreview() => const SpeakScreen();
+Widget speakScreenPreview() => const SpeakScreen(hasBeenSeen: true);

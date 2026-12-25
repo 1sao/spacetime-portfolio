@@ -21,8 +21,6 @@ class SpeechDemo extends AppDemo {
   String get semanticLabel => SpeechContent.semanticLabel;
 
   @override
-  bool get isInteractive => false;
-
-  @override
-  Widget buildScreen({required bool hasBeenSeen}) => const SpeakScreen();
+  Widget buildScreen({required bool hasBeenSeen}) =>
+      SpeakScreen(hasBeenSeen: hasBeenSeen);
 }

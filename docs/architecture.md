@@ -349,15 +349,15 @@ range of the scroll, and the ranges meet end to end.
   shows beside its entry's text; otherwise, and always for the tablet,
   between the heading and the text.
 - **A demo can play one short animation,** once per page load, when the
-  visitor has seen the device (`useHasBeenSeen`). Nothing else in a demo
-  moves by itself but the clock.
+  visitor has seen the device (`useHasBeenSeen`). A button in the demo can
+  play it again. Nothing else in a demo moves by itself but the clock.
 - **A demo can have a control,** which shows under the device
   (`AppDemo.control`). In the loyalty demo, it is a tuning scale on which
   the visitor picks the brand.
 - **The demos build after the page's first frame,** one per frame, so
   they do not delay the first paint. Until its turn, a device's screen is
   blank, and the device's size does not change when the demo builds.
-- **A drag on an interactive demo scrolls the demo first.** When the
+- **A drag on a demo with a list scrolls the list first.** When the
   demo's main list reaches either end, the rest of the drag scrolls the
   page. Without this, a device that fills most of a phone's window would
   trap the page. A fling goes on to the page only if the list was at that
@@ -439,8 +439,9 @@ almost none of the site's words.
 - **The reading screen's text is selectable,** as on a web page, except
   in app demos: a demo is a picture of an app. Screen readers read one
   label for each demo, and keyboard focus skips its buttons, which lead
-  nowhere. While the Landing shows, a layer over the reading screen takes
-  the pointer, so a click there scrolls to About and a drag selects nothing.
+  nowhere or only play the demo's animation again. While the Landing shows,
+  a layer over the reading screen takes the pointer, so a click there
+  scrolls to About and a drag selects nothing.
 
 ## Credits
 
