@@ -1,6 +1,10 @@
 {{flutter_js}}
 {{flutter_build_config}}
 
+// Get the notice now, because the app removes it when it starts, and a later
+// failure shows it again.
+const loadingNotice = document.getElementById('loading-notice');
+
 // Recover when the script of the JavaScript build does not load. The listener
 // for rejections below misses that, because it only fires an error event.
 window.addEventListener('error', ({ target }) => {
@@ -15,6 +19,12 @@ window.addEventListener('error', ({ target }) => {
 // WebAssembly does not load, and does not reject when the engine fails to start.
 window.addEventListener('unhandledrejection', () => {
   if (!document.querySelector('flutter-view')) reloadOrOfferReload();
+});
+
+// Recover when the browser loses the WebGL context in the middle of a frame.
+// Without this, the page freezes, because Flutter waits for that frame forever.
+window.addEventListener('error', ({ message }) => {
+  if (message?.includes('WebGL context is lost')) reloadOrOfferReload();
 });
 
 _flutter.loader.load({
@@ -36,6 +46,8 @@ function reloadOrOfferReload() {
   if (navigation && navigation.type !== 'reload') {
     location.reload();
   } else {
-    document.getElementById('loading-notice').classList.add('offers-reload');
+    loadingNotice.classList.remove('is-hidden');
+    loadingNotice.classList.add('offers-reload');
+    document.body.append(loadingNotice);
   }
 }
