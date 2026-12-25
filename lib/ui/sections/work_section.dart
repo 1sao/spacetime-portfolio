@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../demos/loyalty/loyalty_demo.dart';
+import '../../demos/screen_time/screen_time_demo.dart';
 import '../../demos/truck_tablet/truck_tablet_demo.dart';
 import '../reading/app_demo/placeholder_demo.dart';
 import '../reading/body_text.dart';
@@ -50,7 +51,7 @@ class WorkSection extends StatelessWidget {
       Entry(
         title: 'Parental control',
         details: '[Years] · [Platforms]',
-        demo: PlaceholderDemo(device: .phone, note: '[App demo]'),
+        demo: ScreenTimeDemo(),
         children: [
           BodyText('[What the app does for parents, and my part in it.]'),
           BodyText('[One result that a number or a store rating shows.]'),
