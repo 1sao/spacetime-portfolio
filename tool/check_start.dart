@@ -1,6 +1,5 @@
-// Checks in Chrome that the built site starts, that a reload starts it after
-// a failed download, and that the loading notice offers a reload when the
-// download fails again.
+// Checks in Chrome that the built site starts, that it recovers from a failed
+// download, and that the loading notice offers a reload when it cannot recover.
 //
 // Usage: dart run tool/check_start.dart [--chrome <path>]
 //
@@ -29,14 +28,16 @@ Future<void> main(List<String> arguments) async {
   final options = parser.parse(arguments);
   Directory.current = File.fromUri(Platform.script).parent.parent;
 
-  // The app's first file is main.dart.HASH.mjs. When it does not load, the
-  // page asks for no other, so each failed download is one failed start.
+  var failingPath = '';
   var downloadsToFail = 0;
+  var stallsDownloads = false;
   final site = createStaticHandler(_siteDir, defaultDocument: 'index.html');
   FutureOr<Response> respond(Request request) {
-    if (downloadsToFail > 0 && request.url.path.startsWith('main.dart.')) {
+    if (downloadsToFail > 0 && request.url.path.startsWith(failingPath)) {
       downloadsToFail--;
-      return Response.notFound('');
+      return stallsDownloads
+          ? Completer<Response>().future
+          : Response.notFound('');
     }
     return site(request);
   }
@@ -49,12 +50,7 @@ Future<void> main(List<String> arguments) async {
     args: ['--enable-unsafe-swiftshader'],
   );
   try {
-    for (final (failedDownloads, name, isDone) in [
-      (0, 'The site starts.', _hasStarted),
-      (1, 'After a failed download, a reload starts the site.', _hasStarted),
-      (2, 'After two, the notice offers a reload.', _offersReload),
-    ]) {
-      downloadsToFail = failedDownloads;
+    Future<Page> open() async {
       final page = await browser.newPage();
       // Without this, Chrome takes the files of the last visit from its
       // cache, and no download fails.
@@ -63,10 +59,32 @@ Future<void> main(List<String> arguments) async {
         'http://${server.address.host}:${server.port}/',
         wait: Until.domContentLoaded,
       );
-      await page.waitForFunction(isDone, timeout: _timeout);
-      await page.close();
-      stdout.writeln(name);
+      return page;
     }
+
+    // Fail the app's first file, and then the renderer. A page asks for each
+    // once, so each failed download is one failed start.
+    for (final path in ['main.dart.', 'canvaskit/skwasm.wasm']) {
+      for (final (failedDownloads, name, isDone) in [
+        (0, 'The site starts.', _hasStarted),
+        (1, 'After a failed download, a reload starts the site.', _hasStarted),
+        (2, 'After two, the notice offers a reload.', _offersReload),
+      ]) {
+        failingPath = path;
+        downloadsToFail = failedDownloads;
+        final page = await open();
+        await page.waitForFunction(isDone, timeout: _timeout);
+        await page.close();
+        stdout.writeln('$path: $name');
+      }
+    }
+
+    downloadsToFail = 1;
+    stallsDownloads = true;
+    final stalledPage = await open();
+    await stalledPage.waitForFunction(_offersReload, timeout: _timeout);
+    await stalledPage.close();
+    stdout.writeln('When a download stalls, the notice offers a reload.');
   } finally {
     await browser.close();
     await server.close(force: true);
