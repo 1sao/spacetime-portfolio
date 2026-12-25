@@ -438,10 +438,10 @@ almost none of the site's words.
   scene. Body titles are real, focusable links. The scene is decorative.
 - **The reading screen's text is selectable,** as on a web page, except
   in app demos: a demo is a picture of an app. Screen readers read one
-  label for each demo, and keyboard focus skips its buttons, which lead
-  nowhere or only play the demo's animation again. While the Landing shows,
-  a layer over the reading screen takes the pointer, so a click there
-  scrolls to About and a drag selects nothing.
+  label for each demo, and keyboard focus skips its buttons, which change
+  nothing outside the demo. While the Landing shows, a layer over the
+  reading screen takes the pointer, so a click there scrolls to About and a
+  drag selects nothing.
 
 ## Credits
 

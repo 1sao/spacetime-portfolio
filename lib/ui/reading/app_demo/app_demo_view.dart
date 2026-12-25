@@ -57,8 +57,8 @@ class AppDemoView extends HookConsumerWidget {
                   label: demo.semanticLabel,
                   image: true,
                   excludeSemantics: true,
-                  // Keep keyboard focus out of the app: its buttons lead
-                  // nowhere or only play its animation again.
+                  // Keep keyboard focus out of the app: its buttons change
+                  // nothing outside it.
                   child: ExcludeFocus(
                     child: SizedBox.fromSize(
                       size: deviceSize,
