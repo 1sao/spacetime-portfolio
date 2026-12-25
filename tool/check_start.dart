@@ -10,7 +10,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:args/args.dart';
-import 'package:puppeteer/puppeteer.dart';
+import 'package:puppeteer/puppeteer.dart' hide Request, Response;
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:shelf_static/shelf_static.dart';
