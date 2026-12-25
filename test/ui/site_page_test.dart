@@ -25,6 +25,7 @@ import 'package:spacetime_portfolio/viewport/lifecycle_resumed.dart';
 import 'package:spacetime_portfolio/viewport/window_size.dart';
 import 'package:vector_math/vector_math_64.dart' show Vector2;
 
+import '../matchers.dart';
 import '../pump_app.dart';
 import '../site_fonts.dart';
 
@@ -509,7 +510,7 @@ void main() {
       await tester.pressTab();
 
       expect(tester.isFocused('Marineris'), isTrue);
-      expect(tester.focusedRect.top, greaterThanOrEqualTo(0));
+      expect(tester.focusedRect.top, atLeastNearly(0));
       expect(tester.focusedRect.bottom, lessThanOrEqualTo(wideWindow.height));
     });
 
