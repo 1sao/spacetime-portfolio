@@ -2,6 +2,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/previews.dart';
+import '../android/android_navigation_tab.dart';
 import '../android/android_system_bars.dart';
 import 'speak_animations.dart';
 import 'speech_content.dart';
@@ -27,6 +28,10 @@ class SpeakScreen extends StatelessWidget {
       onSurface: _ink,
       onSurfaceVariant: _ink,
     ),
+    // Show a press with only a light ripple, which shows on both the dark pill
+    // and the lilac bar. Flutter's default gray makes the icons hard to read.
+    splashColor: Colors.white24,
+    highlightColor: Colors.transparent,
     textTheme: const TextTheme(
       labelMedium: TextStyle(fontSize: 13, fontWeight: .w700),
     ),
@@ -259,26 +264,20 @@ class _NavigationBar extends StatelessWidget {
   const _NavigationBar();
 
   @override
-  Widget build(BuildContext context) => IgnorePointer(
-    // Take no taps or hovers. Without this, NavigationDestination draws its
-    // ripple and hover color in the wrong place when the drawn phone is turned.
-    child: NavigationBar(
-      height: 68,
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.graphic_eq),
-          label: SpeechContent.speakTab,
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.home),
-          label: SpeechContent.smartHomeTab,
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.checklist),
-          label: SpeechContent.trainTab,
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => NavigationBar(
+    height: 72,
+    destinations: const [
+      AndroidNavigationTab(
+        label: SpeechContent.speakTab,
+        icon: Icons.graphic_eq,
+        isSelected: true,
+      ),
+      AndroidNavigationTab(label: SpeechContent.smartHomeTab, icon: Icons.home),
+      AndroidNavigationTab(
+        label: SpeechContent.trainTab,
+        icon: Icons.checklist,
+      ),
+    ],
   );
 }
 
