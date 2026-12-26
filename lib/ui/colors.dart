@@ -34,10 +34,10 @@ abstract final class SiteColors {
   /// Body text.
   static const readingCream = Color(0xFFE3D8C0);
 
-  /// Hovered descriptors.
+  /// The descriptors under the body titles.
   static const softCream = Color(0xFFCFC4AB);
 
-  /// Labels, meta lines and title descriptors.
+  /// List labels and entry details.
   static const dialGray = Color(0xFFA99D84);
 
   /// The drag hint and the notes under app demos: the lowest text tone.

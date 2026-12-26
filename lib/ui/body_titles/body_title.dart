@@ -1,3 +1,5 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -116,7 +118,7 @@ class BodyTitle extends HookWidget {
                             softWrap: false,
                             style: isHighlighted
                                 ? type.bodyDescriptor.copyWith(
-                                    color: SiteColors.softCream,
+                                    color: SiteColors.lampWhite,
                                   )
                                 : type.bodyDescriptor,
                           ),
@@ -172,7 +174,14 @@ class _WipeClipper extends CustomClipper<Rect> {
     // Letters can reach out of their text's box, so clip only the wipe's
     // edge, and nothing once the wipe ends.
     if (progress.value == 1) return Rect.largest;
-    final shownWidth = size.width * progress.value;
+    // Start and end the wipe outside the halo. Without this, a part of the
+    // halo shows before the wipe, and another appears all at once at its end.
+    const haloReach = SiteType.titleHaloReach;
+    final shownWidth = lerpDouble(
+      -haloReach,
+      size.width + haloReach,
+      progress.value,
+    )!;
     const open = Rect.largest;
     return switch (lean) {
       LeaderLean.left => Rect.fromLTRB(

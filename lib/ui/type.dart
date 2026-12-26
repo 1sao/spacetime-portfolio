@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../scene/pixel_art/sky/sky_look.dart';
 import '../viewport/window_size.dart';
 import 'colors.dart';
 
@@ -62,18 +63,31 @@ class SiteType extends ThemeExtension<SiteType> {
           width: 108,
           letterSpacing: widthClass == WidthClass.large ? 1.12 : 0.98,
           color: SiteColors.signalAmber,
-        ),
+        ).copyWith(shadows: _titleHalo),
         bodyDescriptor: _atkinson(
           size: widthClass.isCompact ? 12.5 : 13.5,
           height: 1.2,
-          color: SiteColors.dialGray,
-        ),
+          color: SiteColors.softCream,
+        ).copyWith(shadows: _titleHalo),
       );
 
   static final _typesByWidthClass = {
     for (final widthClass in WidthClass.values)
       widthClass: SiteType._(widthClass),
   };
+
+  static const _haloBlurRadius = 8.0;
+
+  /// How far the halo of a body's title and descriptor reaches out of their
+  /// letters, in logical pixels.
+  static const titleHaloReach = 3 * _haloBlurRadius;
+
+  // Repeat the shadow to make it darker, because a Shadow has no setting for
+  // that. A single one is too faint over the lightest clouds.
+  static final _titleHalo = List.filled(
+    4,
+    const Shadow(color: emptySkyColor, blurRadius: _haloBlurRadius),
+  );
 
   static SiteType of(WidthClass widthClass) => _typesByWidthClass[widthClass]!;
 
