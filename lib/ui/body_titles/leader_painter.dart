@@ -18,7 +18,7 @@ class LeaderPainter extends CustomPainter {
   final List<TitleReveal> reveals;
 
   static const strokeWidth = 1.5;
-  static const _dotRadius = 2.4;
+  static const _dotSize = 8.0;
 
   static final _paint = Paint()
     ..color = SiteColors.signalAmber
@@ -32,7 +32,10 @@ class LeaderPainter extends CustomPainter {
       if (drawnFraction == 0) continue;
       final end = Offset.lerp(leader.dot, leader.corner, drawnFraction)!;
       canvas
-        ..drawCircle(leader.dot, _dotRadius, _paint)
+        ..drawRect(
+          .fromCenter(center: leader.dot, width: _dotSize, height: _dotSize),
+          _paint,
+        )
         ..drawLine(leader.dot, end, _paint);
     }
   }
