@@ -42,10 +42,23 @@ Future<void> main() async {
     'web',
     '--wasm',
     '--source-maps',
+    // Put a hash of its content in the name of each of the app's files.
+    // Without this, a browser can mix its cached files of an old build with
+    // the files of a new one, and the app does not start.
+    '--web-content-hash',
     // Serve CanvasKit and skwasm from the site, not from Google's CDN, so
     // that a visit sends no request to Google.
     '--no-web-resources-cdn',
   ]);
+  final page = File('$_buildDir/index.html');
+  final assets = Directory('$_buildDir/assets').list(recursive: true);
+  final assetPaths = [
+    await for (final asset in assets)
+      asset.path.substring('$_buildDir/'.length),
+  ];
+  await page.writeAsString(
+    withHashedAssets(await page.readAsString(), assetPaths: assetPaths),
+  );
   await File('$_buildDir/telemetry_config.js').writeAsString(
     telemetryConfigScript(
       sentryDsn: dsn,
@@ -79,6 +92,24 @@ Future<void> main() async {
         .convert(vercelConfig(sentryTunnel: sentryTunnel)),
   );
 }
+
+/// Returns [page] with the path of each asset, such as
+/// `assets/fonts/Saira.ttf`, replaced by the path in [assetPaths] that has
+/// the content hash, such as `assets/fonts/Saira.1a2b3c4d.ttf`. Throws a
+/// [StateError] if [assetPaths] has no path for an asset.
+String withHashedAssets(String page, {required List<String> assetPaths}) {
+  final hashedPaths = {
+    for (final path in assetPaths) path.replaceFirst(_contentHash, ''): path,
+  };
+  return page.replaceAllMapped(
+    RegExp(r'assets/[\w./-]+'),
+    (match) =>
+        hashedPaths[match[0]] ??
+        (throw StateError('The build has no ${match[0]}.')),
+  );
+}
+
+final _contentHash = RegExp(r'\.[0-9a-f]{8}(?=\.|$)');
 
 /// The script that sets `window.telemetryConfig`, which
 /// `web/telemetry.js` and the app read.
@@ -170,6 +201,15 @@ Map<String, Object> vercelConfig({required Uri? sentryTunnel}) => {
     // Serve the app's page for its routes, such as /licenses. A path with a
     // dot is a file, so a missing file stays a 404.
     {'src': '/[^.]*', 'dest': '/index.html'},
+    // Let browsers keep the files that have a content hash in their names.
+    // Do this only for a file that exists, because a browser would keep a 404
+    // too.
+    {'handle': 'hit'},
+    {
+      'src': r'/(main\.dart\.[0-9a-f]{8}\.(js|mjs|wasm)|assets/.*)',
+      'headers': {'Cache-Control': 'public, max-age=31536000, immutable'},
+      'continue': true,
+    },
   ],
 };
 

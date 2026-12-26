@@ -80,6 +80,7 @@ jobs:
           # site's statistics.
           UMAMI_WEBSITE_ID: >-
             ${{ env.VERCEL_ENVIRONMENT == 'production' && vars.UMAMI_WEBSITE_ID || '' }}
+      - run: dart run tool/check_start.dart --chrome /usr/bin/google-chrome
       - name: vercel deploy
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

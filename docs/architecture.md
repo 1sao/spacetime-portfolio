@@ -187,7 +187,8 @@ images/        the owner's photo, cut out, the picture of the scene's sky
 LICENSES/      the license texts of works by other authors, one file each,
                whose first line is the name of the work
 bench/, tool/  the performance tour and its driver, the recorder of the
-               WebGL programs, and the site's build for Vercel
+               WebGL programs, the site's build for Vercel, and the
+               check that the build starts
 web/           the host page, the script that compiles those programs,
                the scripts that start Umami and catch early errors, their
                config, and the stub that names the WebAssembly source map
@@ -398,6 +399,15 @@ almost none of the site's words.
   maps to Sentry, and writes `.vercel/output`: the files, the
   cross-origin isolation headers that skwasm needs, and the forwards
   below. Vercel builds nothing and deploys nothing from Git by itself.
+- **File names and caching:** the build puts a hash of its content in the
+  name of each of the app's files (`--web-content-hash`), and browsers keep
+  these files. Without the hash, a browser that restores an old tab after a
+  deploy can take some of the app's files from its cache and the rest from
+  the new build, and the app does not start.
+- **A failed start:** when the app's files do not load,
+  `web/flutter_bootstrap.js` reloads the page once. If they fail again, the
+  loading notice says so and offers a reload. Before each deploy,
+  `tool/check_start.dart` checks this and a normal start in Chrome.
 - **Config:** the build overwrites its copy of `web/telemetry_config.js`
   with the Sentry DSN and the Umami website ID. The committed file sets
   `null`, so in development and tests nothing is reported. Previews

@@ -20,7 +20,8 @@ class SourceMapFrames implements EventProcessor {
   /// Reads `globalThis._sentryDebugIds`. Scripts add to it as they load.
   final Map<String, String> Function() readDebugIdsByStack;
 
-  static const _wasmFile = 'main.dart.wasm';
+  /// The site's build adds a content hash to the name.
+  static final _wasmFile = RegExp(r'main\.dart(\.[0-9a-f]{8})?\.wasm');
   static const _wasmStubFile = 'stub.dart.js';
 
   @override
