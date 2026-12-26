@@ -20,9 +20,9 @@ import 'src/run.dart';
 const _buildDir = 'build/web';
 const _outputDir = '.vercel/output';
 
-/// The Vercel Blob store that `/cv/` forwards to, and that
-/// `tool/publish_cv.dart` uploads the CV to.
-const cvStoreUrl = 'https://rk61nf20oca0cwg5.public.blob.vercel-storage.com';
+/// The Vercel Blob store of the CV and the portrait. `tool/publish_cv.dart`
+/// and `tool/publish_portrait.dart` upload them to it.
+const blobStoreUrl = 'https://rk61nf20oca0cwg5.public.blob.vercel-storage.com';
 
 Future<void> main() async {
   Directory.current = File.fromUri(Platform.script).parent.parent;
@@ -174,8 +174,8 @@ Map<String, Object> vercelConfig({required Uri? sentryTunnel}) => {
       'methods': ['POST'],
       'dest': 'https://gateway.umami.is/api/send',
     },
-    // Serve the CV's HTML and PDF from the Blob store.
-    {'src': '/cv/(.*)', 'dest': '$cvStoreUrl/cv/\$1'},
+    // Serve the CV's files and the portrait's images from the Blob store.
+    {'src': '/((?:cv|portrait)/.*)', 'dest': '$blobStoreUrl/\$1'},
     {'handle': 'filesystem'},
     // Serve the app's page for its routes, such as /licenses. A path with a
     // dot is a file, so a missing file stays a 404.

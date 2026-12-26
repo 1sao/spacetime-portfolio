@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,52 +8,55 @@ import '../../scene/pixel_art/pixel_art.dart';
 import '../../utils/coerce.dart';
 import '../pixel_panel.dart';
 import '../previews.dart';
+import 'portrait_images.dart';
 
 /// The owner's photo in a square frame, in front of a sky that scrolls slower
 /// than the page.
-class Portrait extends StatelessWidget {
+class Portrait extends ConsumerWidget {
   const Portrait({super.key, required this.maxSize});
 
   final double maxSize;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: maxSize,
-    child: AspectRatio(
-      aspectRatio: 1,
-      child: CustomPaint(
-        painter: const PixelPanelPainter(),
-        child: Padding(
-          padding: const .all(PixelPanelPainter.borderWidth),
-          child: Stack(
-            fit: .expand,
-            children: [
-              const _ParallaxSky(),
-              Image.asset(
-                'images/portrait.webp',
-                filterQuality: .medium,
-                excludeFromSemantics: true,
-              ),
-            ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    final images = ref.watch(portraitImagesProvider).value;
+    return SizedBox(
+      width: maxSize,
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: CustomPaint(
+          painter: const PixelPanelPainter(),
+          child: Padding(
+            padding: const .all(PixelPanelPainter.borderWidth),
+            child: Stack(
+              fit: .expand,
+              children: [
+                if (images != null) ...[
+                  _ParallaxSky(images.sky),
+                  RawImage(image: images.photo, filterQuality: .medium),
+                ],
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _ParallaxSky extends ConsumerWidget {
-  const _ParallaxSky();
+  const _ParallaxSky(this.image);
+
+  final ui.Image image;
 
   static const _movePerScrolledPixel = 0.06;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final sky = Image.asset(
-      'images/portrait_sky.webp',
+    final sky = RawImage(
+      image: image,
       scale: 1 / artPixelSize,
       filterQuality: .none,
-      excludeFromSemantics: true,
     );
     final isMotionReduced = MediaQuery.disableAnimationsOf(context);
     final pageOffset = ref.watch(pageScrollControllerProvider).pageOffset;

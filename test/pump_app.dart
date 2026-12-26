@@ -7,6 +7,7 @@ import 'package:riverpod/misc.dart' show Override;
 import 'package:spacetime_portfolio/app.dart';
 import 'package:spacetime_portfolio/router.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_textures.dart';
+import 'package:spacetime_portfolio/ui/reading/portrait_images.dart';
 import 'package:spacetime_portfolio/viewport/lifecycle_resumed.dart';
 
 import 'blank_scene.dart';
@@ -42,6 +43,7 @@ Future<void> pumpApp(
         loadsBlankScene
             ? sceneTexturesProvider.overrideWith(_loadBlankScene)
             : sceneNeverLoads,
+        portraitNeverLoads,
         isLifecycleResumedProvider.overrideWithBuild(
           (_, _) => isLifecycleResumed,
         ),
@@ -55,6 +57,10 @@ Future<void> pumpApp(
 
 final sceneNeverLoads = sceneTexturesProvider.overrideWith(
   (ref) => Completer<SceneTextures>().future,
+);
+
+final portraitNeverLoads = portraitImagesProvider.overrideWith(
+  (ref) => Completer<PortraitImages>().future,
 );
 
 /// The app's state, for a test that [pumpApp] started.
