@@ -60,6 +60,13 @@ const List<Credit> credits = [
     licenseFile: 'pixel-planet-generator.txt',
   ),
   Credit(
+    workName: 'Valles Marineris',
+    usage: 'Truck tablet wallpaper',
+    author: 'NASA/JPL/USGS',
+    licenseName: 'NASA media usage guidelines',
+    licenseFile: 'valles-marineris.txt',
+  ),
+  Credit(
     workName: 'Saira',
     usage: 'Headings and labels font',
     author: 'The Saira Project Authors (Omnibus-Type)',

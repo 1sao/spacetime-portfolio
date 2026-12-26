@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../content/content.dart';
 import '../../demos/loyalty/loyalty_demo.dart';
-import '../reading/app_demo/placeholder_demo.dart';
+import '../../demos/screen_time/screen_time_demo.dart';
+import '../../demos/speech/speech_demo.dart';
+import '../../demos/truck_tablet/truck_tablet_demo.dart';
 import '../reading/body_text.dart';
 import '../reading/entry.dart';
 import '../reading/section_frame.dart';
+import '../reading/section_heading.dart';
 import '../spacing.dart';
 
 class WorkSection extends StatelessWidget {
@@ -13,7 +15,7 @@ class WorkSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const SectionFrame(
-    id: SectionId.work,
+    heading: SectionHeading(.work),
     spacing: SiteSpacing.entryGap,
     children: [
       Entry(
@@ -31,7 +33,7 @@ class WorkSection extends StatelessWidget {
       Entry(
         title: 'Truck tablets',
         details: '[Client] · [Years] · [Platforms]',
-        demo: PlaceholderDemo(device: .tablet, note: '[App demo]'),
+        demo: TruckTabletDemo(),
         children: [
           BodyText('[The problem in the cab, and how the app solved it.]'),
           BodyText('[My part: the parts of the app I designed or built.]'),
@@ -40,7 +42,7 @@ class WorkSection extends StatelessWidget {
       Entry(
         title: 'Speech trainer',
         details: '[Client] · [Years] · [Platforms]',
-        demo: PlaceholderDemo(device: .phone, note: '[App demo]'),
+        demo: SpeechDemo(),
         children: [
           BodyText('[Who uses it and what it trains.]'),
           BodyText('[The hardest technical part, in one or two sentences.]'),
@@ -49,7 +51,7 @@ class WorkSection extends StatelessWidget {
       Entry(
         title: 'Parental control',
         details: '[Years] · [Platforms]',
-        demo: PlaceholderDemo(device: .phone, note: '[App demo]'),
+        demo: ScreenTimeDemo(),
         children: [
           BodyText('[What the app does for parents, and my part in it.]'),
           BodyText('[One result that a number or a store rating shows.]'),

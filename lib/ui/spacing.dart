@@ -1,7 +1,11 @@
 /// The site's spacing, in logical pixels.
 abstract final class SiteSpacing {
-  /// Rims, rules and ticks.
+  /// Rules and ticks.
   static const hairline = 1.0;
+
+  /// A pixel of the page's pixel art: the panels and the section dividers.
+  /// Can differ from the background scene's pixel.
+  static const pixel = 2.0;
 
   /// The gap between the ticks of a scale.
   static const tickGap = 6.0;

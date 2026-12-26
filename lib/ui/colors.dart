@@ -1,18 +1,29 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../scene/pixel_art/sky/sky_look.dart';
+
 /// The site's colors.
 abstract final class SiteColors {
   /// The page and the scene's background.
   static const deepSpace = Color(0xFF05060A);
 
-  /// Panels to read on: the reading screen, phone cards, the time readout.
-  static const enamel = Color(0xFF1B1916);
+  /// Panels to read on: the reading screen and phone cards.
+  static final panel = Color.lerp(panelRim, _darkestCloud.muted, 0.35)!;
 
-  /// The 1 px inner rim of every [enamel] surface.
-  static const enamelRim = Color(0xFF2D2922);
+  /// The inner border of a [panel].
+  static final panelRim = emptySkyColor.muted;
+
+  /// The outer border of a [panel].
+  static final panelOutline = Color.lerp(panelRim, _black, 0.55)!;
+
+  static final _darkestCloud = skyRamps.warm.artColors[1];
+  static const _black = Color(0xFF000000);
 
   /// The divider between sections on the reading screen.
   static const dividerLine = Color(0xFF3D372E);
+
+  /// The divider under each link of a list.
+  static const linkDividerLine = Color(0xFF2D2922);
 
   /// Unlit ticks of a scale. Too dark for text.
   static const scaleTick = Color(0xFF4A4236);
@@ -23,16 +34,23 @@ abstract final class SiteColors {
   /// Body text.
   static const readingCream = Color(0xFFE3D8C0);
 
-  /// Secondary text on [enamel] and hovered descriptors.
+  /// Hovered descriptors.
   static const softCream = Color(0xFFCFC4AB);
 
   /// Labels, meta lines and title descriptors.
   static const dialGray = Color(0xFFA99D84);
 
   /// The drag hint and the notes under app demos: the lowest text tone.
-  static const fadedPrint = Color(0xFF8D836D);
+  static const fadedPrint = Color(0xFF9C917A);
 
   /// Everything that points at the sky, links or measures: titles,
   /// leaders, links, the focus ring and the moving pointers on scales.
   static const signalAmber = Color(0xFFF2A54C);
+}
+
+extension on Color {
+  Color get muted {
+    final hsv = HSVColor.fromColor(this);
+    return hsv.withSaturation(hsv.saturation * 0.45).toColor();
+  }
 }

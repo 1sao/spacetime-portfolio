@@ -9,7 +9,6 @@ import 'package:spacetime_portfolio/space/station/framing.dart';
 import 'package:spacetime_portfolio/space/station/station.dart';
 import 'package:spacetime_portfolio/space/system/body.dart';
 import 'package:spacetime_portfolio/space/system/system.dart';
-import 'package:spacetime_portfolio/ui/reading_screen.dart';
 import 'package:spacetime_portfolio/viewport/window_size.dart';
 import 'package:vector_math/vector_math_64.dart';
 
@@ -80,7 +79,7 @@ void main() {
   });
 
   test("on the Landing, the hole's shadow and every body are whole on the "
-      'screen and above the top of the reading screen', () {
+      'screen', () {
     for (final screen in screens) {
       final camera = landingCamera(screen);
       for (final (center, reach) in disks) {
@@ -90,14 +89,7 @@ void main() {
         expect(pixel.x - radius, greaterThan(0), reason: reason);
         expect(pixel.x + radius, lessThan(screen.width), reason: reason);
         expect(pixel.y - radius, greaterThan(0), reason: reason);
-        expect(
-          pixel.y + radius,
-          lessThan(
-            screen.height -
-                ReadingScreen.landingPeekHeight(SectionLayout.panel),
-          ),
-          reason: reason,
-        );
+        expect(pixel.y + radius, lessThan(screen.height), reason: reason);
       }
     }
   });

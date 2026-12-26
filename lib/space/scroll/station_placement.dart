@@ -27,11 +27,7 @@ sealed class StationPlacement {
     assert(sections.isNotEmpty, 'The page has no sections.');
     assert(viewHeight > 0, 'The view height is $viewHeight.');
     assert(maxScroll > 0, 'The page does not scroll.');
-    final firstArrival =
-        sections.first.topAppearsAt(viewHeight) +
-        _firstSectionTopAtArrival * viewHeight;
-    final landingEnd = _landingEndFraction * math.max(0.0, firstArrival);
-    final stationStarts = [0.0, landingEnd];
+    final stationStarts = [0.0, _landingEndInViewHeights * viewHeight];
     for (var index = 1; index < sections.length; index++) {
       final boundary = _boundaryBetween(
         sections[index - 1],
@@ -50,10 +46,6 @@ sealed class StationPlacement {
     ]);
   }
 
-  /// Where the first section's top is in the view when the page reaches
-  /// its station: 0 at the view's bottom, 1 at its top.
-  double get _firstSectionTopAtArrival;
-
   /// The scroll offset at which the page changes from [above]'s station to
   /// [below]'s.
   double _boundaryBetween(
@@ -69,9 +61,6 @@ final class _BesidePanel extends StationPlacement {
   /// Where a section's top is in the view when the page reaches its
   /// station: 0 at the view's bottom, 1 at its top.
   static const _sectionTopAtArrival = 0.75;
-
-  @override
-  double get _firstSectionTopAtArrival => _sectionTopAtArrival;
 
   /// Halfway from where [above] leaves the view to where [below] arrives.
   @override
@@ -90,9 +79,6 @@ final class _BesidePanel extends StationPlacement {
 
 final class _BetweenCards extends StationPlacement {
   const _BetweenCards();
-
-  @override
-  double get _firstSectionTopAtArrival => 0.38;
 
   /// Where [above]'s middle is at the view's middle.
   @override
@@ -131,6 +117,6 @@ extension on SectionSpan {
   double bottomAppearsAt(double viewHeight) => bottom - viewHeight;
 }
 
-/// How far the page scrolls from the top to the first section's arrival,
-/// from 0 to 1, before the view leaves the Landing.
-const _landingEndFraction = 0.2;
+/// How far the page scrolls before the Landing's station ends. This is short,
+/// so that the scene moves to the first section soon after the scroll starts.
+const _landingEndInViewHeights = 0.1;

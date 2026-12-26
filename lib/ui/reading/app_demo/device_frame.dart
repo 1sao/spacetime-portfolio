@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../demos/android/android_screen.dart';
 import '../../../demos/device_kind.dart';
 import '../../../demos/loyalty/loyalty_screen.dart';
+import '../../../demos/truck_tablet/launcher_screen.dart';
 import '../../../viewport/window_size.dart';
 import '../../previews.dart';
 
@@ -255,5 +256,8 @@ Widget phoneFramePreview() => const DeviceFrame(
 );
 
 @Preview(group: 'DeviceFrame', name: 'Tablet', wrapper: onWideWindow)
-Widget tabletFramePreview() =>
-    const DeviceFrame(device: .tablet, pose: .front, screen: SizedBox.shrink());
+Widget tabletFramePreview() => const DeviceFrame(
+  device: .tablet,
+  pose: .front,
+  screen: LauncherScreen(hasBeenSeen: true),
+);

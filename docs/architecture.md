@@ -7,10 +7,10 @@ at the origin, and each section has a body that orbits it, except the last,
 Credits, which frames the hole.
 
 - The scene fills the screen and stays fixed. The page scrolls over it.
-- The page has two parts. The Landing, the first screen, shows the whole
-  system. Below it, the reading screen, a panel that scrolls over the
-  scene, has the text of every section. While the visitor reads a section,
-  the scene frames its body.
+- The page has two parts. The Landing, two thirds of the window high,
+  shows the whole system. Below it, the reading screen scrolls over the
+  scene, with the text of every section in a panel or on cards. While the
+  visitor reads a section, the scene frames its body.
 - Two clocks move the system, and both can go back: orbit time moves the
   bodies along their orbits, and spin time turns them on their axes.
 - Content comes first: the page works fully while the scene loads, or if it
@@ -86,13 +86,13 @@ fragments do not yet move the scene.
   orientation of the Landing's navigation, and whether the sections are
   in a panel or on cards. Under 840 px wide, the Landing's line of bodies
   stands upright, with a quarter turn of roll.
-  The page gives the Landing a floor a little above the top of the
-  intro. The Landing's line moves up until the hole and the bodies are
-  above the floor, but no higher than the top of the screen. Where the
-  stars are, and how many there are, depend on a focal length of their
-  own. The window size class sets it too, so the sky keeps its stars when
-  the camera moves between framings, or when the window's size changes
-  within a class.
+  The Landing has a floor a little above the top of the reading screen.
+  The Landing's line moves up until the hole and the bodies are above the
+  floor, but no higher than the top of the screen. Where the stars are,
+  and how many there are, depend on a focal length of their own. The
+  window size class sets it too, so the sky keeps its stars when the
+  camera moves between framings, or when the window's size changes within
+  a class.
 - **Overlays are Flutter widgets,** such as the body titles and their
   leaders, placed by the CPU projection. It does not bend rays: the design
   keeps the bodies that have titles out of the region where the hole's
@@ -182,6 +182,8 @@ shaders/       the layers, and the shaders that bake their textures
   include/     the files that they include
     sky/       the sky's cube faces, panorama, image and stars
 fonts/         the two bundled fonts
+images/        the owner's photo, cut out, the picture of the scene's sky
+               behind it, and the photo that an app demo shows
 LICENSES/      the license texts of works by other authors, one file each,
                whose first line is the name of the work
 bench/, tool/  the performance tour and its driver, the recorder of the
@@ -314,9 +316,11 @@ The scroll offset picks the station that the scene shows: the Landing,
 then one for each section. Each station shows a still view over its own
 range of the scroll, and the ranges meet end to end.
 
-- **Where the station changes.** Beside the reading panel, halfway from
-  where a section leaves the view to where the next one arrives. On
-  cards, where a card's middle is at the view's middle.
+- **Where the station changes.** The Landing's station ends after a short
+  scroll: a tenth of the view's height. In the panel, the scene moves on to
+  the next section soon after that section's heading comes into view. With
+  cards, it moves on halfway down the current card. A tall card then covers
+  most of the scene, so the change hardly shows.
 - **What each station frames.** The Landing shows the whole system. A
   section's station shows its body: beside the panel, with part of the
   hole at the panel's edge; on cards, in the gap above the card. Credits
@@ -346,15 +350,15 @@ range of the scroll, and the ranges meet end to end.
   shows beside its entry's text; otherwise, and always for the tablet,
   between the heading and the text.
 - **A demo can play one short animation,** once per page load, when the
-  visitor has seen the device (`useHasBeenSeen`). Nothing else in a demo
-  moves by itself but the clock.
+  visitor has seen the device (`useHasBeenSeen`). A button in the demo can
+  play it again. Nothing else in a demo moves by itself but the clock.
 - **A demo can have a control,** which shows under the device
   (`AppDemo.control`). In the loyalty demo, it is a tuning scale on which
   the visitor picks the brand.
 - **The demos build after the page's first frame,** one per frame, so
   they do not delay the first paint. Until its turn, a device's screen is
   blank, and the device's size does not change when the demo builds.
-- **A drag on an interactive demo scrolls the demo first.** When the
+- **A drag on a demo with a list scrolls the list first.** When the
   demo's main list reaches either end, the rest of the drag scrolls the
   page. Without this, a device that fills most of a phone's window would
   trap the page. A fling goes on to the page only if the list was at that
@@ -437,17 +441,18 @@ almost none of the site's words.
 ## Accessibility and motion
 
 - **Reduced motion** (`MediaQuery.disableAnimations`): no arrival, no
-  drift, no sway, no highlight spin and no animation in an app demo, and
-  every station change is a crossfade.
+  drift, no sway, no highlight spin and no animation in an app demo,
+  every station change is a crossfade, and the sky behind the owner's
+  photo scrolls with the photo.
 - **All the site's text is on the reading screen,** as text with real
   headings, so screen readers and the keyboard reach all of it without the
   scene. Body titles are real, focusable links. The scene is decorative.
 - **The reading screen's text is selectable,** as on a web page, except
   in app demos: a demo is a picture of an app. Screen readers read one
-  label for each demo, and keyboard focus skips its buttons, which lead
-  nowhere. While the Landing shows, a layer over the reading screen takes
-  the pointer, so a click on the peek goes to About and a drag selects
-  nothing.
+  label for each demo, and keyboard focus skips its buttons, which change
+  nothing outside the demo. While the Landing shows, a layer over the
+  reading screen takes the pointer, so a click there scrolls to About and a
+  drag selects nothing.
 
 ## Credits
 
@@ -469,6 +474,9 @@ The site uses these works by other authors. Each one's license text is in
   pattern. <https://github.com/ashima/webgl-noise>, MIT.
 - **Pixel Planet Generator** by Deep-Fold: the site's icon.
   <https://deep-fold.itch.io/pixel-planet-generator>, MIT.
+- **Valles Marineris** by NASA/JPL/USGS: the wallpaper on the truck
+  tablet. <https://images.nasa.gov/details/PIA00422>, NASA media usage
+  guidelines.
 - **Saira** by the Saira Project Authors (Omnibus-Type): names and
   labels. <https://github.com/Omnibus-Type/Saira>, SIL OFL 1.1.
 - **Atkinson Hyperlegible Next** by the Atkinson Hyperlegible Next

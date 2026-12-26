@@ -25,6 +25,9 @@ class WindowSize {
   /// The height while the address bar is hidden, as CSS `100lvh`.
   final double largeHeight;
 
+  /// The rest of the window shows the top of the reading screen.
+  double get landingHeight => smallHeight * 2 / 3;
+
   WidthClass get widthClass => WidthClass.of(width);
 
   @override

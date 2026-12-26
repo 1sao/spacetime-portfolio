@@ -50,6 +50,7 @@ flutter:
     - shaders/sky_textures.frag
   assets:
     - LICENSES/
+    - images/
     # Only for flutter test, which compiles the shaders again only when a listed
     # asset changes. It ignores `platforms`, and the site is never built for
     # Linux, so no build includes these files.
