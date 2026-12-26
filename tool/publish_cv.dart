@@ -16,16 +16,15 @@ import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html;
 import 'package:spacetime_portfolio/cv/cv_files.dart';
 
-import 'src/run.dart';
+import 'src/upload_to_blob_store.dart';
 
 Future<void> main(List<String> arguments) async {
   final [htmlFile, pdfFile] = arguments;
   checkCvHtml(await File(htmlFile).readAsString());
-  // Refresh the store's ID and the access token in `.env.local`, because the
-  // token lasts only 12 hours.
-  await run('vercel', ['env', 'pull', '--yes']);
-  await _upload(pdfFile, to: cvPdfPath);
-  await _upload(htmlFile, to: cvHtmlPath);
+  await uploadToBlobStore([
+    (file: pdfFile, path: cvPdfPath),
+    (file: htmlFile, path: cvHtmlPath),
+  ]);
 }
 
 /// Throws a [FormatException] if [cvHtml] lacks an element that the site
@@ -47,18 +46,3 @@ extension on Element {
       .map((element) => element.selector)
       .where((selector) => querySelector(selector) == null);
 }
-
-Future<void> _upload(String file, {required String to}) => run('vercel', [
-  'blob',
-  'put',
-  file,
-  '--pathname',
-  to,
-  '--access',
-  'public',
-  '--force',
-  // Let browsers keep the files for only an hour, so that a new CV shows
-  // soon. Blob's default is a month.
-  '--cache-control-max-age',
-  '${const Duration(hours: 1).inSeconds}',
-]);
