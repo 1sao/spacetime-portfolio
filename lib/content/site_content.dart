@@ -1,7 +1,7 @@
 import 'content.dart';
 
 const List<Section> sections = [
-  Section(id: SectionId.about, title: 'About', descriptor: 'Who I am'),
+  Section(id: SectionId.about, title: 'About me', descriptor: 'Who I am'),
   Section(id: SectionId.work, title: 'Portfolio', descriptor: 'Best works'),
   Section(
     id: SectionId.personal,
