@@ -552,7 +552,7 @@ void main() {
 
       await tester.pressTab();
 
-      expect(tester.isFocused('ABOUT'), isTrue);
+      expect(tester.isFocused('ABOUT ME'), isTrue);
     });
   });
 

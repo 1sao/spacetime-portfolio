@@ -35,7 +35,7 @@ class Leader {
       bodyBox.center +
       lean.diagonal * ((bodyBox.width / 2 + _dotGap) * math.sqrt1_2);
 
-  static const _dotGap = 6.0;
+  static const _dotGap = 12.0;
 }
 
 /// The side of its body that a leader goes to.

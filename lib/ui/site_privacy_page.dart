@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../content/site_content.dart';
 import 'colors.dart';
 import 'reading/heading.dart';
 import 'reading/text_link.dart';
@@ -15,9 +16,6 @@ class SitePrivacyPage extends StatelessWidget {
   /// Relative to [SitePage.path], because the route is under it.
   static const path = 'privacy';
   static final uri = Uri(path: '${SitePage.path}$path');
-
-  /// Where visitors send questions about their data.
-  static const contactEmail = 'ihorpakharenko@gmail.com';
 
   static const _collectedData = [
     (
@@ -88,10 +86,7 @@ class SitePrivacyPage extends StatelessWidget {
                       crossAxisAlignment: .center,
                       children: [
                         const Text('Questions: '),
-                        TextLink(
-                          contactEmail,
-                          uri: Uri(scheme: 'mailto', path: contactEmail),
-                        ),
+                        TextLink(contactEmail.path, uri: contactEmail),
                       ],
                     ),
                   ],

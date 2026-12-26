@@ -1,7 +1,7 @@
 import 'content.dart';
 
 const List<Section> sections = [
-  Section(id: SectionId.about, title: 'About', descriptor: 'Who I am'),
+  Section(id: SectionId.about, title: 'About me', descriptor: 'Who I am'),
   Section(id: SectionId.work, title: 'Portfolio', descriptor: 'Best works'),
   Section(
     id: SectionId.personal,
@@ -15,6 +15,8 @@ const List<Section> sections = [
   ),
   Section(id: SectionId.credits, title: 'Credits'),
 ];
+
+final contactEmail = Uri(scheme: 'mailto', path: 'ihorpakharenko@gmail.com');
 
 const List<Credit> credits = [
   Credit(
@@ -58,6 +60,13 @@ const List<Credit> credits = [
     author: 'Deep-Fold',
     licenseName: 'MIT',
     licenseFile: 'pixel-planet-generator.txt',
+  ),
+  Credit(
+    workName: 'pixelarticons',
+    usage: 'Link icons',
+    author: 'Gerrit Halfmann',
+    licenseName: 'MIT',
+    licenseFile: 'pixelarticons.txt',
   ),
   Credit(
     workName: 'Valles Marineris',

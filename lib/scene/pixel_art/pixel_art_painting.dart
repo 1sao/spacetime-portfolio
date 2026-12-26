@@ -32,6 +32,8 @@ extension PixelArtPainting on SceneRenderer {
           artPixels.right.ceilToDouble(),
           artPixels.bottom.ceilToDouble(),
         ).rectsOutside([
+          // Draw one art pixel under each surface's edges, so that no gap shows
+          // there.
           for (final rect in hiddenRects) grid.toArtPixels(rect).deflate(1),
         ]);
     canvas
