@@ -119,6 +119,8 @@ fragments do not yet move the scene.
 lib/
   content/     the sections' ids, titles and descriptors, the contact email
                and the credits: data only
+  cv/          the CV: the parts that the site shows, the paths of its
+               files, and how it loads
   space/       plain Dart: the two clocks, the per-frame snapshot
     system/    the system: orbits, bodies and their looks
     camera/    the camera, projection and pick, and the vector math
@@ -187,7 +189,8 @@ images/        the owner's photo, cut out, the picture of the scene's sky
 LICENSES/      the license texts of works by other authors, one file each,
                whose first line is the name of the work
 bench/, tool/  the performance tour and its driver, the recorder of the
-               WebGL programs, and the site's build for Vercel
+               WebGL programs, the site's build for Vercel, and the
+               upload of the CV
 web/           the host page, the script that compiles those programs,
                the scripts that start Umami and catch early errors, their
                config, and the stub that names the WebAssembly source map
@@ -428,6 +431,9 @@ almost none of the site's words.
   compile. Record it again after a change to the shaders or to Flutter's
   version, because an old recording compiles programs that the app does
   not use.
+- **CV:** the CV's HTML and PDF are not in the repository. They are in a
+  public Vercel Blob store, and Vercel forwards `/cv/` to it, so a new CV
+  needs no commit and no deployment. `tool/publish_cv.dart` uploads it.
 
 ## Accessibility and motion
 

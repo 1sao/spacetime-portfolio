@@ -25,6 +25,9 @@ abstract final class SiteColors {
   /// The selected row of a list, as on the license page.
   static const selectedRow = Color(0xFF2D2922);
 
+  /// The background of a competency in the CV.
+  static const competencyTag = Color(0xFF28222C);
+
   /// Unlit ticks of a scale. Too dark for text.
   static const scaleTick = Color(0xFF4A4236);
 

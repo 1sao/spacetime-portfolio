@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:spacetime_portfolio/cv/cv_files.dart';
 
 import '../../tool/build_site.dart';
 
@@ -104,7 +105,7 @@ void main() {
       );
     });
 
-    test('forwards the Sentry and Umami paths before it serves files', () {
+    test('forwards the Sentry, Umami and CV paths before it serves files', () {
       final routes = routesOf(
         vercelConfig(sentryTunnel: Uri.parse('https://sentry.example/')),
       );
@@ -121,14 +122,16 @@ void main() {
         return null;
       }
 
-      // telemetry.js loads Umami's script, Umami posts its events, and the
-      // crash reports post to /tunnel.
+      // telemetry.js loads Umami's script, Umami posts its events, the
+      // crash reports post to /tunnel, and the app loads the CV.
       expect(
         {
           for (final path in [
             '/tunnel',
             '/insights/script.js',
             '/insights/api/send',
+            '/$cvHtmlPath',
+            '/$cvPdfPath',
           ])
             path: destinationOf(path),
         },
@@ -136,6 +139,8 @@ void main() {
           '/tunnel': 'https://sentry.example/',
           '/insights/script.js': 'https://cloud.umami.is/script.js',
           '/insights/api/send': 'https://gateway.umami.is/api/send',
+          '/$cvHtmlPath': '$cvStoreUrl/cv/\$1',
+          '/$cvPdfPath': '$cvStoreUrl/cv/\$1',
         },
       );
     });
@@ -158,16 +163,34 @@ void main() {
       );
     });
 
-    test('sends the isolation headers with every response', () {
-      final first = routesOf(vercelConfig(sentryTunnel: null)).first;
-      expect(first, {
-        'src': '/(.*)',
+    test('sends the isolation headers with every response but the CV', () {
+      final config = vercelConfig(sentryTunnel: null);
+      expect(routesOf(config).first, {
+        'src': anything,
         'headers': {
           'Cross-Origin-Opener-Policy': 'same-origin',
           'Cross-Origin-Embedder-Policy': 'require-corp',
         },
         'continue': true,
       });
+      final isolatedRoute = RegExp('^${sources(config).first}\$');
+      expect(
+        {
+          for (final path in [
+            '/',
+            '/privacy',
+            '/main.dart.wasm',
+            '/$cvPdfPath',
+          ])
+            path: isolatedRoute.hasMatch(path),
+        },
+        {
+          '/': true,
+          '/privacy': true,
+          '/main.dart.wasm': true,
+          '/$cvPdfPath': false,
+        },
+      );
     });
 
     test("serves the app's page for paths that are not files", () {

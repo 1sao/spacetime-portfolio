@@ -15,8 +15,14 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'src/run.dart';
+
 const _buildDir = 'build/web';
 const _outputDir = '.vercel/output';
+
+/// The Vercel Blob store that `/cv/` forwards to, and that
+/// `tool/publish_cv.dart` uploads the CV to.
+const cvStoreUrl = 'https://rk61nf20oca0cwg5.public.blob.vercel-storage.com';
 
 Future<void> main() async {
   Directory.current = File.fromUri(Platform.script).parent.parent;
@@ -37,7 +43,7 @@ Future<void> main() async {
     );
   }
 
-  await _run('flutter', [
+  await run('flutter', [
     'build',
     'web',
     '--wasm',
@@ -55,7 +61,7 @@ Future<void> main() async {
     ),
   );
   if (hasSentryToken) {
-    await _run('dart', ['run', 'sentry_dart_plugin']);
+    await run('dart', ['run', 'sentry_dart_plugin']);
     // Fail if the stub has no debug ID, because without it no WebAssembly
     // frame is readable in Sentry. The plugin only warns.
     final stub = await File('$_buildDir/stub.dart.js').readAsString();
@@ -120,7 +126,9 @@ Map<String, Object> vercelConfig({required Uri? sentryTunnel}) => {
   'version': 3,
   'routes': [
     {
-      'src': '/(.*)',
+      // Leave out the CV, because some browsers show an empty page instead of
+      // a PDF with these headers.
+      'src': '/(?!cv/).*',
       // Let skwasm draw on a thread of its own.
       'headers': {
         'Cross-Origin-Opener-Policy': 'same-origin',
@@ -166,25 +174,14 @@ Map<String, Object> vercelConfig({required Uri? sentryTunnel}) => {
       'methods': ['POST'],
       'dest': 'https://gateway.umami.is/api/send',
     },
+    // Serve the CV's HTML and PDF from the Blob store.
+    {'src': '/cv/(.*)', 'dest': '$cvStoreUrl/cv/\$1'},
     {'handle': 'filesystem'},
     // Serve the app's page for its routes, such as /licenses. A path with a
     // dot is a file, so a missing file stays a 404.
     {'src': '/[^.]*', 'dest': '/index.html'},
   ],
 };
-
-Future<void> _run(String executable, List<String> arguments) async {
-  stdout.writeln('\$ $executable ${arguments.join(' ')}');
-  final process = await Process.start(
-    executable,
-    arguments,
-    mode: ProcessStartMode.inheritStdio,
-  );
-  final exitCode = await process.exitCode;
-  if (exitCode != 0) {
-    throw ProcessException(executable, arguments, 'Failed', exitCode);
-  }
-}
 
 Future<void> _copyDirectory(
   Directory from,
