@@ -9,6 +9,7 @@ import 'package:spacetime_portfolio/scene/render/loading/scene_detail.dart';
 import 'package:spacetime_portfolio/scene/shots/landing_drag_shot_decorator_provider.dart';
 import 'package:spacetime_portfolio/space/camera/camera.dart';
 import 'package:spacetime_portfolio/space/frame_snapshot.dart';
+import 'package:spacetime_portfolio/ui/reading/heading.dart';
 
 import '../matchers.dart';
 import '../pump_app.dart';
@@ -41,7 +42,7 @@ void main() {
       return tester.camera.forward.angleTo(before);
     }
 
-    await tester.tap(find.text('About'));
+    await tester.tapAt(tester.getCenter(find.byType(Heading).first));
     for (var frame = 0; frame < 50; frame++) {
       await turnInNextFrame();
     }

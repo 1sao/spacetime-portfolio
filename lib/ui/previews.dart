@@ -15,8 +15,6 @@ import 'colors.dart';
 import 'theme.dart';
 import 'type.dart';
 
-/// A part of the reading screen on enamel, as on a phone and on a wide
-/// window.
 final class ReadingPreview extends MultiPreview {
   const ReadingPreview(this.group);
 
@@ -69,12 +67,18 @@ final class PhoneScreenPreview extends Preview {
     : super(group: group, wrapper: onPhoneScreen);
 }
 
+/// An app demo on a tablet's screen.
+final class TabletScreenPreview extends Preview {
+  const TabletScreenPreview(String group)
+    : super(group: group, wrapper: onTabletScreen);
+}
+
 const _phone = WindowSize(width: 390, smallHeight: 844, largeHeight: 844);
 const _wideWindow = WindowSize(width: 1280, smallHeight: 800, largeHeight: 800);
 
-Widget onPhone(Widget child) => _onEnamel(_phone, child);
+Widget onPhone(Widget child) => _onPanel(_phone, child);
 
-Widget onWideWindow(Widget child) => _onEnamel(_wideWindow, child);
+Widget onWideWindow(Widget child) => _onPanel(_wideWindow, child);
 
 Widget phonePage(Widget child) => _page(_phone, child);
 
@@ -88,10 +92,15 @@ Widget onPhoneScreen(Widget child) => _site(
   ),
 );
 
-Widget _onEnamel(WindowSize window, Widget child) => _site(
+Widget onTabletScreen(Widget child) => _site(
+  _wideWindow,
+  AndroidScreen(size: DeviceKind.tablet.screenSize, child: child),
+);
+
+Widget _onPanel(WindowSize window, Widget child) => _site(
   window,
   ColoredBox(
-    color: SiteColors.enamel,
+    color: SiteColors.panel,
     child: Padding(padding: const EdgeInsets.all(24), child: child),
   ),
 );

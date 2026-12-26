@@ -8,7 +8,7 @@ abstract final class SiteCorners {
   /// Buttons and other controls.
   static const control = BorderRadius.all(Radius.circular(6));
 
-  /// The reading screen and the time readout.
+  /// The reading screen.
   static const screen = BorderRadius.all(Radius.circular(10));
 
   /// A section's card on phones.

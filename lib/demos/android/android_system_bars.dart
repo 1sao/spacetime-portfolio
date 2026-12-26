@@ -1,7 +1,7 @@
-import 'dart:async';
-
-import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'android_clock.dart';
+import 'android_gesture_bar.dart';
 
 /// Android's status bar and gesture bar over [child], edge to edge, in the
 /// theme's ink.
@@ -9,8 +9,13 @@ import 'package:material_ui/material_ui.dart';
 /// [child] fills the whole screen and paints its own background under the
 /// bars. It gets the bars' heights as `MediaQuery` padding.
 class AndroidSystemBars extends StatelessWidget {
-  const AndroidSystemBars({super.key, required this.child});
+  const AndroidSystemBars({
+    super.key,
+    this.isInAirplaneMode = false,
+    required this.child,
+  });
 
+  final bool isInAirplaneMode;
   final Widget child;
 
   static const _statusBarHeight = 36.0;
@@ -37,14 +42,16 @@ class AndroidSystemBars extends StatelessWidget {
           left: 22,
           right: 22,
           height: _statusBarHeight,
-          child: _StatusBar(ink: ink),
+          child: _StatusBar(isInAirplaneMode: isInAirplaneMode, ink: ink),
         ),
         Positioned(
           left: 0,
           right: 0,
           bottom: 0,
           height: _gestureBarHeight,
-          child: _GestureBar(ink: ink),
+          child: Center(
+            child: AndroidGestureBar(size: const Size(108, 4), ink: ink),
+          ),
         ),
       ],
     );
@@ -52,15 +59,16 @@ class AndroidSystemBars extends StatelessWidget {
 }
 
 class _StatusBar extends StatelessWidget {
-  const _StatusBar({required this.ink});
+  const _StatusBar({required this.isInAirplaneMode, required this.ink});
 
+  final bool isInAirplaneMode;
   final Color ink;
 
   @override
   Widget build(BuildContext context) => Row(
     spacing: 4,
     children: [
-      _Clock(
+      AndroidClock(
         style: TextStyle(
           color: ink,
           fontSize: 13,
@@ -69,69 +77,16 @@ class _StatusBar extends StatelessWidget {
         ),
       ),
       const Spacer(),
-      for (final icon in const [
-        Icons.wifi,
-        Icons.signal_cellular_alt,
+      for (final icon in [
+        if (isInAirplaneMode)
+          Icons.airplanemode_active
+        else ...[
+          Icons.wifi,
+          Icons.signal_cellular_alt,
+        ],
         Icons.battery_5_bar,
       ])
         Icon(icon, size: 15, color: ink),
     ],
   );
-}
-
-/// The visitor's time in hours and minutes, as Android's status bar shows
-/// it.
-class _Clock extends HookWidget {
-  const _Clock({required this.style});
-
-  final TextStyle style;
-
-  @override
-  Widget build(BuildContext context) {
-    final time = useState(DateTime.now());
-    useEffect(() {
-      final nextMinuteTimer = Timer(
-        time.value.untilNextMinute,
-        () => time.value = DateTime.now(),
-      );
-      return nextMinuteTimer.cancel;
-    }, [time.value]);
-    final timeOfDay = TimeOfDay.fromDateTime(time.value);
-    final localizations = MaterialLocalizations.of(context);
-    return Text(
-      '${localizations.formatHour(timeOfDay)}:'
-      '${localizations.formatMinute(timeOfDay)}',
-      style: style,
-    );
-  }
-}
-
-class _GestureBar extends StatelessWidget {
-  const _GestureBar({required this.ink});
-
-  final Color ink;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: SizedBox(
-      width: 108,
-      height: 4,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: ink.withValues(alpha: 0.75),
-          borderRadius: .circular(2),
-        ),
-      ),
-    ),
-  );
-}
-
-extension on DateTime {
-  Duration get untilNextMinute =>
-      const Duration(minutes: 1) -
-      Duration(
-        seconds: second,
-        milliseconds: millisecond,
-        microseconds: microsecond,
-      );
 }

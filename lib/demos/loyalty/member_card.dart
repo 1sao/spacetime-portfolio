@@ -103,7 +103,10 @@ class _MemberPoints extends StatelessWidget {
     textBaseline: .alphabetic,
     spacing: 8,
     children: [
-      RollingPoints(LoyaltyContent.memberPoints, hasStarted: hasBeenSeen),
+      RollingPoints(
+        LoyaltyContent.memberPoints,
+        hasAnimationStarted: hasBeenSeen,
+      ),
       Text(LoyaltyContent.pointsUnit, style: TextTheme.of(context).titleSmall),
     ],
   );

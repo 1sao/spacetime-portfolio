@@ -15,8 +15,8 @@ import '../viewport/reading_panel.dart';
 import '../viewport/window_size.dart';
 import 'colors.dart';
 import 'corners.dart';
-import 'enamel.dart';
 import 'hooks.dart';
+import 'pixel_panel.dart';
 import 'previews.dart';
 import 'section_scroller.dart';
 import 'sections/about_section.dart';
@@ -38,11 +38,6 @@ class ReadingScreen extends HookConsumerWidget {
 
   /// The page measures itself again when it changes.
   final ValueListenable<double?> pageHeight;
-
-  static double landingPeekHeight(SectionLayout layout) => switch (layout) {
-    SectionLayout.panel => 116,
-    SectionLayout.cards => 92,
-  };
 
   static const _riseHeight = 6.0;
 
@@ -170,7 +165,7 @@ class _Panel extends StatelessWidget {
       alignment: Alignment.topLeft,
       child: _Selectable(
         cover: cover,
-        child: _EnamelSurface(
+        child: _PanelSurface(
           opaqueSurfaceRegistry: opaqueSurfaces,
           borderRadius: SiteCorners.screen,
           width: ReadingPanel.of(window.width).width,
@@ -188,7 +183,10 @@ class _Panel extends StatelessWidget {
                   const SizedBox(height: SiteSpacing.sectionGap),
                   const ColoredBox(
                     color: SiteColors.dividerLine,
-                    child: SizedBox(height: SiteSpacing.hairline),
+                    // Keep the edges hard. Without this, they blur where the
+                    // divider lies between two pixels of the screen.
+                    isAntiAlias: false,
+                    child: SizedBox(height: SiteSpacing.pixel),
                   ),
                   const SizedBox(height: _dividerToHeading),
                 ],
@@ -230,7 +228,7 @@ class _Cards extends StatelessWidget {
         spacing: 0.3 * window.smallHeight,
         children: [
           for (final section in sections)
-            _EnamelSurface(
+            _PanelSurface(
               opaqueSurfaceRegistry: opaqueSurfaces,
               borderRadius: SiteCorners.cardPhone,
               padding: const EdgeInsets.fromLTRB(22, 26, 22, 36),
@@ -242,8 +240,8 @@ class _Cards extends StatelessWidget {
   );
 }
 
-class _EnamelSurface extends StatelessWidget {
-  const _EnamelSurface({
+class _PanelSurface extends StatelessWidget {
+  const _PanelSurface({
     required this.opaqueSurfaceRegistry,
     required this.borderRadius,
     this.width,
@@ -261,11 +259,9 @@ class _EnamelSurface extends StatelessWidget {
   Widget build(BuildContext context) => OpaqueSurface(
     registry: opaqueSurfaceRegistry,
     borderRadius: borderRadius,
-    child: Container(
-      width: width,
-      padding: padding,
-      decoration: EnamelDecoration.panel(borderRadius: borderRadius),
-      child: child,
+    child: CustomPaint(
+      painter: const PixelPanelPainter(),
+      child: Container(width: width, padding: padding, child: child),
     ),
   );
 }
@@ -287,8 +283,9 @@ class _Selectable extends StatelessWidget {
   );
 }
 
-/// A click on the peek goes to About and selects no text. The cover
-/// handles only taps, so a swipe on it still scrolls the page.
+/// While the Landing shows, a click on the reading screen goes to About and
+/// selects no text. The cover handles only taps, so a swipe on it still
+/// scrolls the page.
 class _LandingCover extends StatelessWidget {
   const _LandingCover({required this.onHover, required this.onTap});
 
