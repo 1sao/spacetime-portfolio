@@ -404,10 +404,11 @@ almost none of the site's words.
   these files. Without the hash, a browser that restores an old tab after a
   deploy can take some of the app's files from its cache and the rest from
   the new build, and the app does not start.
-- **A failed start:** when the app's files do not load,
-  `web/flutter_bootstrap.js` reloads the page once. If they fail again, the
-  loading notice says so and offers a reload. Before each deploy,
-  `tool/check_start.dart` checks this and a normal start in Chrome.
+- **A stuck site:** when Flutter does not start, or the browser loses the
+  WebGL context in the middle of a frame, `web/flutter_bootstrap.js` reloads
+  the page once. If that does not help, or the page is still loading after 30
+  seconds in a visible tab, the loading notice offers a reload. Before each
+  deploy, `tool/check_start.dart` checks this and a normal start in Chrome.
 - **Config:** the build overwrites its copy of `web/telemetry_config.js`
   with the Sentry DSN and the Umami website ID. The committed file sets
   `null`, so in development and tests nothing is reported. Previews

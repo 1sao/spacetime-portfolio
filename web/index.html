@@ -83,7 +83,7 @@
       animation: loading-notice-pulse 1.2s ease-in-out infinite alternate;
     }
 
-    /* Shows in place of the text above when the app's files do not load. */
+    /* Shows in place of the text above when the site is stuck. */
     #loading-notice p {
       display: none;
       margin: 24px;
@@ -103,15 +103,15 @@
       cursor: pointer;
     }
 
-    #loading-notice.has-failed {
+    #loading-notice.offers-reload {
       pointer-events: auto;
     }
 
-    #loading-notice.has-failed > div {
+    #loading-notice.offers-reload > div {
       display: none;
     }
 
-    #loading-notice.has-failed > p {
+    #loading-notice.offers-reload > p {
       display: block;
     }
 
@@ -134,10 +134,27 @@
   <div id="loading-notice" role="status">
     <div><span>Loading</span></div>
     <p>
-      The site did not load.
+      The site seems to be stuck.
       <button type="button" onclick="location.reload()">Reload</button>
     </p>
   </div>
+  <!-- Offer a reload after 30 seconds of loading, because a download can stall
+       without an error. Count only while the tab is visible, because a hidden
+       tab draws no frames, so the app cannot finish loading there. This script
+       comes before the others, because they can stall too. -->
+  <script>
+    {
+      let visibleSeconds = 0;
+      const timer = setInterval(() => {
+        if (document.hidden || ++visibleSeconds < 30) return;
+        clearInterval(timer);
+        const notice = document.getElementById('loading-notice');
+        if (!notice) return;
+        notice.classList.add('offers-reload');
+        reportError(new Error('The site is still loading after 30 seconds.'));
+      }, 1000);
+    }
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
