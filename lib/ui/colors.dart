@@ -22,8 +22,11 @@ abstract final class SiteColors {
   /// The divider between sections on the reading screen.
   static const dividerLine = Color(0xFF3D372E);
 
-  /// The divider under each link of a list.
-  static const linkDividerLine = Color(0xFF2D2922);
+  /// The selected row of a list, as on the license page.
+  static const selectedRow = Color(0xFF2D2922);
+
+  /// The background of a competency in the CV.
+  static const competencyTag = Color(0xFF28222C);
 
   /// Unlit ticks of a scale. Too dark for text.
   static const scaleTick = Color(0xFF4A4236);
@@ -34,10 +37,10 @@ abstract final class SiteColors {
   /// Body text.
   static const readingCream = Color(0xFFE3D8C0);
 
-  /// Hovered descriptors.
+  /// The descriptors under the body titles.
   static const softCream = Color(0xFFCFC4AB);
 
-  /// Labels, meta lines and title descriptors.
+  /// List labels and entry details.
   static const dialGray = Color(0xFFA99D84);
 
   /// The drag hint and the notes under app demos: the lowest text tone.

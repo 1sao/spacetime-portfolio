@@ -5,6 +5,11 @@ A portfolio as one scrolling page over a live star system, in Flutter web.
 Read `docs/architecture.md` before changing code. Its "Rules",
 "Structure", "Libraries and state" and "Routing" sections are binding.
 
+Change that doc only when a layer, a rule, a library or an outside service
+is added, changed or removed, or for a decision that the code cannot
+explain. Leave out how a feature behaves and how a class works: the code
+shows them.
+
 ## Conventions
 
 - A boolean variable, field or getter reads as a yes-or-no question, with
