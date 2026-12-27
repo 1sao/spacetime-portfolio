@@ -28,7 +28,7 @@ class WebsiteScreen extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final screenshot = ref.watch(siteScreenshotProvider).value;
-    final renew = ref.watch(siteScreenshotProvider.notifier).renew;
+    final renewScreenshot = ref.watch(siteScreenshotProvider.notifier).renew;
     final oldScreenshot = useState<ui.Image?>(null);
     final fade = useAnimationController(duration: _fadeTime, initialValue: 1);
 
@@ -46,7 +46,7 @@ class WebsiteScreen extends HookConsumerWidget {
 
     Future<void> renewWithFade() async {
       final old = screenshot?.clone();
-      await renew();
+      await renewScreenshot();
       if (!context.mounted) return old?.dispose();
       removeOldScreenshot();
       oldScreenshot.value = old;
@@ -66,19 +66,19 @@ class WebsiteScreen extends HookConsumerWidget {
     );
     final interval = isPageStill ? _intervalAtRest : intervalWhileScrolling;
     useEffect(() {
-      if (isVisible) unawaited(renew());
+      if (isVisible) unawaited(renewScreenshot());
       return null;
     }, [isVisible]);
     useEffect(() {
       if (!isVisible || !isPageStill) return null;
       final isPausedInScroll = intervalWhileScrolling == null;
       final hasFade = isPausedInScroll && !isMotionReduced;
-      unawaited(hasFade ? renewWithFade() : renew());
+      unawaited(hasFade ? renewWithFade() : renewScreenshot());
       return null;
     }, [isVisible, isPageStill, isMotionReduced ? windowSize : null]);
     useEffect(() {
       if (!isVisible || isMotionReduced || interval == null) return null;
-      return Timer.periodic(interval, (_) => renew()).cancel;
+      return Timer.periodic(interval, (_) => renewScreenshot()).cancel;
     }, [isVisible, isMotionReduced, interval]);
 
     return Stack(
