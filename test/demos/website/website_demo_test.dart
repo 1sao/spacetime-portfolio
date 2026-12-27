@@ -149,7 +149,7 @@ void main() {
   );
 
   for (final (isMotionReduced, name) in [
-    (false, 'the first screenshot after a scroll fades in over the old one'),
+    (false, 'each screenshot fades in over the old one'),
     (true, 'with reduced motion, no screenshot fades in'),
   ]) {
     testWidgets(name, (tester) async {
@@ -168,6 +168,9 @@ void main() {
 
       await _pumpFrames(tester, const Duration(milliseconds: 160));
       expect(_shownScreenshots(tester), 1);
+
+      await _pumpFrames(tester, const Duration(milliseconds: 300));
+      expect(_shownScreenshots(tester), isMotionReduced ? 1 : 2);
 
       await tester.pumpWidget(const SizedBox());
       expect(screenshotTaker.hasOpenScreenshots, isFalse);

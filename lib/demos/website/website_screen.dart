@@ -45,7 +45,7 @@ class WebsiteScreen extends HookConsumerWidget {
     }, const []);
 
     Future<void> renewWithFade() async {
-      final old = screenshot?.clone();
+      final old = ref.read(siteScreenshotProvider).value?.clone();
       await renewScreenshot();
       if (!context.mounted) return old?.dispose();
       removeOldScreenshot();
@@ -64,21 +64,21 @@ class WebsiteScreen extends HookConsumerWidget {
       isFirefoxOrWebKit:
           ref.watch(isFirefoxProvider) || ref.watch(isWebKitProvider),
     );
+    final hasFade = intervalWhileScrolling == null && !isMotionReduced;
+    final renew = hasFade ? renewWithFade : renewScreenshot;
     final interval = isPageStill ? _intervalAtRest : intervalWhileScrolling;
     useEffect(() {
-      if (isVisible) unawaited(renewScreenshot());
+      if (isVisible) unawaited(renew());
       return null;
     }, [isVisible]);
     useEffect(() {
       if (!isVisible || !isPageStill) return null;
-      final isPausedInScroll = intervalWhileScrolling == null;
-      final hasFade = isPausedInScroll && !isMotionReduced;
-      unawaited(hasFade ? renewWithFade() : renewScreenshot());
+      unawaited(renew());
       return null;
     }, [isVisible, isPageStill, isMotionReduced ? windowSize : null]);
     useEffect(() {
       if (!isVisible || isMotionReduced || interval == null) return null;
-      return Timer.periodic(interval, (_) => renewScreenshot()).cancel;
+      return Timer.periodic(interval, (_) => renew()).cancel;
     }, [isVisible, isMotionReduced, interval]);
 
     return Stack(
