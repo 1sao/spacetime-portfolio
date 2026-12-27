@@ -1,7 +1,7 @@
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../demos/website/has_site_screenshot_failed.dart';
+import '../../demos/website/site_screenshot.dart';
 import '../../demos/website/website_demo.dart';
 import '../reading/app_demo/placeholder_demo.dart';
 import '../reading/body_text.dart';
@@ -21,7 +21,7 @@ class PersonalSection extends ConsumerWidget {
       Entry(
         title: 'This website',
         details: '[Year] · [Stack]',
-        demo: ref.watch(hasSiteScreenshotFailedProvider)
+        demo: ref.watch(siteScreenshotProvider.select((it) => it.hasError))
             ? null
             : const WebsiteDemo(),
         children: const [BodyText('[Why I made it and what I learned.]')],

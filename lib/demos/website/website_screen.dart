@@ -13,9 +13,8 @@ import '../../utils/still_value.dart';
 import '../../viewport/lifecycle_resumed.dart';
 import '../../viewport/motion.dart';
 import '../../viewport/window_size.dart';
-import 'has_site_screenshot_failed.dart';
 import 'is_partly_in_view.dart';
-import 'site_screenshot_taker.dart';
+import 'site_screenshot.dart';
 
 /// Shows a screenshot of the whole site, and renews it while the visitor can
 /// see it. With reduced motion, renews it only when the page comes to rest or
@@ -23,13 +22,13 @@ import 'site_screenshot_taker.dart';
 class WebsiteScreen extends HookConsumerWidget {
   const WebsiteScreen({super.key});
 
-  static const _maxScreenshotSide = 1280;
   static const _fadeTime = Duration(milliseconds: 200);
   static const _intervalAtRest = Duration(milliseconds: 500);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final screenshot = useState<ui.Image?>(null);
+    final screenshot = ref.watch(siteScreenshotProvider).value;
+    final renew = ref.watch(siteScreenshotProvider.notifier).renew;
     final oldScreenshot = useState<ui.Image?>(null);
     final fade = useAnimationController(duration: _fadeTime, initialValue: 1);
 
@@ -42,39 +41,16 @@ class WebsiteScreen extends HookConsumerWidget {
       fade.addStatusListener((status) {
         if (status.isCompleted) removeOldScreenshot();
       });
-      return () {
-        screenshot.value?.dispose();
-        oldScreenshot.value?.dispose();
-      };
+      return () => oldScreenshot.value?.dispose();
     }, const []);
-    final isTakingScreenshot = useRef(false);
 
-    Future<void> takeScreenshot({bool hasFade = false}) async {
-      if (isTakingScreenshot.value) return;
-      isTakingScreenshot.value = true;
-      try {
-        final takeSiteScreenshot = ref.read(siteScreenshotTakerProvider);
-        final newScreenshot = await takeSiteScreenshot(
-          maxSide: _maxScreenshotSide,
-        );
-        if (!context.mounted) return newScreenshot.dispose();
-        removeOldScreenshot();
-        oldScreenshot.value = screenshot.value;
-        screenshot.value = newScreenshot;
-        if (hasFade) {
-          unawaited(fade.forward(from: 0));
-        } else {
-          fade.value = 1;
-          removeOldScreenshot();
-        }
-      } on Object catch (error, stackTrace) {
-        if (!context.mounted) return;
-        ref
-            .read(hasSiteScreenshotFailedProvider.notifier)
-            .fail(error, stackTrace);
-      } finally {
-        isTakingScreenshot.value = false;
-      }
+    Future<void> renewWithFade() async {
+      final old = screenshot?.clone();
+      await renew();
+      if (!context.mounted) return old?.dispose();
+      removeOldScreenshot();
+      oldScreenshot.value = old;
+      unawaited(fade.forward(from: 0));
     }
 
     final isVisible =
@@ -90,20 +66,19 @@ class WebsiteScreen extends HookConsumerWidget {
     );
     final interval = isPageStill ? _intervalAtRest : intervalWhileScrolling;
     useEffect(() {
-      // Take the first screenshot before the visitor gets here. Without this, a
-      // failure removes the demo while the visitor looks at it.
-      if (isVisible || screenshot.value == null) unawaited(takeScreenshot());
+      if (isVisible) unawaited(renew());
       return null;
     }, [isVisible]);
     useEffect(() {
       if (!isVisible || !isPageStill) return null;
       final isPausedInScroll = intervalWhileScrolling == null;
-      unawaited(takeScreenshot(hasFade: isPausedInScroll && !isMotionReduced));
+      final hasFade = isPausedInScroll && !isMotionReduced;
+      unawaited(hasFade ? renewWithFade() : renew());
       return null;
     }, [isVisible, isPageStill, isMotionReduced ? windowSize : null]);
     useEffect(() {
       if (!isVisible || isMotionReduced || interval == null) return null;
-      return Timer.periodic(interval, (_) => takeScreenshot()).cancel;
+      return Timer.periodic(interval, (_) => renew()).cancel;
     }, [isVisible, isMotionReduced, interval]);
 
     return Stack(
@@ -115,7 +90,7 @@ class WebsiteScreen extends HookConsumerWidget {
           filterQuality: .medium,
         ),
         RawImage(
-          image: screenshot.value,
+          image: screenshot,
           opacity: fade,
           fit: .cover,
           filterQuality: .medium,

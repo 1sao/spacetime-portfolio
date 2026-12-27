@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'dart:ui_web' as ui_web;
 
-import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
 import '../utils/coerce.dart';
@@ -12,6 +12,8 @@ import '../utils/coerce.dart';
 /// Takes a screenshot of the site as it is now, and shrinks it so that no side
 /// is longer than [maxSide] pixels. The caller disposes it.
 Future<ui.Image> takeSiteScreenshot({required int maxSide}) async {
+  // Wait for Flutter's first frame, because it adds the canvas to the page.
+  await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
   await _nextFrameDrawn();
   final canvas = _siteCanvas;
   final scale = (maxSide / math.max(canvas.width, canvas.height)).coerceAtMost(
@@ -36,7 +38,7 @@ Future<ui.Image> takeSiteScreenshot({required int maxSide}) async {
 // Safari and Firefox, which clear the canvas after they show a frame.
 Future<void> _nextFrameDrawn() {
   final frameDrawn = Completer<void>();
-  SchedulerBinding.instance.scheduleFrame();
+  WidgetsBinding.instance.scheduleFrame();
   web.window.requestAnimationFrame(
     ((JSNumber _) => frameDrawn.complete()).toJS,
   );

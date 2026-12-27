@@ -164,13 +164,13 @@ void main() {
       position.jumpTo(position.pixels - 20);
       await _pumpFrames(tester, const Duration(milliseconds: 300));
 
-      expect(screenshotTaker.liveCount, isMotionReduced ? 1 : 2);
+      expect(_shownScreenshots(tester), isMotionReduced ? 1 : 2);
 
       await _pumpFrames(tester, const Duration(milliseconds: 160));
-      expect(screenshotTaker.liveCount, 1);
+      expect(_shownScreenshots(tester), 1);
 
       await tester.pumpWidget(const SizedBox());
-      expect(screenshotTaker.liveCount, 0);
+      expect(screenshotTaker.hasOpenScreenshots, isFalse);
     });
   }
 
@@ -178,7 +178,7 @@ void main() {
     tester,
   ) async {
     final image = (await tester.runAsync(
-      () => createTestImage(width: 8, height: 5),
+      () => createTestImage(width: 8, height: 5, cache: false),
     ))!;
     final screenshot = Completer<ui.Image>();
     await _pumpSection(
@@ -200,25 +200,33 @@ class _CountingScreenshotTaker {
 
   static Future<_CountingScreenshotTaker> create(WidgetTester tester) async {
     final image = (await tester.runAsync(
-      () => createTestImage(width: 8, height: 5),
+      () => createTestImage(width: 8, height: 5, cache: false),
     ))!;
     addTearDown(image.dispose);
     return _CountingScreenshotTaker._(image);
   }
 
   final ui.Image _image;
-  final _clones = <ui.Image>[];
   int count = 0;
 
-  int get liveCount => _clones.where((clone) => !clone.debugDisposed).length;
+  bool get hasOpenScreenshots =>
+      _image.debugGetOpenHandleStackTraces()!.length > 1;
 
   Future<ui.Image> take({required int maxSide}) async {
     count++;
-    final clone = _image.clone();
-    _clones.add(clone);
-    return clone;
+    return _image.clone();
   }
 }
+
+int _shownScreenshots(WidgetTester tester) => tester
+    .widgetList<RawImage>(
+      find.descendant(
+        of: find.byType(WebsiteScreen),
+        matching: find.byType(RawImage),
+      ),
+    )
+    .where((it) => it.image != null)
+    .length;
 
 ScrollPosition _scrollPosition(WidgetTester tester) =>
     tester.state<ScrollableState>(find.byType(Scrollable).first).position;
