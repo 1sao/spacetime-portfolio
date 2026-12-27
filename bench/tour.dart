@@ -18,6 +18,7 @@ import 'package:spacetime_portfolio/scene/framing/reading_screen_geometry.dart';
 import 'package:spacetime_portfolio/scene/page_scroll.dart';
 import 'package:spacetime_portfolio/scene/render/layered_scene_renderer.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_detail.dart';
+import 'package:spacetime_portfolio/scene/render/loading/scene_shown.dart';
 import 'package:spacetime_portfolio/scene/shots/shot_decorators_provider.dart';
 import 'package:spacetime_portfolio/viewport/lifecycle_resumed.dart';
 import 'package:web/web.dart' as web;
@@ -152,6 +153,10 @@ class _Tour {
     if (!web.window.crossOriginIsolated) _sceneMs = _sinceNavigationMs;
     _downloadedBytesToScene = _downloadedBytes;
     await SchedulerBinding.instance.endOfFrames(_warmUpFrames);
+    // The arrival starts once the scene is shown.
+    while (!_container.read(isSceneShownProvider(SceneDetail.full))) {
+      await SchedulerBinding.instance.endOfFrame;
+    }
     await _sceneAtRest();
     await _measure('Landing');
     await _measureScroll();

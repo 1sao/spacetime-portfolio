@@ -7,6 +7,8 @@ import 'package:vector_math/vector_math_64.dart' show Vector2;
 import '../browser/firefox.dart';
 import '../debug/debug_panel.dart';
 import '../scene/page_scroll.dart';
+import '../scene/render/loading/scene_detail.dart';
+import '../scene/render/loading/scene_shown.dart';
 import '../scene/render/opaque_surface.dart';
 import '../scene/scene_view.dart';
 import '../scene/shots/cursor_position.dart';
@@ -29,9 +31,10 @@ class SitePage extends HookConsumerWidget {
     final opaqueSurfaces = useMemoized(OpaqueSurfaceRegistry.new);
     final pageHeight = useValueNotifier<double?>(null);
     final impressions = ref.watch(pageImpressionsProvider);
-    // Count the page as hidden while another page, such as SitePrivacyPage,
-    // covers it: SitePage stays built under that page.
+    // Count the page as hidden while the loading notice covers it, or another
+    // page, such as SitePrivacyPage: SitePage stays built under that page.
     final isPageVisible =
+        ref.watch(isSceneShownProvider(SceneDetail.hole)) &&
         ref.watch(isLifecycleResumedProvider) &&
         (ModalRoute.isCurrentOf(context) ?? true);
     useEffect(() {
