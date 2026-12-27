@@ -18,6 +18,7 @@ import '../viewport/window_size.dart';
 import 'landing.dart';
 import 'page_focus_scope.dart';
 import 'reading_screen.dart';
+import 'reading_screen_warm_up.dart';
 import 'smooth_wheel_scroll.dart';
 
 class SitePage extends HookConsumerWidget {
@@ -30,6 +31,7 @@ class SitePage extends HookConsumerWidget {
     final window = ref.watch(windowSizeProvider);
     final opaqueSurfaces = useMemoized(OpaqueSurfaceRegistry.new);
     final pageHeight = useValueNotifier<double?>(null);
+    final readingScreenKey = useMemoized(GlobalKey.new);
     final impressions = ref.watch(pageImpressionsProvider);
     // Count the page as hidden while the loading notice covers it, or another
     // page, such as SitePrivacyPage: SitePage stays built under that page.
@@ -49,6 +51,7 @@ class SitePage extends HookConsumerWidget {
         body: _CursorArea(
           child: Stack(
             children: [
+              ReadingScreenWarmUp(readingScreenKey: readingScreenKey),
               Positioned(
                 top: 0,
                 left: 0,
@@ -71,9 +74,12 @@ class SitePage extends HookConsumerWidget {
                     child: Column(
                       children: [
                         const Landing(),
-                        ReadingScreen(
-                          opaqueSurfaces: opaqueSurfaces,
-                          pageHeight: pageHeight,
+                        StackableRepaintBoundary(
+                          key: readingScreenKey,
+                          child: ReadingScreen(
+                            opaqueSurfaces: opaqueSurfaces,
+                            pageHeight: pageHeight,
+                          ),
                         ),
                       ],
                     ),
