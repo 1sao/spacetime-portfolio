@@ -24,7 +24,7 @@ class Entry extends HookConsumerWidget {
 
   final String title;
   final String details;
-  final AppDemo demo;
+  final AppDemo? demo;
   final List<Widget> children;
 
   static const _demoGap = 40.0;
@@ -43,21 +43,22 @@ class Entry extends HookConsumerWidget {
         Text(details, style: type.entryDetails),
       ],
     );
+    final text = Column(
+      crossAxisAlignment: .start,
+      spacing: SiteSpacing.paragraph,
+      children: [header, ...children],
+    );
+    final demo = this.demo;
     // Keep the demo's state when it moves between the row and the column.
     final demoViewKey = useMemoized(GlobalKey.new);
+    if (demo == null) return text;
     final demoView = AppDemoView(key: demoViewKey, demo: demo);
     return switch (DemoPlacement.of(widthClass, demo.device)) {
       .beside => Row(
         crossAxisAlignment: .start,
         spacing: _demoGap,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: .start,
-              spacing: SiteSpacing.paragraph,
-              children: [header, ...children],
-            ),
-          ),
+          Expanded(child: text),
           demoView,
         ],
       ),

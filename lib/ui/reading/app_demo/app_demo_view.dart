@@ -31,6 +31,8 @@ class AppDemoView extends HookConsumerWidget {
     final isInteractive =
         demo.isInteractive && demo.device.isUsableAt(widthClass);
     final pose = DevicePose.of(widthClass.sectionLayout, demo.device);
+    final screenSize = ref.watch(windowSizeProvider.select(demo.screenSizeIn));
+    final frameSize = DeviceFrame.sizeOf(demo.device, pose, screenSize);
     final deviceKey = useMemoized(GlobalKey.new);
     final hasBeenSeen = useHasBeenSeen(deviceKey);
     final screen = LateBuild(
@@ -42,10 +44,10 @@ class AppDemoView extends HookConsumerWidget {
         builder: (context, constraints) {
           final scale = demo.device.fittedScale(
             widthClass: widthClass,
-            pose: pose,
+            frameWidth: frameSize.width,
             maxWidth: constraints.maxWidth,
           );
-          final deviceSize = DeviceFrame.sizeOf(demo.device, pose) * scale;
+          final deviceSize = frameSize * scale;
           return SizedBox(
             width: deviceSize.width,
             child: Column(
@@ -66,6 +68,7 @@ class AppDemoView extends HookConsumerWidget {
                         child: DeviceFrame(
                           device: demo.device,
                           pose: pose,
+                          screenSize: screenSize,
                           screen: isInteractive
                               ? WheelLatch(
                                   child: DragHandOver(

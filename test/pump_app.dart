@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:riverpod/misc.dart' show Override;
 import 'package:spacetime_portfolio/app.dart';
+import 'package:spacetime_portfolio/demos/website/site_copier.dart';
 import 'package:spacetime_portfolio/router.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_textures.dart';
 import 'package:spacetime_portfolio/viewport/lifecycle_resumed.dart';
@@ -45,6 +47,7 @@ Future<void> pumpApp(
         isLifecycleResumedProvider.overrideWithBuild(
           (_, _) => isLifecycleResumed,
         ),
+        _siteCopyNeverEnds,
         if (fakeBodies) ...fakeOverrides,
         ...overrides,
       ],
@@ -55,6 +58,12 @@ Future<void> pumpApp(
 
 final sceneNeverLoads = sceneTexturesProvider.overrideWith(
   (ref) => Completer<SceneTextures>().future,
+);
+
+// Keep the website demo on the page. Without this, its copy fails, because the
+// tests do not run in a browser, and the failure removes the demo.
+final _siteCopyNeverEnds = siteCopierProvider.overrideWithValue(
+  ({required maxSide}) => Completer<ui.Image>().future,
 );
 
 /// The app's state, for a test that [pumpApp] started.
