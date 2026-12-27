@@ -9,9 +9,9 @@ import 'package:web/web.dart' as web;
 
 import '../utils/coerce.dart';
 
-/// Takes a picture of what the site shows now, and shrinks it so that no side
+/// Takes a screenshot of the site as it is now, and shrinks it so that no side
 /// is longer than [maxSide] pixels. The caller disposes it.
-Future<ui.Image> copySite({required int maxSide}) async {
+Future<ui.Image> takeSiteScreenshot({required int maxSide}) async {
   await _nextFrameDrawn();
   final canvas = _siteCanvas;
   final scale = (maxSide / math.max(canvas.width, canvas.height)).coerceAtMost(
@@ -32,8 +32,8 @@ Future<ui.Image> copySite({required int maxSide}) async {
 }
 
 // Ask for Flutter's frame first, because the browser runs these callbacks in
-// the order of the requests. Without this wait, the copy is empty in Safari and
-// Firefox, which clear the canvas after they show a frame.
+// the order of the requests. Without this wait, the screenshot is empty in
+// Safari and Firefox, which clear the canvas after they show a frame.
 Future<void> _nextFrameDrawn() {
   final frameDrawn = Completer<void>();
   SchedulerBinding.instance.scheduleFrame();

@@ -16,7 +16,7 @@ class WebsiteDemo extends AppDemo {
   DeviceKind get device => .tablet;
 
   @override
-  Size screenSizeIn(WindowSize window) => applyBoxFit(
+  Size screenSizeFor(WindowSize window) => applyBoxFit(
     .contain,
     Size(window.width, window.smallHeight),
     device.screenSize,

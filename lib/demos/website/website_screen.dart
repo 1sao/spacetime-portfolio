@@ -13,65 +13,67 @@ import '../../utils/still_value.dart';
 import '../../viewport/lifecycle_resumed.dart';
 import '../../viewport/motion.dart';
 import '../../viewport/window_size.dart';
-import 'has_site_copy_failed.dart';
+import 'has_site_screenshot_failed.dart';
 import 'is_partly_in_view.dart';
-import 'site_copier.dart';
+import 'site_screenshot_taker.dart';
 
-/// Shows a copy of the whole site, and renews it while the visitor can see it.
-/// With reduced motion, renews it only when the page comes to rest or the
-/// window changes its size.
+/// Shows a screenshot of the whole site, and renews it while the visitor can
+/// see it. With reduced motion, renews it only when the page comes to rest or
+/// the window changes its size.
 class WebsiteScreen extends HookConsumerWidget {
   const WebsiteScreen({super.key});
 
-  static const _maxCopySide = 1280;
+  static const _maxScreenshotSide = 1280;
   static const _fadeTime = Duration(milliseconds: 200);
   static const _intervalAtRest = Duration(milliseconds: 500);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final copy = useState<ui.Image?>(null);
-    final oldCopy = useState<ui.Image?>(null);
+    final screenshot = useState<ui.Image?>(null);
+    final oldScreenshot = useState<ui.Image?>(null);
     final fade = useAnimationController(duration: _fadeTime, initialValue: 1);
 
-    void removeOldCopy() {
-      oldCopy.value?.dispose();
-      oldCopy.value = null;
+    void removeOldScreenshot() {
+      oldScreenshot.value?.dispose();
+      oldScreenshot.value = null;
     }
 
     useEffect(() {
       fade.addStatusListener((status) {
-        if (status.isCompleted) removeOldCopy();
+        if (status.isCompleted) removeOldScreenshot();
       });
       return () {
-        copy.value?.dispose();
-        oldCopy.value?.dispose();
+        screenshot.value?.dispose();
+        oldScreenshot.value?.dispose();
       };
     }, const []);
-    final isCopying = useRef(false);
+    final isTakingScreenshot = useRef(false);
 
-    Future<void> takeCopy({bool hasFade = false}) async {
-      if (isCopying.value) return;
-      isCopying.value = true;
+    Future<void> takeScreenshot({bool hasFade = false}) async {
+      if (isTakingScreenshot.value) return;
+      isTakingScreenshot.value = true;
       try {
-        final copySite = ref.read(siteCopierProvider);
-        final newCopy = await Future.sync(
-          () => copySite(maxSide: _maxCopySide),
+        final takeSiteScreenshot = ref.read(siteScreenshotTakerProvider);
+        final newScreenshot = await takeSiteScreenshot(
+          maxSide: _maxScreenshotSide,
         );
-        if (!context.mounted) return newCopy.dispose();
-        removeOldCopy();
-        oldCopy.value = copy.value;
-        copy.value = newCopy;
+        if (!context.mounted) return newScreenshot.dispose();
+        removeOldScreenshot();
+        oldScreenshot.value = screenshot.value;
+        screenshot.value = newScreenshot;
         if (hasFade) {
           unawaited(fade.forward(from: 0));
         } else {
           fade.value = 1;
-          removeOldCopy();
+          removeOldScreenshot();
         }
       } on Object catch (error, stackTrace) {
         if (!context.mounted) return;
-        ref.read(hasSiteCopyFailedProvider.notifier).fail(error, stackTrace);
+        ref
+            .read(hasSiteScreenshotFailedProvider.notifier)
+            .fail(error, stackTrace);
       } finally {
-        isCopying.value = false;
+        isTakingScreenshot.value = false;
       }
     }
 
@@ -88,28 +90,32 @@ class WebsiteScreen extends HookConsumerWidget {
     );
     final interval = isPageStill ? _intervalAtRest : intervalWhileScrolling;
     useEffect(() {
-      // Take the first copy before the visitor gets here. Without this, a
+      // Take the first screenshot before the visitor gets here. Without this, a
       // failure removes the demo while the visitor looks at it.
-      if (isVisible || copy.value == null) unawaited(takeCopy());
+      if (isVisible || screenshot.value == null) unawaited(takeScreenshot());
       return null;
     }, [isVisible]);
     useEffect(() {
       if (!isVisible || !isPageStill) return null;
       final isPausedInScroll = intervalWhileScrolling == null;
-      unawaited(takeCopy(hasFade: isPausedInScroll && !isMotionReduced));
+      unawaited(takeScreenshot(hasFade: isPausedInScroll && !isMotionReduced));
       return null;
     }, [isVisible, isPageStill, isMotionReduced ? windowSize : null]);
     useEffect(() {
       if (!isVisible || isMotionReduced || interval == null) return null;
-      return Timer.periodic(interval, (_) => takeCopy()).cancel;
+      return Timer.periodic(interval, (_) => takeScreenshot()).cancel;
     }, [isVisible, isMotionReduced, interval]);
 
     return Stack(
       fit: .expand,
       children: [
-        RawImage(image: oldCopy.value, fit: .cover, filterQuality: .medium),
         RawImage(
-          image: copy.value,
+          image: oldScreenshot.value,
+          fit: .cover,
+          filterQuality: .medium,
+        ),
+        RawImage(
+          image: screenshot.value,
           opacity: fade,
           fit: .cover,
           filterQuality: .medium,
@@ -118,10 +124,10 @@ class WebsiteScreen extends HookConsumerWidget {
     );
   }
 
-  /// The time between two copies during a scroll, or null for no copies. Copy
-  /// often, so that the tablet keeps up with the page. On phones and tablets,
-  /// and in Firefox and Safari, stop instead, because a copy can delay the
-  /// scroll's frames.
+  /// The time between two screenshots during a scroll, or null for none. Take
+  /// them often, so that the tablet keeps up with the page. On phones and
+  /// tablets, and in Firefox and Safari, stop instead, because a screenshot can
+  /// delay the scroll's frames.
   static Duration? _intervalWhileScrolling({required bool isFirefoxOrWebKit}) =>
       switch (defaultTargetPlatform) {
         .android || .iOS => null,

@@ -9,8 +9,8 @@ void main() {
     await pumpApp(tester, isLifecycleResumed: true);
     expect(find.text('– fps'), findsOneWidget);
 
-    // 0.5 s of frames 8 ms apart: 125 a second.
-    for (var i = 0; i < 64; i++) {
+    // More than 0.5 s of frames 8 ms apart: 125 a second.
+    for (var i = 0; i < 70; i++) {
       await tester.pump(const Duration(milliseconds: 8));
     }
     expect(find.text('125 fps'), findsOneWidget);

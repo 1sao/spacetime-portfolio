@@ -13,7 +13,7 @@ abstract class AppDemo {
   DeviceKind get device;
 
   /// The size that the app's screen lays out at, in logical pixels.
-  Size screenSizeIn(WindowSize window) => device.screenSize;
+  Size screenSizeFor(WindowSize window) => device.screenSize;
 
   /// Shows between the device and [note].
   Widget? get control => null;
@@ -27,7 +27,7 @@ abstract class AppDemo {
   /// Whether the visitor can tap and scroll the app.
   bool get isInteractive => true;
 
-  /// Builds the app's screen, which lays out at [screenSizeIn].
+  /// Builds the app's screen, which lays out at [screenSizeFor].
   /// [hasBeenSeen] turns true once, when the visitor has seen the device. The
   /// app can then play one short animation, but not with reduced motion.
   Widget buildScreen({required bool hasBeenSeen});

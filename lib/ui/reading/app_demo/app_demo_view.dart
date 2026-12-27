@@ -31,7 +31,7 @@ class AppDemoView extends HookConsumerWidget {
     final isInteractive =
         demo.isInteractive && demo.device.isUsableAt(widthClass);
     final pose = DevicePose.of(widthClass.sectionLayout, demo.device);
-    final screenSize = ref.watch(windowSizeProvider.select(demo.screenSizeIn));
+    final screenSize = ref.watch(windowSizeProvider.select(demo.screenSizeFor));
     final frameSize = DeviceFrame.sizeOf(demo.device, pose, screenSize);
     final deviceKey = useMemoized(GlobalKey.new);
     final hasBeenSeen = useHasBeenSeen(deviceKey);

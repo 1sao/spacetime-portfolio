@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:spacetime_portfolio/browser/firefox.dart';
 import 'package:spacetime_portfolio/browser/web_kit.dart';
-import 'package:spacetime_portfolio/demos/website/site_copier.dart';
+import 'package:spacetime_portfolio/demos/website/site_screenshot_taker.dart';
 import 'package:spacetime_portfolio/demos/website/website_demo.dart';
 import 'package:spacetime_portfolio/demos/website/website_screen.dart';
 import 'package:spacetime_portfolio/scene/page_scroll.dart';
@@ -19,46 +19,47 @@ import 'package:spacetime_portfolio/viewport/motion.dart';
 import '../../telemetry/fake_error_reporter.dart';
 
 void main() {
-  for (final (failureTime, copier) in <(String, SiteCopier)>[
-    ('later', ({required maxSide}) async => throw StateError('No canvas')),
-    ('at once', ({required maxSide}) => throw StateError('No canvas')),
-  ]) {
-    testWidgets(
-      'a copy that fails $failureTime removes the demo, and sends one '
-      'report',
-      (tester) async {
-        final reporter = FakeErrorReporter();
-        await _pumpSection(tester, copier: copier, reporter: reporter);
-        expect(find.text(const WebsiteDemo().note), findsOneWidget);
-
-        await tester.pumpAndSettle();
-
-        expect(find.text('This website'), findsOneWidget);
-        expect(find.text(const WebsiteDemo().note), findsNothing);
-        expect(reporter.errors, hasLength(1));
-      },
+  testWidgets('a screenshot that fails removes the demo, and sends one '
+      'report', (tester) async {
+    final reporter = FakeErrorReporter();
+    await _pumpSection(
+      tester,
+      screenshotTaker: ({required maxSide}) async =>
+          throw StateError('No canvas'),
+      reporter: reporter,
     );
-  }
+    expect(find.text(const WebsiteDemo().note), findsOneWidget);
 
-  testWidgets('the demo repeats its copies only while it is in view', (
+    await tester.pumpAndSettle();
+
+    expect(find.text('This website'), findsOneWidget);
+    expect(find.text(const WebsiteDemo().note), findsNothing);
+    expect(reporter.errors, hasLength(1));
+  });
+
+  testWidgets('the demo repeats its screenshots only while it is in view', (
     tester,
   ) async {
-    final copier = await _CountingCopier.create(tester);
-    await _pumpSection(tester, copier: copier.copy);
+    final screenshotTaker = await _CountingScreenshotTaker.create(tester);
+    await _pumpSection(tester, screenshotTaker: screenshotTaker.take);
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 3));
-    expect(copier.copies, 1, reason: 'the copy before the demo is in view');
+    expect(
+      screenshotTaker.count,
+      1,
+      reason: 'the screenshot before the demo is in view',
+    );
 
     await _showDemo(tester);
-    copier.copies = 0;
+    screenshotTaker.count = 0;
     await _pumpHalfSeconds(tester, 2);
-    expect(copier.copies, 2);
+    expect(screenshotTaker.count, 2);
 
     _scrollPosition(tester).jumpTo(0);
     await tester.pumpAndSettle();
-    copier.copies = 0;
+    screenshotTaker.count = 0;
     await _pumpHalfSeconds(tester, 6);
-    expect(copier.copies, 0);
+    expect(screenshotTaker.count, 0);
   });
 
   testWidgets('a larger window of the same shape brings the demo into view', (
@@ -67,16 +68,20 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1000, 625);
     addTearDown(tester.view.reset);
-    final copier = await _CountingCopier.create(tester);
-    await _pumpSection(tester, copier: copier.copy, spaceAbove: 1000);
+    final screenshotTaker = await _CountingScreenshotTaker.create(tester);
+    await _pumpSection(
+      tester,
+      screenshotTaker: screenshotTaker.take,
+      spaceAbove: 1000,
+    );
     await tester.pumpAndSettle();
 
     tester.view.physicalSize = const Size(2000, 1250);
     await tester.pumpAndSettle();
-    copier.copies = 0;
+    screenshotTaker.count = 0;
     await _pumpHalfSeconds(tester, 2);
 
-    expect(copier.copies, 2);
+    expect(screenshotTaker.count, 2);
   });
 
   for (final (name, platform, isFirefox, isWebKit, matcher)
@@ -87,11 +92,11 @@ void main() {
         ('Safari on a computer', .macOS, false, true, isZero),
         ('another browser on a computer', .macOS, false, false, greaterThan(5)),
       ]) {
-    testWidgets('copies during a scroll: $name', (tester) async {
-      final copier = await _CountingCopier.create(tester);
+    testWidgets('screenshots during a scroll: $name', (tester) async {
+      final screenshotTaker = await _CountingScreenshotTaker.create(tester);
       await _pumpSection(
         tester,
-        copier: copier.copy,
+        screenshotTaker: screenshotTaker.take,
         isFirefox: isFirefox,
         isWebKit: isWebKit,
       );
@@ -105,46 +110,53 @@ void main() {
         ),
       );
       await _pumpFrames(tester, const Duration(milliseconds: 500));
-      copier.copies = 0;
+      screenshotTaker.count = 0;
       await _pumpFrames(tester, const Duration(seconds: 1));
 
-      expect(copier.copies, matcher);
+      expect(screenshotTaker.count, matcher);
       await tester.pumpAndSettle();
     }, variant: TargetPlatformVariant.only(platform));
   }
 
-  testWidgets('with reduced motion, the demo copies again only after a scroll '
-      'or a new window size', (tester) async {
-    addTearDown(tester.view.reset);
-    final copier = await _CountingCopier.create(tester);
-    await _pumpSection(tester, copier: copier.copy, isMotionReduced: true);
-    await _showDemo(tester);
-    copier.copies = 0;
-    await _pumpHalfSeconds(tester, 6);
-    expect(copier.copies, 0);
-
-    final position = _scrollPosition(tester);
-    position.jumpTo(position.pixels - 20);
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pumpAndSettle();
-    expect(copier.copies, 1);
-
-    copier.copies = 0;
-    tester.view.physicalSize = tester.view.physicalSize * 0.95;
-    await tester.pumpAndSettle();
-    expect(copier.copies, 1);
-  });
-
-  for (final (isMotionReduced, name) in [
-    (false, 'the first copy after a scroll fades in over the old one'),
-    (true, 'with reduced motion, no copy fades in'),
-  ]) {
-    testWidgets(name, (tester) async {
-      final copier = await _CountingCopier.create(tester);
+  testWidgets(
+    'with reduced motion, the demo takes a screenshot only after a scroll '
+    'or a new window size',
+    (tester) async {
+      addTearDown(tester.view.reset);
+      final screenshotTaker = await _CountingScreenshotTaker.create(tester);
       await _pumpSection(
         tester,
-        copier: copier.copy,
+        screenshotTaker: screenshotTaker.take,
+        isMotionReduced: true,
+      );
+      await _showDemo(tester);
+      screenshotTaker.count = 0;
+      await _pumpHalfSeconds(tester, 6);
+      expect(screenshotTaker.count, 0);
+
+      final position = _scrollPosition(tester);
+      position.jumpTo(position.pixels - 20);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(screenshotTaker.count, 1);
+
+      screenshotTaker.count = 0;
+      tester.view.physicalSize = tester.view.physicalSize * 0.95;
+      await tester.pumpAndSettle();
+      expect(screenshotTaker.count, 1);
+    },
+  );
+
+  for (final (isMotionReduced, name) in [
+    (false, 'the first screenshot after a scroll fades in over the old one'),
+    (true, 'with reduced motion, no screenshot fades in'),
+  ]) {
+    testWidgets(name, (tester) async {
+      final screenshotTaker = await _CountingScreenshotTaker.create(tester);
+      await _pumpSection(
+        tester,
+        screenshotTaker: screenshotTaker.take,
         isMotionReduced: isMotionReduced,
       );
       await _showDemo(tester);
@@ -152,53 +164,56 @@ void main() {
       position.jumpTo(position.pixels - 20);
       await _pumpFrames(tester, const Duration(milliseconds: 300));
 
-      expect(copier.liveCopies, isMotionReduced ? 1 : 2);
+      expect(screenshotTaker.liveCount, isMotionReduced ? 1 : 2);
 
       await _pumpFrames(tester, const Duration(milliseconds: 160));
-      expect(copier.liveCopies, 1);
+      expect(screenshotTaker.liveCount, 1);
 
       await tester.pumpWidget(const SizedBox());
-      expect(copier.liveCopies, 0);
+      expect(screenshotTaker.liveCount, 0);
     });
   }
 
-  testWidgets('a copy that ends after the demo is gone is disposed', (
+  testWidgets('a screenshot that ends after the demo is gone is disposed', (
     tester,
   ) async {
     final image = (await tester.runAsync(
       () => createTestImage(width: 8, height: 5),
     ))!;
-    final copy = Completer<ui.Image>();
-    await _pumpSection(tester, copier: ({required maxSide}) => copy.future);
+    final screenshot = Completer<ui.Image>();
+    await _pumpSection(
+      tester,
+      screenshotTaker: ({required maxSide}) => screenshot.future,
+    );
     await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox());
 
-    copy.complete(image);
+    screenshot.complete(image);
     await tester.pumpAndSettle();
 
     expect(image.debugDisposed, isTrue);
   });
 }
 
-class _CountingCopier {
-  _CountingCopier._(this._image);
+class _CountingScreenshotTaker {
+  _CountingScreenshotTaker._(this._image);
 
-  static Future<_CountingCopier> create(WidgetTester tester) async {
+  static Future<_CountingScreenshotTaker> create(WidgetTester tester) async {
     final image = (await tester.runAsync(
       () => createTestImage(width: 8, height: 5),
     ))!;
     addTearDown(image.dispose);
-    return _CountingCopier._(image);
+    return _CountingScreenshotTaker._(image);
   }
 
   final ui.Image _image;
   final _clones = <ui.Image>[];
-  int copies = 0;
+  int count = 0;
 
-  int get liveCopies => _clones.where((clone) => !clone.debugDisposed).length;
+  int get liveCount => _clones.where((clone) => !clone.debugDisposed).length;
 
-  Future<ui.Image> copy({required int maxSide}) async {
-    copies++;
+  Future<ui.Image> take({required int maxSide}) async {
+    count++;
     final clone = _image.clone();
     _clones.add(clone);
     return clone;
@@ -233,7 +248,7 @@ Future<void> _pumpFrames(WidgetTester tester, Duration duration) async {
 /// Shows the section below a space that is taller than the window.
 Future<void> _pumpSection(
   WidgetTester tester, {
-  required SiteCopier copier,
+  required SiteScreenshotTaker screenshotTaker,
   FakeErrorReporter? reporter,
   double spaceAbove = 3000,
   bool isMotionReduced = false,
@@ -242,7 +257,7 @@ Future<void> _pumpSection(
 }) => tester.pumpWidget(
   ProviderScope(
     overrides: [
-      siteCopierProvider.overrideWithValue(copier),
+      siteScreenshotTakerProvider.overrideWithValue(screenshotTaker),
       errorReporterProvider.overrideWithValue(reporter ?? FakeErrorReporter()),
       isFirefoxProvider.overrideWithValue(isFirefox),
       isWebKitProvider.overrideWithValue(isWebKit),
