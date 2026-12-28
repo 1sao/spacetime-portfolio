@@ -11,8 +11,9 @@ import 'ref_value_listenable.dart';
 /// How many steps the stars' twinkle animation has advanced. A star takes
 /// many steps for one twinkle, and each star starts at a different step.
 final twinkleStepProvider = Provider.autoDispose<ValueListenable<int>>((ref) {
-  // TODO: Stop the twinkle while another page, such as the license page,
-  //  covers SitePage. The scene is not drawn then, but the timer still runs.
+  // TODO: Stop the twinkle and the disk's spin while another page, such as the
+  //  license page, covers SitePage. The scene is not drawn then, but the timer
+  //  and the scene clock still run.
   final twinkleStep = ValueNotifier(0);
   final stepDuration = combine2(
     ref.valueListenable(isLifecycleResumedProvider),

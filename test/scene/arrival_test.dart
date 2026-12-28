@@ -16,13 +16,16 @@ import '../pump_app.dart';
 
 void main() {
   testWidgets('in a window without focus, the camera arrives at the Landing, '
-      'the bodies line up, and then the clock stops', (tester) async {
+      'the bodies line up, the disk turns, and then the clock stops', (
+    tester,
+  ) async {
     await tester.startArrival();
     expect(
       tester.camera.forward.distanceTo(tester.landingCamera.forward),
       greaterThan(0.1),
     );
     expect(tester.orbitTime, lessThan(0));
+    expect(tester.holeSpinTime, lessThan(0));
 
     // Times out if the clock does not stop.
     await tester.pumpAndSettle();
@@ -31,6 +34,7 @@ void main() {
       nearlyEquals(0),
     );
     expect(tester.orbitTime, 0);
+    expect(tester.holeSpinTime, 0);
   });
 
   testWidgets('a scroll during the flight to a section does not make the '
@@ -110,6 +114,8 @@ extension on WidgetTester {
   Camera get camera => frame.camera;
 
   double get orbitTime => frame.clocks.orbitTime;
+
+  double get holeSpinTime => frame.clocks.holeSpinTime;
 
   Camera get landingCamera =>
       container().read(scrollScriptProvider).shotAt(0).camera;

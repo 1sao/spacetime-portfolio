@@ -2,11 +2,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:spacetime_portfolio/content/content.dart';
+import 'package:spacetime_portfolio/space/camera/direction_and_distance.dart';
 import 'package:spacetime_portfolio/space/scroll/landing_drag_shot_decorator.dart';
 import 'package:spacetime_portfolio/space/scroll/scroll_script.dart';
 import 'package:spacetime_portfolio/space/station/framing.dart';
 import 'package:spacetime_portfolio/space/station/screen_point.dart';
 import 'package:spacetime_portfolio/space/station/station.dart';
+import 'package:spacetime_portfolio/space/system/system.dart';
 import 'package:vector_math/vector_math_64.dart';
 
 import '../../frames.dart';
@@ -15,6 +18,7 @@ import 'scripts.dart';
 
 void main() {
   final script = wideWindowScript();
+  final work = bodies[SectionId.work]!;
 
   test('a drag on the Landing runs the clocks on and turns the camera, and '
       'after it ends, both run back', () {
@@ -29,6 +33,10 @@ void main() {
     final dragged = run.frame(frameSeconds);
 
     expect(dragged.clocks.orbitTime, greaterThan(still.clocks.orbitTime));
+    expect(
+      dragged.clocks.spinTimeOf(work),
+      greaterThan(still.clocks.spinTimeOf(work)),
+    );
     expect(dragged.clocks.holeSpinTime, greaterThan(still.clocks.holeSpinTime));
     expect(
       dragged.camera.fromTarget.azimuth,
@@ -44,11 +52,47 @@ void main() {
 
     expect(run.drag.isTickNeeded.value, isFalse);
     expect(rewound.clocks.orbitTime, still.clocks.orbitTime);
+    expect(rewound.clocks.spinTimeOf(work), still.clocks.spinTimeOf(work));
     expect(rewound.clocks.holeSpinTime, still.clocks.holeSpinTime);
     expect(
       rewound.camera.position.distanceTo(still.camera.position),
       nearlyEquals(0),
     );
+  });
+
+  test('the disk turns as fast in a drag with moves as in one without', () {
+    double holeSpinTimeAfterDrag({required double dx}) {
+      final run = _DragRun(script);
+      run.drag.startDrag();
+      for (var step = 0; step < 30; step++) {
+        run.drag.dragBy(dx, 0);
+        run.frame(frameSeconds);
+      }
+      return run.frame(0).clocks.holeSpinTime;
+    }
+
+    expect(holeSpinTimeAfterDrag(dx: 10), holeSpinTimeAfterDrag(dx: 0));
+  });
+
+  test('after a long drag, the disk does not jump at the release, and turns '
+      'back by less than half a turn in each frame', () {
+    final run = _DragRun(script);
+    double diskAngle(Shot shot) => holeDiskSpinRate * shot.clocks.holeSpinTime;
+
+    run.drag.startDrag();
+    for (var seconds = 0.0; seconds < 60; seconds += frameSeconds) {
+      run.frame(frameSeconds);
+    }
+    final angleInDrag = diskAngle(run.frame(0));
+    run.drag.endDrag();
+    var angle = diskAngle(run.frame(0));
+    expect(wrapAngle(angle - angleInDrag), nearlyEquals(0));
+
+    while (run.drag.isTickNeeded.value) {
+      final nextAngle = diskAngle(run.frame(frameSeconds));
+      expect(angle - nextAngle, inInclusiveRange(0, math.pi));
+      angle = nextAngle;
+    }
   });
 
   test('a drag during the rewind starts from where the rewind got to', () {

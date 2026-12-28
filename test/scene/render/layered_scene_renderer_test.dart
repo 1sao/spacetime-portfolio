@@ -58,7 +58,8 @@ void main() {
 
   FrameSnapshot frame(List<BodyPose> poses) => FrameSnapshot(
     elapsedSeconds: 0,
-    clocks: const Clocks(scrollTime: 0).advance(spinTime: 1),
+    clocks: const Clocks(scrollTime: 0)
+        .advance(bodySpinTime: 1, holeSpinTime: 1),
     screen: _screen,
     camera: camera,
     config: const FrameConfig(skyFocalLength: 400),
