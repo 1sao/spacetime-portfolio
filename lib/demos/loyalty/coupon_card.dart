@@ -20,25 +20,35 @@ class CouponCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = ColorScheme.of(context);
+    final cardColor = CardTheme.of(context).color!;
+    final paperness = LoyaltyLook.of(context).couponPaperness;
     return SizedBox(
       width: 148,
       child: CustomPaint(
         foregroundPainter: _TearLinePainter(
           stubHeight: _stubHeight,
-          paperness: LoyaltyLook.of(context).couponPaperness,
+          paperness: paperness,
           dashColor: colors.onPrimary,
           notchColor: colors.surface,
         ),
         child: TappableCard(
-          child: Column(
-            crossAxisAlignment: .stretch,
-            children: [
-              Expanded(
-                child: IconTile(icon: coupon.icon, tone: .secondary),
-              ),
-              _CouponDeal(coupon),
-              SizedBox(height: _stubHeight, child: _CouponStub(coupon.terms)),
-            ],
+          child: CustomPaint(
+            painter: _StubPainter(
+              stubHeight: _stubHeight,
+              cornerRadius: TappableCard.cornerRadiusOf(context),
+              color: .lerp(cardColor, colors.primary, paperness)!,
+              cardColor: cardColor,
+            ),
+            child: Column(
+              crossAxisAlignment: .stretch,
+              children: [
+                Expanded(
+                  child: IconTile(icon: coupon.icon, tone: .secondary),
+                ),
+                _CouponDeal(coupon),
+                SizedBox(height: _stubHeight, child: _CouponStub(coupon.terms)),
+              ],
+            ),
           ),
         ),
       ),
@@ -89,22 +99,15 @@ class _CouponStub extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final paperness = LoyaltyLook.of(context).couponPaperness;
-    return ColoredBox(
-      color: .lerp(theme.cardTheme.color, colors.primary, paperness)!,
-      child: Padding(
-        padding: const .symmetric(horizontal: 12),
-        child: Center(
-          child: Text(
-            terms,
-            maxLines: 1,
-            overflow: .ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: .lerp(
-                colors.onSurfaceVariant,
-                colors.onPrimary,
-                paperness,
-              ),
-            ),
+    return Padding(
+      padding: const .symmetric(horizontal: 12),
+      child: Center(
+        child: Text(
+          terms,
+          maxLines: 1,
+          overflow: .ellipsis,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: .lerp(colors.onSurfaceVariant, colors.onPrimary, paperness),
           ),
         ),
       ),
@@ -112,9 +115,59 @@ class _CouponStub extends StatelessWidget {
   }
 }
 
+/// Fills the stub at the bottom of a coupon, with lower corners as round as the
+/// card's. Paint it under the card's content, because it also paints over the
+/// area above the stub.
+class _StubPainter extends CustomPainter {
+  const _StubPainter({
+    required this.stubHeight,
+    required this.cornerRadius,
+    required this.color,
+    required this.cardColor,
+  });
+
+  final double stubHeight;
+  final double cornerRadius;
+  final Color color;
+  final Color cardColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Size(width: right, height: bottom) = size;
+    final stubTop = bottom - stubHeight;
+    // Draw a box with four equal corners that starts above the stub, then cover
+    // the part above the stub. A box with only two round corners needs its own
+    // GPU program, and the page stutters while that program compiles.
+    canvas
+      ..drawRRect(
+        .fromLTRBR(
+          0,
+          stubTop - cornerRadius,
+          right,
+          bottom,
+          .circular(cornerRadius),
+        ),
+        Paint()..color = color,
+      )
+      // Start the cover above the box's top edge. Without this, that smoothed
+      // edge shows as a thin line.
+      ..drawRect(
+        .fromLTRB(0, stubTop - 2 * cornerRadius, right, stubTop),
+        Paint()..color = cardColor,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_StubPainter oldDelegate) =>
+      stubHeight != oldDelegate.stubHeight ||
+      cornerRadius != oldDelegate.cornerRadius ||
+      color != oldDelegate.color ||
+      cardColor != oldDelegate.cardColor;
+}
+
 /// A dashed line along the top edge of a coupon's stub, between two round
-/// notches. Paint it outside the card's clip. Inside, the card's smoothed
-/// edge shows as a thin outline around each notch.
+/// notches. Paint it over the whole card. The notches are circles in the color
+/// behind the card, so a ripple over them would show that they are not holes.
 class _TearLinePainter extends CustomPainter {
   const _TearLinePainter({
     required this.stubHeight,
