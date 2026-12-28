@@ -41,6 +41,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   shaders:
+    - shaders/grown_layer.frag
     - shaders/hole_layer.frag
     - shaders/sky_layer.frag
     - shaders/kepler_layer.frag

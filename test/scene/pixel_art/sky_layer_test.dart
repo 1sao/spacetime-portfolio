@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spacetime_portfolio/scene/framing/focal_lengths.dart';
+import 'package:spacetime_portfolio/scene/pixel_art/layer_grower.dart';
 import 'package:spacetime_portfolio/scene/pixel_art/sky/sky_layer.dart';
 import 'package:spacetime_portfolio/scene/render/looks.dart';
 import 'package:spacetime_portfolio/space/camera/camera.dart';
@@ -22,6 +23,7 @@ void main() {
         const HoleLook(),
         path: textures.hole.path,
         sky: textures.sky,
+        grower: const WholePixelGrower(),
       );
       addTearDown(layer.dispose);
 

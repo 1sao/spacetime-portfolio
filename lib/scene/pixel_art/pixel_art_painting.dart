@@ -8,7 +8,7 @@ import 'pixel_art.dart';
 
 extension PixelArtPainting on SceneRenderer {
   /// Draws each layer of the scene small, in its art colors, and grows it to
-  /// the screen with each art pixel as a square of one color.
+  /// the screen with each art pixel as a square.
   void paintPixelArt(
     Canvas canvas,
     Size size,
