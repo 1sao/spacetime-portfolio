@@ -11,7 +11,7 @@ import 'scripts.dart';
 
 void main() {
   final script = wideWindowScript();
-  final still = script.shotAt(0, spinDrift: 0).clocks;
+  final still = script.shotAt(0).clocks;
   final (work, about) = (bodies[SectionId.work]!, bodies[SectionId.about]!);
 
   Clocks clocksAfterHighlightOf(Body body, {required bool isMotionReduced}) {
@@ -23,7 +23,7 @@ void main() {
     for (var seconds = 0.0; seconds < 1; seconds += frameSeconds) {
       clocks = decorator
           .decorate(
-            script.shotAt(0, spinDrift: 0),
+            script.shotAt(0),
             script: script,
             elapsedSeconds: seconds,
             secondsSinceLastFrame: frameSeconds,

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import '../../utils/combined_value.dart';
 import '../camera/camera_turn.dart';
 import 'eased_station_fraction.dart';
 import 'scroll_script.dart';
@@ -30,11 +31,23 @@ class WobbleShotDecorator implements ShotDecorator {
   /// The seconds that the sway has stayed where it was.
   var _heldSeconds = 0.0;
 
-  @override
-  ValueListenable<bool> get isTickNeeded => _fraction.isChanging;
+  final _hasSway = ValueNotifier(false);
 
   @override
-  void dispose() => _fraction.dispose();
+  late final CombinedValue<bool> isTickNeeded = combine3(
+    _fraction.isChanging,
+    _hasSway,
+    isHeld,
+    (isFractionChanging, hasSway, isHeld) =>
+        isFractionChanging || (hasSway && !isHeld),
+  );
+
+  @override
+  void dispose() {
+    isTickNeeded.dispose();
+    _hasSway.dispose();
+    _fraction.dispose();
+  }
 
   @override
   Shot decorate(
@@ -45,9 +58,11 @@ class WobbleShotDecorator implements ShotDecorator {
   }) {
     if (isMotionReduced.value) {
       _fraction.clear();
+      _hasSway.value = false;
       return shot;
     }
     _fraction.follow(shot.station, seconds: secondsSinceLastFrame);
+    _hasSway.value = _fraction.value > 0;
     if (isHeld.value) _heldSeconds += secondsSinceLastFrame;
     return shot.turnedBy(
       _swayAt(elapsedSeconds - _heldSeconds) * _fraction.value,

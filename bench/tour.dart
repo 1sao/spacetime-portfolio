@@ -19,6 +19,7 @@ import 'package:spacetime_portfolio/scene/page_scroll.dart';
 import 'package:spacetime_portfolio/scene/render/layered_scene_renderer.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_detail.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_shown.dart';
+import 'package:spacetime_portfolio/scene/scene_clock.dart';
 import 'package:spacetime_portfolio/scene/shots/shot_decorators_provider.dart';
 import 'package:spacetime_portfolio/viewport/lifecycle_resumed.dart';
 import 'package:web/web.dart' as web;
@@ -158,6 +159,9 @@ class _Tour {
       await SchedulerBinding.instance.endOfFrame;
     }
     await _sceneAtRest();
+    // Draw the scene on every refresh. Without this, it draws only at each
+    // twinkle step while it is at rest, so there are few frames to measure.
+    _container.read(sceneClockProvider).addTickReason(ValueNotifier(true));
     await _measure('Landing');
     await _measureScroll();
 

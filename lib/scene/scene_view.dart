@@ -46,7 +46,9 @@ class SceneView extends HookConsumerWidget {
             renderer,
             currentFrame,
             pixelRatio,
-            // The page can move over a still scene with no new frame.
+            // Draw the whole scene while the app is not resumed. Without this,
+            // a page that moves over the still scene uncovers parts that were
+            // not drawn.
             isResumed ? opaqueSurfaces : null,
             context,
           ),

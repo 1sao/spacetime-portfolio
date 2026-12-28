@@ -26,7 +26,7 @@ void main() {
   test('the Landing shows wherever its station does', () {
     final end = script.stations.last.scrollOffsets.end;
     for (var offset = -100.0; offset <= end + 100; offset += 25) {
-      final station = script.shotAt(offset, spinDrift: 0).station;
+      final station = script.shotAt(offset).station;
       expect(script.isLandingAt(offset), station.isLanding, reason: '$offset');
     }
   });

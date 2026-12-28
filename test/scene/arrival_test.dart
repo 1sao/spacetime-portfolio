@@ -112,7 +112,7 @@ extension on WidgetTester {
   double get orbitTime => frame.clocks.orbitTime;
 
   Camera get landingCamera =>
-      container().read(scrollScriptProvider).shotAt(0, spinDrift: 0).camera;
+      container().read(scrollScriptProvider).shotAt(0).camera;
 
   /// How far the camera's view is from the Landing's, in rad.
   double get angleToLanding => camera.forward.angleTo(landingCamera.forward);

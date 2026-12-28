@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:vector_math/vector_math_64.dart';
 
+import '../../utils/combined_value.dart';
 import '../camera/camera.dart';
 import '../camera/camera_turn.dart';
 import '../easing.dart';
@@ -15,6 +16,7 @@ class FollowCursorShotDecorator implements ShotDecorator {
     required this.cursorPosition,
     required double Function(PositionedStation station) fractionOf,
     required this.isMotionReduced,
+    required this.isHeld,
   }) : _fraction = EasedStationFraction(
          fractionOf,
          halfLifeSeconds: _fractionHalfLifeSeconds,
@@ -26,17 +28,40 @@ class FollowCursorShotDecorator implements ShotDecorator {
   final ValueListenable<Vector2?> cursorPosition;
 
   final ValueListenable<bool> isMotionReduced;
+
+  /// While true, the camera does not follow the cursor's moves.
+  final ValueListenable<bool> isHeld;
+
   final EasedStationFraction _fraction;
 
   /// The position that the camera turns toward. It follows the cursor
   /// slowly, and goes back to the middle when the cursor leaves.
-  var _followedPosition = _middle;
+  final _followedPosition = ValueNotifier(_middle);
+
+  late final _isFollowing = combine3(
+    isHeld,
+    cursorPosition,
+    _followedPosition,
+    (isHeld, cursorPosition, followedPosition) =>
+        !isHeld &&
+        _fraction.value > 0 &&
+        followedPosition != (cursorPosition ?? _middle),
+  );
 
   @override
-  ValueListenable<bool> get isTickNeeded => _fraction.isChanging;
+  late final CombinedValue<bool> isTickNeeded = combine2(
+    _fraction.isChanging,
+    _isFollowing,
+    (isFractionChanging, isFollowing) => isFractionChanging || isFollowing,
+  );
 
   @override
-  void dispose() => _fraction.dispose();
+  void dispose() {
+    isTickNeeded.dispose();
+    _isFollowing.dispose();
+    _followedPosition.dispose();
+    _fraction.dispose();
+  }
 
   @override
   Shot decorate(
@@ -47,24 +72,28 @@ class FollowCursorShotDecorator implements ShotDecorator {
   }) {
     if (isMotionReduced.value) {
       _fraction.clear();
-      _followedPosition = _middle;
+      _followedPosition.value = _middle;
       return shot;
     }
     _fraction.follow(shot.station, seconds: secondsSinceLastFrame);
+    if (!isHeld.value) _followCursor(secondsSinceLastFrame);
+    return shot.turnedBy(
+      shot.camera.turnToward(_followedPosition.value) * _fraction.value,
+    );
+  }
+
+  void _followCursor(double seconds) {
     final target = cursorPosition.value ?? _middle;
-    _followedPosition = _followedPosition.approached(
+    final position = _followedPosition.value.approached(
       target,
-      seconds: secondsSinceLastFrame,
+      seconds: seconds,
       halfLifeSeconds: _followHalfLifeSeconds,
     );
     // Stop at the target when the rest of the turn cannot be seen. Without
     // this, the camera moves by ever smaller steps for half a minute.
-    if (_followedPosition.distanceTo(target) < _maxUnseenDistance) {
-      _followedPosition = target.clone();
-    }
-    return shot.turnedBy(
-      shot.camera.turnToward(_followedPosition) * _fraction.value,
-    );
+    _followedPosition.value = position.distanceTo(target) < _maxUnseenDistance
+        ? target.clone()
+        : position;
   }
 }
 

@@ -29,13 +29,13 @@ void main() {
       isHeld: ValueNotifier(false),
     );
     wobble.decorate(
-      script.shotAt(firstPage ?? page, spinDrift: 0),
+      script.shotAt(firstPage ?? page),
       script: script,
       elapsedSeconds: elapsedSeconds - seconds,
       secondsSinceLastFrame: frameSeconds,
     );
 
-    final shot = script.shotAt(page, spinDrift: 0);
+    final shot = script.shotAt(page);
     late Shot wobbled;
     for (
       var frameElapsedSeconds = elapsedSeconds - seconds;
@@ -81,7 +81,7 @@ void main() {
       isMotionReduced: ValueNotifier(false),
       isHeld: isHeld,
     );
-    final shot = script.shotAt(page, spinDrift: 0);
+    final shot = script.shotAt(page);
     var elapsedSeconds = 0.0;
     Vector3 nextPosition() {
       elapsedSeconds += frameSeconds;
@@ -103,8 +103,10 @@ void main() {
     final held = nextPosition();
     final frameMove = nextPosition().distanceTo(held);
     expect(frameMove, greaterThan(0));
+    expect(wobble.isTickNeeded.value, isTrue);
 
     isHeld.value = true;
+    expect(wobble.isTickNeeded.value, isFalse);
     final stopped = nextPosition();
     for (var frame = 0; frame < 60; frame++) {
       expect(nextPosition().distanceTo(stopped), nearlyEquals(0));

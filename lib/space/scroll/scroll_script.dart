@@ -56,11 +56,10 @@ class ScrollScript {
     return index == -1 ? stations.length - 1 : index;
   }
 
-  Shot shotAt(double scrollOffset, {required double spinDrift}) {
+  Shot shotAt(double scrollOffset) {
     final station = stations[stationIndexAt(scrollOffset)];
     return Shot(
-      clocks: Clocks(scrollTime: station.scrollTime)
-          .advance(spinTime: spinDrift),
+      clocks: Clocks(scrollTime: station.scrollTime),
       station: station,
       cameraAt: (orbitTime) => station.cameraAt(scrollOffset, orbitTime),
     );

@@ -71,6 +71,8 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 100));
     final atStart = cameraForward();
+    // The clock's first tick has no time, and the arrival starts at the next.
+    await tester.pump(const Duration(milliseconds: 16));
     await tester.pump(const Duration(milliseconds: 16));
     await tester.pump(const Duration(milliseconds: 500));
 

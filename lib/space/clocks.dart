@@ -54,16 +54,5 @@ class Clocks {
   );
 }
 
-/// Time added to the spin, but not to the orbit.
-/// Spins the body while keeping it in the same place.
-class SpinDrift {
-  double get value => _value;
-  var _value = 0.0;
-
-  void advance(double seconds) => _value += _spinDriftPerSecond * seconds;
-}
-
-const _spinDriftPerSecond = 0.1;
-
 /// Bodies turn faster than they orbit, so a short scroll shows them turn.
 const _spinPerScrollTime = 2.0;

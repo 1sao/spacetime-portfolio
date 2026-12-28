@@ -6,12 +6,15 @@ import '../../space/scroll/follow_cursor_shot_decorator.dart';
 import '../../space/scroll/highlight_spin_shot_decorator.dart';
 import '../../space/scroll/line_up_arrival.dart';
 import '../../space/scroll/shot_decorator.dart';
+import '../../space/scroll/spin_drift_shot_decorator.dart';
 import '../../space/scroll/station_change_shot_decorator.dart';
 import '../../space/scroll/tilt_down_arrival.dart';
 import '../../space/scroll/wobble_shot_decorator.dart';
 import '../../utils/combined_value.dart';
+import '../../viewport/lifecycle_resumed.dart';
 import '../../viewport/motion.dart';
 import '../framing/scene_screen.dart';
+import '../framing/scroll_script_provider.dart';
 import '../is_visitor_reading.dart';
 import '../page_scroll.dart';
 import '../ref_value_listenable.dart';
@@ -30,11 +33,35 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
     isSceneShownProvider(SceneDetail.full),
   );
 
+  final isNotResumed = ref
+      .valueListenable(isLifecycleResumedProvider)
+      .map((isResumed) => !isResumed);
+  final isIdleMotionHeld = combine2(
+    isNotResumed,
+    ref.watch(isVisitorReadingProvider),
+    (isNotResumed, isVisitorReading) => isNotResumed || isVisitorReading,
+  );
+
+  final isLandingShown = combine2(
+    scroll.pageOffset,
+    ref.valueListenable(scrollScriptProvider),
+    (pageOffset, script) => script.isLandingAt(pageOffset),
+  );
+  final isSpinDrifting = combine3(
+    isIdleMotionHeld,
+    isLandingShown,
+    isMotionReduced,
+    (isIdleMotionHeld, isLandingShown, isMotionReduced) =>
+        !isIdleMotionHeld && !isLandingShown && !isMotionReduced,
+  );
+  final spinDrift = SpinDriftShotDecorator(isDrifting: isSpinDrifting);
+
   final lineUp = ArrivalShotDecorator(
     const LineUpArrival(),
     isSceneShown: isSceneShown,
     isMotionReduced: isMotionReduced,
   );
+
   final stationChangeInputs = combine3(
     scroll.pageOffset,
     scroll.pendingDestination,
@@ -49,27 +76,37 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
     stationChangeInputs,
     transitionFor: defaultStationTransition,
   );
+
   final drag = ref.watch(landingDragShotDecoratorProvider);
+
   final wobble = WobbleShotDecorator(
     fractionOf: wobbleFractionOf,
     isMotionReduced: isMotionReduced,
-    isHeld: ref.watch(isVisitorReadingProvider),
+    isHeld: isIdleMotionHeld,
   );
+
   final followCursor = FollowCursorShotDecorator(
     cursorPosition: cursor,
     fractionOf: followCursorFractionOf,
     isMotionReduced: isMotionReduced,
+    isHeld: isNotResumed,
   );
+
   final tiltDown = ArrivalShotDecorator(
     TiltDownArrival(ref.valueListenable(sceneScreenProvider)),
     isSceneShown: isSceneShown,
     isMotionReduced: isMotionReduced,
   );
+
   final highlightSpin = HighlightSpinShotDecorator(
     highlightedBody: ref.watch(highlightedBodyProvider),
     isMotionReduced: isMotionReduced,
   );
+
   ref.onDispose(() {
+    spinDrift.dispose();
+    isSpinDrifting.dispose();
+    isLandingShown.dispose();
     lineUp.dispose();
     stationChange.dispose();
     stationChangeInputs.dispose();
@@ -77,8 +114,12 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
     followCursor.dispose();
     tiltDown.dispose();
     highlightSpin.dispose();
+    isIdleMotionHeld.dispose();
+    isNotResumed.dispose();
   });
+
   return List.unmodifiable([
+    spinDrift,
     lineUp,
     stationChange,
     drag,

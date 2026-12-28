@@ -12,12 +12,14 @@ import 'framing/scroll_script_provider.dart';
 import 'page_scroll.dart';
 import 'scene_clock.dart';
 import 'shots/shot_decorators_provider.dart';
+import 'twinkle_step.dart';
 
 /// The provider changes only with the layout, so a painter listens to the
-/// listenable, which the clock and the scroll set.
+/// listenable, which the clock, the scroll and the twinkle set.
 final frameSnapshotListenableProvider =
     Provider.autoDispose<ValueListenable<FrameSnapshot>>((ref) {
       final clock = ref.watch(sceneClockProvider);
+      final twinkleStep = ref.watch(twinkleStepProvider);
       final scroll = ref.watch(pageScrollControllerProvider);
       final script = ref.watch(scrollScriptProvider);
       final shotDecorators = ref.watch(shotDecoratorsProvider);
@@ -30,13 +32,12 @@ final frameSnapshotListenableProvider =
           .values
           .toList();
 
-      var lastElapsedSeconds = clock.value.elapsedSeconds;
+      var lastElapsedSeconds = clock.value;
 
       FrameSnapshot currentSnapshot() {
-        final SceneTime(:elapsedSeconds, :spinDrift, :twinkleStep) =
-            clock.value;
+        final elapsedSeconds = clock.value;
         final shot = shotDecorators.fold(
-          script.shotAt(scroll.pageOffset.value, spinDrift: spinDrift),
+          script.shotAt(scroll.pageOffset.value),
           (shot, decorator) => decorator.decorate(
             shot,
             script: script,
@@ -50,14 +51,14 @@ final frameSnapshotListenableProvider =
           elapsedSeconds: elapsedSeconds,
           screen: screen,
           config: FrameConfig(skyFocalLength: skyFocalLength),
-          twinkleStep: twinkleStep,
+          twinkleStep: twinkleStep.value,
         );
       }
 
       final currentFrame = ValueNotifier(currentSnapshot());
       void showNewFrame() => currentFrame.value = currentSnapshot();
 
-      final changes = Listenable.merge([clock, scroll]);
+      final changes = Listenable.merge([clock, scroll, twinkleStep]);
       changes.addListener(showNewFrame);
       for (final decorator in shotDecorators) {
         clock.addTickReason(decorator.isTickNeeded);

@@ -27,7 +27,7 @@ void main() {
         floor: 0,
       ),
     ),
-  ).shotAt(0, spinDrift: 0);
+  ).shotAt(0);
 
   Shot tiltStart(Shot shot, Screen screen) =>
       TiltDownArrival(ValueNotifier(screen)).shotAt(shot, remaining: 1);

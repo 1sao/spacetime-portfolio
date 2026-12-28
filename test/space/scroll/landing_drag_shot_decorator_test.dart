@@ -150,7 +150,7 @@ class _DragRun {
   Shot frame(double seconds) {
     _elapsedSeconds += seconds;
     return drag.decorate(
-      script.shotAt(0, spinDrift: 0),
+      script.shotAt(0),
       script: script,
       elapsedSeconds: _elapsedSeconds,
       secondsSinceLastFrame: seconds,
