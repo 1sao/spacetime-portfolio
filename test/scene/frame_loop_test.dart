@@ -45,6 +45,12 @@ void main() {
     expect(tester.hasRunningAnimations, isTrue);
 
     container.read(isLifecycleResumedProvider.notifier).state = false;
+    // Keep the page moving. Without this, the scene would also stop because
+    // the visitor reads.
+    for (var frame = 0; frame < 120; frame++) {
+      scroll.jumpTo(about + frame % 2);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
     expect(tester.hasRunningAnimations, isFalse);
   });
 

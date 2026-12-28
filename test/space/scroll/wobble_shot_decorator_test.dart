@@ -74,7 +74,8 @@ void main() {
     );
   });
 
-  test('while held, the sway stays where it is, and goes on from there', () {
+  test('once held, the sway slows down to a stop, and then goes on '
+      'from there at once', () {
     final isHeld = ValueNotifier(false);
     final wobble = WobbleShotDecorator(
       fractionOf: wobbleFractionOf,
@@ -106,6 +107,12 @@ void main() {
     expect(wobble.isTickNeeded.value, isTrue);
 
     isHeld.value = true;
+    final slowing = nextPosition();
+    expect(nextPosition().distanceTo(slowing), inExclusiveRange(0, frameMove));
+    expect(wobble.isTickNeeded.value, isTrue);
+    for (var seconds = 0.0; seconds < 5; seconds += frameSeconds) {
+      nextPosition();
+    }
     expect(wobble.isTickNeeded.value, isFalse);
     final stopped = nextPosition();
     for (var frame = 0; frame < 60; frame++) {

@@ -14,7 +14,7 @@ final isVisitorReadingProvider = Provider.autoDispose<ValueListenable<bool>>((
 ) {
   final pageOffset = ref.watch(pageScrollControllerProvider).pageOffset;
   final script = ref.valueListenable(scrollScriptProvider);
-  final isPageStill = pageOffset.stillFor(const Duration(milliseconds: 800));
+  final isPageStill = pageOffset.stillFor(const Duration(milliseconds: 300));
   final isVisitorReading = combine2(
     isPageStill,
     script,

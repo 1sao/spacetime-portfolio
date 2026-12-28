@@ -47,14 +47,14 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
     ref.valueListenable(scrollScriptProvider),
     (pageOffset, script) => script.isLandingAt(pageOffset),
   );
-  final isSpinDrifting = combine3(
+  final isSpinHeld = combine3(
     isIdleMotionHeld,
     isLandingShown,
     isMotionReduced,
     (isIdleMotionHeld, isLandingShown, isMotionReduced) =>
-        !isIdleMotionHeld && !isLandingShown && !isMotionReduced,
+        isIdleMotionHeld || isLandingShown || isMotionReduced,
   );
-  final spinDrift = SpinDriftShotDecorator(isDrifting: isSpinDrifting);
+  final spinDrift = SpinDriftShotDecorator(isHeld: isSpinHeld);
 
   final lineUp = ArrivalShotDecorator(
     const LineUpArrival(),
@@ -105,7 +105,7 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
 
   ref.onDispose(() {
     spinDrift.dispose();
-    isSpinDrifting.dispose();
+    isSpinHeld.dispose();
     isLandingShown.dispose();
     lineUp.dispose();
     stationChange.dispose();

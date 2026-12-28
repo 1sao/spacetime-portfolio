@@ -1,22 +1,24 @@
 import 'package:flutter/foundation.dart';
 
+import 'eased_motion_speed.dart';
 import 'scroll_script.dart';
 import 'shot_decorator.dart';
 
 /// Spins the bodies and the hole slowly, but does not move the bodies along
 /// their orbits. After a stop, the spin goes on from the angle it got to.
 class SpinDriftShotDecorator implements ShotDecorator {
-  SpinDriftShotDecorator({required this.isDrifting});
+  SpinDriftShotDecorator({required ValueListenable<bool> isHeld})
+    : _speed = EasedMotionSpeed(isHeld: isHeld);
 
-  final ValueListenable<bool> isDrifting;
+  final EasedMotionSpeed _speed;
 
   var _spinTime = 0.0;
 
   @override
-  ValueListenable<bool> get isTickNeeded => isDrifting;
+  ValueListenable<bool> get isTickNeeded => _speed.isMoving;
 
   @override
-  void dispose() {}
+  void dispose() => _speed.dispose();
 
   @override
   Shot decorate(
@@ -25,9 +27,8 @@ class SpinDriftShotDecorator implements ShotDecorator {
     required double elapsedSeconds,
     required double secondsSinceLastFrame,
   }) {
-    if (isDrifting.value) {
-      _spinTime += _spinTimePerSecond * secondsSinceLastFrame;
-    }
+    _speed.advance(seconds: secondsSinceLastFrame);
+    _spinTime += _spinTimePerSecond * _speed.value * secondsSinceLastFrame;
     return shot.mapClocks((clocks) => clocks.advance(spinTime: _spinTime));
   }
 }
