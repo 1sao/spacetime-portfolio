@@ -21,7 +21,7 @@ void main() {
     Station.landing(
       landingFraming(
         screen,
-        focalLength: FocalLengths.of(screen).landing,
+        focalLength: FocalLengths.of(screen).stations,
         bodies: pageOrder,
         // Lifts the hole and the bodies as high as a floor can.
         floor: 0,

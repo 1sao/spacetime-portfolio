@@ -55,4 +55,4 @@ class Clocks {
 }
 
 /// Bodies turn faster than they orbit, so a short scroll shows them turn.
-const _spinPerScrollTime = 2.0;
+const _spinPerScrollTime = 1.0;

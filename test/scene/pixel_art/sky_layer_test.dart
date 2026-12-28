@@ -31,7 +31,7 @@ void main() {
       final starsBefore = await layer.starPixelsOn(before);
       final starsAfter = await layer.starPixelsOn(after);
       final zoom =
-          FocalLengths.of(after).landing / FocalLengths.of(before).landing;
+          FocalLengths.of(after).stations / FocalLengths.of(before).stations;
 
       final moved = starsBefore.where((star) {
         final expected = (star - before.middle) * zoom + after.middle;
@@ -64,7 +64,7 @@ extension on SkyLayer {
       camera: Camera.lookingAt(
         Vector3(0, 0, 100),
         from: Vector3(0, 0, 50),
-        focalLength: focalLengths.landing,
+        focalLength: focalLengths.stations,
       ),
       bodies: const [],
       config: FrameConfig(skyFocalLength: focalLengths.sky),

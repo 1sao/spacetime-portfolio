@@ -178,6 +178,25 @@ void main() {
     });
   });
 
+  testWidgets('a body behind the camera has no mirror image at the edge of '
+      'the shadow', (tester) async {
+    await tester.runAsync(() async {
+      final renderer = await flatScene();
+      // Close up, so that the mirror image would be wider than a pixel.
+      final camera = Camera(
+        target: Vector3.zero(),
+        fromTarget: cameras['aimed at the hole']!.fromTarget,
+        focalLength: 6000,
+      );
+      final behind = Sphere.centerRadius(camera.position * 1.5, 20);
+      final pixels = await _render(
+        renderer,
+        _frame(camera, [behind, ...bodies.skip(1)]),
+      );
+      expect(_centroid(pixels, _screen, bodyColors[0]), isNull);
+    });
+  });
+
   for (final look in const <BodyLook>[KeplerLook(), RingedLook()]) {
     testWidgets('the main light lights a ${look.runtimeType} in front of the '
         'hole', (tester) async {

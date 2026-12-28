@@ -9,6 +9,11 @@ const int firstPiece = 0;
 const int lastPiece = pathPoints + 1;
 const int noPiece = -1;
 
+// The most that a ray turns, in rad, and still shows a body. Rays that turn
+// more pass within a few art pixels of the shadow's edge. A body there would be
+// a few bright pixels that flicker as the camera moves.
+const float maxTurnToBody = 1.4;
+
 // The first point where a ray meets the body: on which piece, where that piece
 // starts and goes, and how far along it the point is. piece is noPiece if the
 // ray misses the body.
@@ -47,7 +52,7 @@ BodyHit findBody(HolePass pass) {
     if (entry < len) return BodyHit(k + 1, point, direction, entry);
     point = next;
   }
-  if (pass.isCaught) return missedBody();
+  if (pass.isCaught || turnOf(pass) > maxTurnToBody) return missedBody();
 
   point = pathPoint(pass, pathPoints - 1, uLensingRadius);
   vec3 direction = directionAfter(pass);

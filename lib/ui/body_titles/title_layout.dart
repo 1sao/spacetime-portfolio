@@ -19,7 +19,7 @@ final titleLayoutProvider = Provider<TitleLayout>(
         (window) => window.widthClass.landingNavigationOrientation,
       ),
     ),
-    focalLength: ref.watch(focalLengthsProvider).landing,
+    focalLength: ref.watch(focalLengthsProvider).stations,
   ),
 );
 

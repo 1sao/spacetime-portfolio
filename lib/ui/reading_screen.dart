@@ -225,7 +225,7 @@ class _Cards extends StatelessWidget {
       cover: cover,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 0.3 * window.smallHeight,
+        spacing: 0.3 * window.largeHeight,
         children: [
           for (final section in sections)
             _PanelSurface(

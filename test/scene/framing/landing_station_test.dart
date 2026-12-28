@@ -29,7 +29,7 @@ void main() {
     double floor = double.infinity,
   }) => landingFraming(
     screen,
-    focalLength: FocalLengths.of(screen).landing,
+    focalLength: FocalLengths.of(screen).stations,
     bodies: bodies,
     floor: floor,
   );
