@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../space/scroll/arrival_shot_decorator.dart';
@@ -79,11 +80,15 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
 
   final drag = ref.watch(landingDragShotDecoratorProvider);
 
-  final wobble = WobbleShotDecorator(
-    fractionOf: wobbleFractionOf,
-    isMotionReduced: isMotionReduced,
-    isHeld: isIdleMotionHeld,
-  );
+  // Wobble only in the WebAssembly build. The JavaScript build cannot move the
+  // scene by less than a device pixel, so there a slow wobble shows as jumps.
+  final wobble = kIsWasm
+      ? WobbleShotDecorator(
+          fractionOf: wobbleFractionOf,
+          isMotionReduced: isMotionReduced,
+          isHeld: isIdleMotionHeld,
+        )
+      : null;
 
   final followCursor = FollowCursorShotDecorator(
     cursorPosition: cursor,
@@ -110,7 +115,7 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
     lineUp.dispose();
     stationChange.dispose();
     stationChangeInputs.dispose();
-    wobble.dispose();
+    wobble?.dispose();
     followCursor.dispose();
     tiltDown.dispose();
     highlightSpin.dispose();
@@ -123,7 +128,7 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
     lineUp,
     stationChange,
     drag,
-    wobble,
+    ?wobble,
     followCursor,
     tiltDown,
     highlightSpin,
