@@ -1,48 +1,31 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../scene/render/loading/scene_detail.dart';
-import '../scene/render/loading/scene_shown.dart';
-import '../scene/render/scene_renderer_provider.dart';
+import 'warm_up_dot.dart';
 
-/// Draws all of the reading screen, also the parts off the screen, in the same
-/// frame as the scene's first. Without this, the first scroll stutters, because
-/// the browser compiles each shader when the page first draws with it.
-///
-/// It shows the drawing as a dot of one logical pixel. Place it under the
-/// scene, which hides the dot.
-class ReadingScreenWarmUp extends HookConsumerWidget {
+/// Draws all of the reading screen, also the parts off the screen. Without
+/// this, the first scroll stutters, because the browser compiles each shader
+/// when the page first draws with it.
+class ReadingScreenWarmUp extends StatelessWidget {
   const ReadingScreenWarmUp({super.key, required this.readingScreenKey});
 
   /// The key of the [StackableRepaintBoundary].
   final GlobalKey readingScreenKey;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final windowSize = MediaQuery.sizeOf(context);
-    final isFirstSceneFrame =
-        !ref.watch(sceneRendererProvider).isLoading &&
-        !ref.watch(isSceneShownProvider(SceneDetail.hole));
-    // Off the web, shaders are compiled with the app.
-    final isNeeded = kIsWeb && isFirstSceneFrame && !windowSize.isEmpty;
-    final image = useMemoized(() {
-      if (!isNeeded) return null;
+  Widget build(BuildContext context) => WarmUpDot(
+    drawImage: (windowSize, {required pixelRatio}) {
       final readingScreen =
           readingScreenKey.currentContext!.findRenderObject()!
               as RenderStackableRepaintBoundary;
       return readingScreen.toStackedImageSync(
         windowSize,
-        pixelRatio: MediaQuery.devicePixelRatioOf(context),
+        pixelRatio: pixelRatio,
       );
-    }, [isNeeded]);
-    useEffect(() => image?.dispose, [image]);
-    return RawImage(image: image, width: 1, height: 1, filterQuality: .none);
-  }
+    },
+  );
 }
 
 /// A [RepaintBoundary] whose render object can also draw its child into an

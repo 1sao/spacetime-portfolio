@@ -12,8 +12,7 @@ import '../render/shader/image_of_pixels.dart';
 class Crossfade {
   const Crossfade._(this._masks);
 
-  /// A crossfade that shows all of the outgoing frame until the crossfade ends,
-  /// for tests that do not check the crossfade.
+  /// A crossfade with one opaque mask, which hides no pixels at any opacity.
   Crossfade.blank() : this._([blankImage()]);
 
   /// The art pixels across one tile.

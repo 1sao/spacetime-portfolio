@@ -18,8 +18,9 @@ import '../viewport/window_size.dart';
 import 'landing.dart';
 import 'page_focus_scope.dart';
 import 'reading_screen.dart';
-import 'reading_screen_warm_up.dart';
 import 'smooth_wheel_scroll.dart';
+import 'warmup/fades_warm_up.dart';
+import 'warmup/reading_screen_warm_up.dart';
 
 class SitePage extends HookConsumerWidget {
   const SitePage({super.key});
@@ -52,6 +53,7 @@ class SitePage extends HookConsumerWidget {
           child: Stack(
             children: [
               ReadingScreenWarmUp(readingScreenKey: readingScreenKey),
+              const FadesWarmUp(),
               Positioned(
                 top: 0,
                 left: 0,
