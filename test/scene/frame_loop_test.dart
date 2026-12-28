@@ -31,7 +31,11 @@ void main() {
   testWidgets('the scene stands still once the app is not resumed', (
     tester,
   ) async {
-    await pumpApp(tester, isLifecycleResumed: true);
+    await pumpApp(
+      tester,
+      isLifecycleResumed: true,
+      overrides: [isSceneShownProvider.overrideWithBuild((_, _) => true)],
+    );
     await tester.pump();
     final container = tester.container();
     final scroll = container.read(pageScrollControllerProvider);
@@ -55,7 +59,11 @@ void main() {
 
   testWidgets('in a window with focus, only the disk turns on the Landing, '
       'and nothing moves while the visitor reads', (tester) async {
-    await pumpApp(tester, isLifecycleResumed: true);
+    await pumpApp(
+      tester,
+      isLifecycleResumed: true,
+      overrides: [isSceneShownProvider.overrideWithBuild((_, _) => true)],
+    );
     await tester.pump(const Duration(seconds: 10));
     final container = tester.container();
     Clocks clocks() =>
@@ -78,6 +86,12 @@ void main() {
 
     scroll.jumpTo(work + 1);
     expect(tester.hasRunningAnimations, isTrue, reason: 'scroll in a section');
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the disk stands still until the scene is shown', (tester) async {
+    await pumpApp(tester, isLifecycleResumed: true);
+    // Times out if the disk turns.
     await tester.pumpAndSettle();
   });
 

@@ -48,10 +48,15 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
     ref.valueListenable(scrollScriptProvider),
     (pageOffset, script) => script.isLandingAt(pageOffset),
   );
-  final isHoleSpinHeld = combine2(
+  // Hold the hole's spin until the bodies show. Without this, its frames can
+  // wait for the bodies' shaders to compile on Windows, and the loading notice
+  // stays a second longer.
+  final isHoleSpinHeld = combine3(
     isIdleMotionHeld,
     isMotionReduced,
-    (isIdleMotionHeld, isMotionReduced) => isIdleMotionHeld || isMotionReduced,
+    isSceneShown,
+    (isIdleMotionHeld, isMotionReduced, isSceneShown) =>
+        isIdleMotionHeld || isMotionReduced || !isSceneShown,
   );
   final isBodySpinHeld = combine2(
     isHoleSpinHeld,
