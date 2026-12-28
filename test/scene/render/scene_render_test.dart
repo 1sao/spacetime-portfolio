@@ -29,6 +29,7 @@ import 'package:spacetime_portfolio/space/system/turbulence.dart';
 import 'package:vector_math/vector_math_64.dart' show Sphere, Vector2, Vector3;
 
 import '../../blank_scene.dart';
+import '../../drawn_pixels.dart';
 import '../../striped_gas_textures.dart';
 
 void main() {
@@ -521,50 +522,32 @@ void _expectDisksAtProjection(
 }
 
 /// [frame] drawn as the site draws it, at a pixel ratio of 1.
-Future<ByteData> _renderPixelArt(
-  SceneRenderer renderer,
-  FrameSnapshot frame,
-) async {
-  final screen = frame.screen;
-  final size = Size(screen.width, screen.height);
-  final recorder = PictureRecorder();
-  renderer.paintPixelArt(
-    Canvas(recorder),
+Future<ByteData> _renderPixelArt(SceneRenderer renderer, FrameSnapshot frame) {
+  final size = Size(frame.screen.width, frame.screen.height);
+  return drawnPixels(
     size,
-    frame,
-    pixelRatio: 1,
-    hiddenRects: const [],
+    (canvas) => renderer.paintPixelArt(
+      canvas,
+      size,
+      frame,
+      pixelRatio: 1,
+      hiddenRects: const [],
+    ),
   );
-  final picture = recorder.endRecording();
-  final image = await picture.toImage(
-    screen.width.toInt(),
-    screen.height.toInt(),
-  );
-  picture.dispose();
-  final pixels = await image.toByteData();
-  image.dispose();
-  return pixels!;
 }
 
-Future<ByteData> _render(SceneRenderer renderer, FrameSnapshot frame) async {
-  final screen = frame.screen;
-  final recorder = PictureRecorder();
-  // The sky is one color, so the pixel ratio does not change the picture.
-  renderer.paint(
-    Canvas(recorder),
-    frame,
-    fullSizeGrid,
-    parts: [Rect.fromLTWH(0, 0, screen.width, screen.height)],
+Future<ByteData> _render(SceneRenderer renderer, FrameSnapshot frame) {
+  final size = Size(frame.screen.width, frame.screen.height);
+  return drawnPixels(
+    size,
+    // The sky is one color, so the pixel ratio does not change the picture.
+    (canvas) => renderer.paint(
+      canvas,
+      frame,
+      fullSizeGrid,
+      parts: [Offset.zero & size],
+    ),
   );
-  final picture = recorder.endRecording();
-  final image = await picture.toImage(
-    screen.width.toInt(),
-    screen.height.toInt(),
-  );
-  picture.dispose();
-  final pixels = await image.toByteData();
-  image.dispose();
-  return pixels!;
 }
 
 /// Where the center of [sphere]'s disk lands in [screen], in pixels, or

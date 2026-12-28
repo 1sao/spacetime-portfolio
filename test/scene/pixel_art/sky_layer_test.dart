@@ -12,6 +12,7 @@ import 'package:spacetime_portfolio/space/frame_snapshot.dart';
 import 'package:vector_math/vector_math_64.dart' show Vector2, Vector3;
 
 import '../../blank_scene.dart';
+import '../../drawn_pixels.dart';
 
 void main() {
   testWidgets('a resize within a width class keeps the stars', (tester) async {
@@ -71,21 +72,12 @@ extension on SkyLayer {
       bodies: const [],
       config: FrameConfig(skyFocalLength: focalLengths.sky),
     );
-    final recorder = PictureRecorder();
-    paint(
-      Canvas(recorder),
-      frame,
-      fullSizeGrid,
-      parts: [Rect.fromLTWH(0, 0, screen.width, screen.height)],
+    final size = Size(screen.width, screen.height);
+    final pixels = await drawnPixels(
+      size,
+      (canvas) =>
+          paint(canvas, frame, fullSizeGrid, parts: [Offset.zero & size]),
     );
-    final picture = recorder.endRecording();
-    final image = await picture.toImage(
-      screen.width.toInt(),
-      screen.height.toInt(),
-    );
-    picture.dispose();
-    final pixels = (await image.toByteData())!;
-    image.dispose();
     return [
       for (var y = 0; y < screen.height; y++)
         for (var x = 0; x < screen.width; x++)

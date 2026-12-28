@@ -22,6 +22,7 @@ import 'package:spacetime_portfolio/space/system/system.dart';
 import 'package:vector_math/vector_math_64.dart' show Sphere, Vector2, Vector3;
 
 import '../../blank_scene.dart';
+import '../../drawn_pixels.dart';
 
 void main() {
   late ProviderContainer container;
@@ -187,23 +188,12 @@ typedef _Paint = void Function(
   required List<Rect> parts,
 });
 
-Future<ByteData> _render(_Paint paint, FrameSnapshot frame) async {
-  final recorder = PictureRecorder();
-  paint(
-    Canvas(recorder),
-    frame,
-    fullSizeGrid,
-    parts: [Rect.fromLTWH(0, 0, _screen.width, _screen.height)],
+Future<ByteData> _render(_Paint paint, FrameSnapshot frame) {
+  final size = Size(_screen.width, _screen.height);
+  return drawnPixels(
+    size,
+    (canvas) => paint(canvas, frame, fullSizeGrid, parts: [Offset.zero & size]),
   );
-  final picture = recorder.endRecording();
-  final image = await picture.toImage(
-    _screen.width.toInt(),
-    _screen.height.toInt(),
-  );
-  picture.dispose();
-  final pixels = await image.toByteData();
-  image.dispose();
-  return pixels!;
 }
 
 extension on ProviderContainer {

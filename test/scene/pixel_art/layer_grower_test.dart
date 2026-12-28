@@ -6,6 +6,8 @@ import 'package:spacetime_portfolio/scene/pixel_art/art_pixel_grid.dart';
 import 'package:spacetime_portfolio/scene/pixel_art/layer_grower.dart';
 import 'package:spacetime_portfolio/scene/render/shader/image_of_pixels.dart';
 
+import '../../drawn_pixels.dart';
+
 void main() {
   /// The colors across the screen after [grower] draws a layer of three gray
   /// art pixels, 40, 200 and 40, moved right by [moved] logical pixels. An art
@@ -34,15 +36,15 @@ void main() {
       pixelRatio: pixelRatio,
     );
     final middleOfArtPixel = const Offset(0.5, 0.5) / grid.scale;
-    final recorder = PictureRecorder();
-    grower(program).draw(
-      Canvas(recorder)..scale(pixelRatio),
-      grid.snap(middleOfArtPixel + Offset(moved, 0)),
-      const [Rect.fromLTWH(0, 0, 3, 1)],
-      layerShader,
+    final pixels = await drawnPixels(
+      const Size(12, 1),
+      (canvas) => grower(program).draw(
+        canvas..scale(pixelRatio),
+        grid.snap(middleOfArtPixel + Offset(moved, 0)),
+        const [Rect.fromLTWH(0, 0, 3, 1)],
+        layerShader,
+      ),
     );
-    final image = await recorder.endRecording().toImage(12, 1);
-    final pixels = (await image.toByteData())!;
     return [for (var x = 0; x < 12; x++) pixels.getUint8(4 * x)];
   }
 
