@@ -1,8 +1,4 @@
-import 'dart:async';
-import 'dart:ui' as ui;
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:spacetime_portfolio/demos/website/site_screenshot_taker.dart';
 import 'package:spacetime_portfolio/telemetry/error_reporter.dart';
 import 'package:spacetime_portfolio/ui/reading/cv_overview.dart';
 import 'package:spacetime_portfolio/ui/reading/icon_link.dart';
@@ -16,14 +12,7 @@ void main() {
     final errorReporter = FakeErrorReporter();
     await pumpApp(
       tester,
-      overrides: [
-        errorReporterProvider.overrideWithValue(errorReporter),
-        // Keep the site's screenshot waiting. Without this, it fails outside a
-        // browser, and sends its own report.
-        siteScreenshotTakerProvider.overrideWithValue(
-          ({required maxSide}) => Completer<ui.Image>().future,
-        ),
-      ],
+      overrides: [errorReporterProvider.overrideWithValue(errorReporter)],
     );
     // Longer than Riverpod waits before it runs a failed provider again.
     await tester.pump(const Duration(minutes: 1));
