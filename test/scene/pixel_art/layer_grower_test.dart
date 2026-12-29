@@ -21,6 +21,7 @@ void main() {
     // At one device pixel for each art pixel, this shader draws its image as it
     // is, so it can stand in for a layer's shader.
     final layerShader = program.fragmentShader()
+      ..getUniformVec2('uImageOrigin').set(0, 0)
       ..getUniformVec2('uImageSize').set(3, 1)
       ..getUniformFloat('uDevicePixelsPerArtPixel').set(1)
       ..setImageSampler(
