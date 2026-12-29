@@ -175,8 +175,8 @@ imports none. So their tests need no widgets.
 - **The text of every section is on the reading screen,** with headings, so
   screen readers and the keyboard need no scene. The scene is decorative.
 - **To screen readers, an app demo is a picture** with one label. Its text
-  is not selectable. Only two things in it move by themselves: the time in
-  its status bar, and one short animation when the visitor first sees it.
+  is not selectable. Demos usually do not move, except in response to the
+  visitor.
 - **With reduced motion,** the camera, the bodies and the demos do not move
   by themselves, and every station change is a crossfade.
 - **Search engines see almost no text,** because Flutter draws it on a
