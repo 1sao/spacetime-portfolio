@@ -26,7 +26,7 @@ void main() {
         ),
       ),
     );
-    await pumpDevice(.turned);
+    await pumpDevice(.turnedRight);
     list.jumpTo(100);
 
     await pumpDevice(.front);
