@@ -21,9 +21,9 @@ class ScrollScript {
             stations[index],
             scrollOffsets: offsets,
             scrollTime: switch (stations[index]) {
-              HoleStation() => _holeScrollTime,
-              LandingStation() ||
-              BodyStation() => index * _scrollTimePerStation,
+              LandingStation() => 0,
+              BodyStation() ||
+              HoleStation() => _firstSectionScrollTime - (index - 1),
             },
           ),
       ]),
@@ -56,11 +56,10 @@ class ScrollScript {
     return index == -1 ? stations.length - 1 : index;
   }
 
-  Shot shotAt(double scrollOffset, {required double spinDrift}) {
+  Shot shotAt(double scrollOffset) {
     final station = stations[stationIndexAt(scrollOffset)];
     return Shot(
-      clocks: Clocks(scrollTime: station.scrollTime)
-          .advance(spinTime: spinDrift),
+      clocks: Clocks(scrollTime: station.scrollTime),
       station: station,
       cameraAt: (orbitTime) => station.cameraAt(scrollOffset, orbitTime),
     );
@@ -161,8 +160,6 @@ final class PositionedStation {
       _station.cameraAt(orbitTime, scrollOffset: scrollOffset);
 }
 
-/// Each body station's scroll time is this much more than the one above it.
-const _scrollTimePerStation = 1.5;
-
-/// A time when no body is in front of the hole.
-const _holeScrollTime = 4.0;
+/// The first section's scroll time. Each later section's is 1 less. At these
+/// times, no other body stands in front of the hole.
+const _firstSectionScrollTime = 8.0;

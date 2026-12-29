@@ -180,7 +180,7 @@ class _ChangeRun {
   Shot frame(double seconds) {
     _elapsedSeconds += seconds;
     return _decorator.decorate(
-      script.shotAt(page, spinDrift: 0),
+      script.shotAt(page),
       script: script,
       elapsedSeconds: _elapsedSeconds,
       secondsSinceLastFrame: seconds,

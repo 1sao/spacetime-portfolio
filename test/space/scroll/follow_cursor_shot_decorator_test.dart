@@ -71,6 +71,29 @@ void main() {
     expect(turn.elevation.abs(), greaterThan(0.01));
   });
 
+  test('it needs ticks from a move of the cursor until the camera has '
+      'turned', () {
+    final run = _FollowRun(script, page: 0)..turnAfter(seconds: 1);
+    expect(run.follow.isTickNeeded.value, isFalse);
+
+    run.cursor = Vector2(1, 0.5);
+    expect(run.follow.isTickNeeded.value, isTrue);
+    run.turnAfter(seconds: 20);
+    expect(run.follow.isTickNeeded.value, isFalse);
+  });
+
+  test('while it is held, the camera stays where it is and needs no '
+      'ticks', () {
+    final run = _FollowRun(script, page: 0)..cursor = Vector2(1, 0.5);
+    final turned = run.turnAfter(seconds: 4);
+
+    run
+      ..isHeld = true
+      ..cursor = Vector2(0, 0.5);
+    expect(run.follow.isTickNeeded.value, isFalse);
+    expect(run.turnAfter(seconds: 4).azimuth, nearlyEquals(turned.azimuth));
+  });
+
   test('with reduced motion, the camera does not turn', () {
     final run = _FollowRun(script, page: 0, isMotionReduced: true)
       ..cursor = Vector2(1, 1);
@@ -88,21 +111,24 @@ class _FollowRun {
       cursorPosition: _cursor,
       fractionOf: followCursorFractionOf,
       isMotionReduced: ValueNotifier(isMotionReduced),
+      isHeld: _isHeld,
     );
   }
 
   final ScrollScript script;
   final double page;
   final _cursor = ValueNotifier<Vector2?>(null);
+  final _isHeld = ValueNotifier(false);
 
   set cursor(Vector2? position) => _cursor.value = position;
+  set isHeld(bool isHeld) => _isHeld.value = isHeld;
   late final FollowCursorShotDecorator follow;
   var _elapsedSeconds = 0.0;
 
   /// How the camera's direction from its target differs from the shot's,
   /// after [seconds] more of frames.
   ({double azimuth, double elevation}) turnAfter({required double seconds}) {
-    final shot = script.shotAt(page, spinDrift: 0);
+    final shot = script.shotAt(page);
     var followed = shot;
     for (
       var runSeconds = 0.0;

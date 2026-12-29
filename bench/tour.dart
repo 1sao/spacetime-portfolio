@@ -18,7 +18,11 @@ import 'package:spacetime_portfolio/scene/framing/reading_screen_geometry.dart';
 import 'package:spacetime_portfolio/scene/page_scroll.dart';
 import 'package:spacetime_portfolio/scene/render/layered_scene_renderer.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_detail.dart';
+import 'package:spacetime_portfolio/scene/render/loading/scene_shown.dart';
+import 'package:spacetime_portfolio/scene/scene_clock.dart';
 import 'package:spacetime_portfolio/scene/shots/shot_decorators_provider.dart';
+import 'package:spacetime_portfolio/space/scroll/arrival_shot_decorator.dart';
+import 'package:spacetime_portfolio/space/scroll/shot_decorator.dart';
 import 'package:spacetime_portfolio/viewport/lifecycle_resumed.dart';
 import 'package:web/web.dart' as web;
 
@@ -152,7 +156,17 @@ class _Tour {
     if (!web.window.crossOriginIsolated) _sceneMs = _sinceNavigationMs;
     _downloadedBytesToScene = _downloadedBytes;
     await SchedulerBinding.instance.endOfFrames(_warmUpFrames);
-    await _sceneAtRest();
+    // The arrival starts once the scene is shown.
+    while (!_container.read(isSceneShownProvider(SceneDetail.full))) {
+      await SchedulerBinding.instance.endOfFrame;
+    }
+    // The disk always turns on the Landing, so wait only for the arrival.
+    await _untilStill(
+      _container.read(shotDecoratorsProvider).whereType<ArrivalShotDecorator>(),
+    );
+    // Draw the scene on every refresh. Without this, a section at rest draws
+    // only at each twinkle step, so there are few frames to measure.
+    _container.read(sceneClockProvider).addTickReason(ValueNotifier(true));
     await _measure('Landing');
     await _measureScroll();
 
@@ -169,8 +183,10 @@ class _Tour {
     await _measure('Credits');
   }
 
-  Future<void> _sceneAtRest() async {
-    final shotDecorators = _container.read(shotDecoratorsProvider);
+  Future<void> _sceneAtRest() =>
+      _untilStill(_container.read(shotDecoratorsProvider));
+
+  Future<void> _untilStill(Iterable<ShotDecorator> shotDecorators) async {
     while (shotDecorators.any((decorator) => decorator.isTickNeeded.value)) {
       await SchedulerBinding.instance.endOfFrame;
     }

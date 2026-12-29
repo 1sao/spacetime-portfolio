@@ -29,13 +29,13 @@ void main() {
       isHeld: ValueNotifier(false),
     );
     wobble.decorate(
-      script.shotAt(firstPage ?? page, spinDrift: 0),
+      script.shotAt(firstPage ?? page),
       script: script,
       elapsedSeconds: elapsedSeconds - seconds,
       secondsSinceLastFrame: frameSeconds,
     );
 
-    final shot = script.shotAt(page, spinDrift: 0);
+    final shot = script.shotAt(page);
     late Shot wobbled;
     for (
       var frameElapsedSeconds = elapsedSeconds - seconds;
@@ -74,14 +74,15 @@ void main() {
     );
   });
 
-  test('while held, the sway stays where it is, and goes on from there', () {
+  test('once held, the sway slows down to a stop, and then goes on '
+      'from there at once', () {
     final isHeld = ValueNotifier(false);
     final wobble = WobbleShotDecorator(
       fractionOf: wobbleFractionOf,
       isMotionReduced: ValueNotifier(false),
       isHeld: isHeld,
     );
-    final shot = script.shotAt(page, spinDrift: 0);
+    final shot = script.shotAt(page);
     var elapsedSeconds = 0.0;
     Vector3 nextPosition() {
       elapsedSeconds += frameSeconds;
@@ -103,8 +104,16 @@ void main() {
     final held = nextPosition();
     final frameMove = nextPosition().distanceTo(held);
     expect(frameMove, greaterThan(0));
+    expect(wobble.isTickNeeded.value, isTrue);
 
     isHeld.value = true;
+    final slowing = nextPosition();
+    expect(nextPosition().distanceTo(slowing), inExclusiveRange(0, frameMove));
+    expect(wobble.isTickNeeded.value, isTrue);
+    for (var seconds = 0.0; seconds < 5; seconds += frameSeconds) {
+      nextPosition();
+    }
+    expect(wobble.isTickNeeded.value, isFalse);
     final stopped = nextPosition();
     for (var frame = 0; frame < 60; frame++) {
       expect(nextPosition().distanceTo(stopped), nearlyEquals(0));

@@ -19,7 +19,7 @@ final landingStationProvider = Provider<Station>(
   (ref) => Station.landing(
     landingFraming(
       ref.watch(sceneScreenProvider),
-      focalLength: ref.watch(focalLengthsProvider).landing,
+      focalLength: ref.watch(focalLengthsProvider).stations,
       bodies: ref.watch(bodiesBySectionProvider).values.toList(),
       floor: ref.watch(windowSizeProvider).landingHeight - _spaceBelowBodies,
     ),

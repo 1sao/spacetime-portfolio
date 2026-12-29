@@ -21,13 +21,13 @@ void main() {
     Station.landing(
       landingFraming(
         screen,
-        focalLength: FocalLengths.of(screen).landing,
+        focalLength: FocalLengths.of(screen).stations,
         bodies: pageOrder,
         // Lifts the hole and the bodies as high as a floor can.
         floor: 0,
       ),
     ),
-  ).shotAt(0, spinDrift: 0);
+  ).shotAt(0);
 
   Shot tiltStart(Shot shot, Screen screen) =>
       TiltDownArrival(ValueNotifier(screen)).shotAt(shot, remaining: 1);

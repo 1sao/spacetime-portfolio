@@ -28,6 +28,53 @@ void main() {
     expect(page.offset, 200);
   });
 
+  testWidgets('the page moves while a notch comes in every frame', (
+    tester,
+  ) async {
+    final page = await _pumpPage(tester);
+
+    for (var i = 0; i < 20; i++) {
+      await _scroll(
+        tester,
+        by: 10,
+        frameTime: const Duration(milliseconds: 16),
+      );
+    }
+    expect(page.offset, inExclusiveRange(50, 200));
+
+    await tester.pumpAndSettle();
+    expect(page.offset, 200);
+  });
+
+  testWidgets('a trackpad event with the kind of a mouse scrolls the page at '
+      'once', (tester) async {
+    final page = await _pumpPage(
+      tester,
+      isCurrentEventFromTrackpad: () => true,
+    );
+
+    await _scroll(tester, by: 100);
+
+    expect(page.offset, 100);
+  });
+
+  testWidgets('a trackpad event stops the motion of a notch', (tester) async {
+    var isTrackpadEvent = false;
+    final page = await _pumpPage(
+      tester,
+      isCurrentEventFromTrackpad: () => isTrackpadEvent,
+    );
+
+    await _scroll(tester, by: 100);
+    await tester.pump(const Duration(milliseconds: 50));
+    final offsetInMotion = page.offset;
+    isTrackpadEvent = true;
+    await _scroll(tester, by: 5);
+    await tester.pumpAndSettle();
+
+    expect(page.offset, offsetInMotion + 5);
+  });
+
   testWidgets('a trackpad scrolls the page at once', (tester) async {
     final page = await _pumpPage(tester);
 
@@ -40,7 +87,7 @@ void main() {
     'when the browser reports a trackpad as a mouse, a quick series of events '
     'scrolls the page at once',
     (tester) async {
-      final page = await _pumpPage(tester, isTrackpadReportedAsMouse: true);
+      final page = await _pumpPage(tester, countsQuickEventsAsTrackpad: true);
 
       await _scroll(tester, by: 10, timeStamp: Duration.zero);
       await _scroll(
@@ -57,7 +104,7 @@ void main() {
     'when the browser reports a trackpad as a mouse, a notch after a pause '
     'moves the page over several frames',
     (tester) async {
-      final page = await _pumpPage(tester, isTrackpadReportedAsMouse: true);
+      final page = await _pumpPage(tester, countsQuickEventsAsTrackpad: true);
 
       await _scroll(tester, by: 100, timeStamp: Duration.zero);
       await tester.pumpAndSettle();
@@ -81,9 +128,10 @@ void main() {
           height: 200,
           child: SingleChildScrollView(
             controller: inner,
-            child: const SmoothWheelScroll(
-              isTrackpadReportedAsMouse: false,
-              child: SizedBox(width: double.infinity, height: 300),
+            child: SmoothWheelScroll(
+              countsQuickEventsAsTrackpad: false,
+              isCurrentEventFromTrackpad: () => false,
+              child: const SizedBox(width: double.infinity, height: 300),
             ),
           ),
         ),
@@ -147,10 +195,11 @@ void main() {
         headerSliverBuilder: (_, _) => [
           const SliverToBoxAdapter(child: SizedBox(height: 200)),
         ],
-        body: const SingleChildScrollView(
+        body: SingleChildScrollView(
           child: SmoothWheelScroll(
-            isTrackpadReportedAsMouse: false,
-            child: SizedBox(width: double.infinity, height: 1600),
+            countsQuickEventsAsTrackpad: false,
+            isCurrentEventFromTrackpad: () => false,
+            child: const SizedBox(width: double.infinity, height: 1600),
           ),
         ),
       ),
@@ -162,11 +211,14 @@ void main() {
   });
 }
 
+bool _isNeverTrackpad() => false;
+
 /// Pumps a page that is taller than the window, with [top] at its top.
 Future<ScrollController> _pumpPage(
   WidgetTester tester, {
   Widget top = const SizedBox.shrink(),
-  bool isTrackpadReportedAsMouse = false,
+  bool countsQuickEventsAsTrackpad = false,
+  bool Function() isCurrentEventFromTrackpad = _isNeverTrackpad,
 }) async {
   final page = ScrollController();
   addTearDown(page.dispose);
@@ -175,7 +227,8 @@ Future<ScrollController> _pumpPage(
     SingleChildScrollView(
       controller: page,
       child: SmoothWheelScroll(
-        isTrackpadReportedAsMouse: isTrackpadReportedAsMouse,
+        countsQuickEventsAsTrackpad: countsQuickEventsAsTrackpad,
+        isCurrentEventFromTrackpad: isCurrentEventFromTrackpad,
         child: Column(children: [top, const SizedBox(height: 1600)]),
       ),
     ),
@@ -194,12 +247,13 @@ Future<void> _pumpWindow(WidgetTester tester, Widget content) async {
 }
 
 /// Scrolls with the pointer 100 pixels below the top of the window, and
-/// pumps one frame.
+/// pumps one frame, [frameTime] after the previous one.
 Future<void> _scroll(
   WidgetTester tester, {
   required double by,
   PointerDeviceKind kind = PointerDeviceKind.mouse,
   Duration timeStamp = Duration.zero,
+  Duration frameTime = Duration.zero,
 }) async {
   tester.binding.handlePointerEvent(
     PointerScrollEvent(
@@ -209,5 +263,5 @@ Future<void> _scroll(
       kind: kind,
     ),
   );
-  await tester.pump();
+  await tester.pump(frameTime);
 }

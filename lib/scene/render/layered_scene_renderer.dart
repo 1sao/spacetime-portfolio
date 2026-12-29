@@ -5,6 +5,7 @@ import 'package:vector_math/vector_math_64.dart' show Vector3;
 
 import '../../space/frame_snapshot.dart';
 import '../pixel_art/art_pixel_grid.dart';
+import '../pixel_art/layer_grower.dart';
 import '../pixel_art/sky/sky_layer.dart';
 import 'bodies/body_layer.dart';
 import 'bodies/body_layers_factory.dart';
@@ -19,9 +20,16 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
     .family<SceneRenderer, SceneDetail>(
       (ref, detail) async {
         final look = ref.watch(looksProvider.select((looks) => looks.hole));
-        final (program, skyLayerProgram, textures, createBodyLayers) = await (
+        final (
+          program,
+          skyLayerProgram,
+          grower,
+          textures,
+          createBodyLayers,
+        ) = await (
           FragmentProgram.fromAsset(holeLayerAsset),
           FragmentProgram.fromAsset(skyLayerAsset),
+          ref.watch(layerGrowerProvider.future),
           ref.watch(sceneTexturesProvider.future),
           ref.watch(bodyLayersFactoryProvider(detail).future),
         ).wait;
@@ -34,6 +42,7 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
             look,
             skyLayerProgram: skyLayerProgram,
             textures: textures,
+            grower: grower,
           );
           final bodyLayers = createBodyLayers();
           ref.onDispose(() {
@@ -42,7 +51,7 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
               layer.dispose();
             }
           });
-          return LayeredSceneRenderer(holeLayer, bodyLayers);
+          return LayeredSceneRenderer(holeLayer, bodyLayers, grower);
         }
 
         // Each frame of a crossfade needs its own shaders: Skwasm changes the
@@ -62,10 +71,11 @@ final layeredSceneRendererProvider = FutureProvider.autoDispose
 class LayeredSceneRenderer implements SceneRenderer {
   /// [_bodyLayers] has a layer for each of [FrameSnapshot.bodies], or is empty
   /// if the bodies are not drawn.
-  LayeredSceneRenderer(this._holeLayer, this._bodyLayers);
+  LayeredSceneRenderer(this._holeLayer, this._bodyLayers, this._grower);
 
   final HoleLayer _holeLayer;
   final List<BodyLayer> _bodyLayers;
+  final LayerGrower _grower;
 
   @override
   void paint(
@@ -80,8 +90,9 @@ class LayeredSceneRenderer implements SceneRenderer {
     _holeLayer
       ..set(frame, grid, drawnToSnapped: holeOnGrid.drawnToSnapped)
       ..paintBehind(canvas, frame, grid, parts: parts);
-    holeOnGrid.draw(
+    _grower.draw(
       canvas,
+      holeOnGrid,
       holeOnGrid.partsToDraw(const [Rect.largest], shownIn: parts),
       _holeLayer.fragmentShader,
     );
@@ -116,7 +127,7 @@ class LayeredSceneRenderer implements SceneRenderer {
         // around the body.
         holeSpinTime: frame.clocks.holeSpinTime,
       );
-      bodyOnGrid.draw(canvas, bodyParts, layer.fragmentShader);
+      _grower.draw(canvas, bodyOnGrid, bodyParts, layer.fragmentShader);
     }
   }
 }

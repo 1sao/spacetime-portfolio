@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import '../../utils/combined_value.dart';
 import '../camera/camera_turn.dart';
+import 'eased_motion_speed.dart';
 import 'eased_station_fraction.dart';
 import 'scroll_script.dart';
 import 'shot_decorator.dart';
@@ -14,27 +16,40 @@ class WobbleShotDecorator implements ShotDecorator {
   WobbleShotDecorator({
     required double Function(PositionedStation station) fractionOf,
     required this.isMotionReduced,
-    required this.isHeld,
+    required ValueListenable<bool> isHeld,
   }) : _fraction = EasedStationFraction(
          fractionOf,
          halfLifeSeconds: _fractionHalfLifeSeconds,
-       );
+       ),
+       _speed = EasedMotionSpeed(isHeld: isHeld);
 
   final ValueListenable<bool> isMotionReduced;
 
-  /// While true, the sway stays where it is.
-  final ValueListenable<bool> isHeld;
-
   final EasedStationFraction _fraction;
+  final EasedMotionSpeed _speed;
 
-  /// The seconds that the sway has stayed where it was.
-  var _heldSeconds = 0.0;
+  /// How far the sway is behind `elapsedSeconds`. Without this, the sway would
+  /// jump when it goes on after a slowdown or a stop.
+  var _secondsBehind = 0.0;
+
+  final _hasSway = ValueNotifier(false);
 
   @override
-  ValueListenable<bool> get isTickNeeded => _fraction.isChanging;
+  late final CombinedValue<bool> isTickNeeded = combine3(
+    _fraction.isChanging,
+    _hasSway,
+    _speed.isMoving,
+    (isFractionChanging, hasSway, isSwayMoving) =>
+        isFractionChanging || (hasSway && isSwayMoving),
+  );
 
   @override
-  void dispose() => _fraction.dispose();
+  void dispose() {
+    isTickNeeded.dispose();
+    _hasSway.dispose();
+    _speed.dispose();
+    _fraction.dispose();
+  }
 
   @override
   Shot decorate(
@@ -45,12 +60,15 @@ class WobbleShotDecorator implements ShotDecorator {
   }) {
     if (isMotionReduced.value) {
       _fraction.clear();
+      _hasSway.value = false;
       return shot;
     }
     _fraction.follow(shot.station, seconds: secondsSinceLastFrame);
-    if (isHeld.value) _heldSeconds += secondsSinceLastFrame;
+    _hasSway.value = _fraction.value > 0;
+    _speed.advance(seconds: secondsSinceLastFrame);
+    _secondsBehind += (1 - _speed.value) * secondsSinceLastFrame;
     return shot.turnedBy(
-      _swayAt(elapsedSeconds - _heldSeconds) * _fraction.value,
+      _swayAt(elapsedSeconds - _secondsBehind) * _fraction.value,
     );
   }
 }

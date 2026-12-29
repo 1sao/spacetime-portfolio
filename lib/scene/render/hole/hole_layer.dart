@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import '../../../space/frame_snapshot.dart';
 import '../../pixel_art/art_pixel_grid.dart';
+import '../../pixel_art/layer_grower.dart';
 import '../../pixel_art/sky/sky_layer.dart';
 import '../loading/scene_textures.dart';
 import '../looks.dart';
@@ -18,13 +19,21 @@ class HoleLayer {
     HoleLook look, {
     required FragmentProgram skyLayerProgram,
     required SceneTextures textures,
-  }) : this._(program.fragmentShader(), look, skyLayerProgram, textures);
+    required LayerGrower grower,
+  }) : this._(
+         program.fragmentShader(),
+         look,
+         skyLayerProgram,
+         textures,
+         grower,
+       );
 
   HoleLayer._(
     this.fragmentShader,
     HoleLook look,
     FragmentProgram skyLayerProgram,
     SceneTextures textures,
+    LayerGrower grower,
   ) : _images = textures.hole.images,
       _camera = CameraUniforms(fragmentShader),
       _hole = HoleUniforms(fragmentShader, look),
@@ -33,6 +42,7 @@ class HoleLayer {
         look,
         path: textures.hole.path,
         sky: textures.sky,
+        grower: grower,
       ),
       _artTable = textures.art.holeLayer.image,
       _samplers = Samplers(fragmentShader);

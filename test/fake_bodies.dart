@@ -9,7 +9,7 @@ import 'package:vector_math/vector_math_64.dart';
 /// Fixed bodies, so that the tests do not change when the site's bodies do.
 final fakeBodies = {
   SectionId.about: Body(
-    orbit: Orbit(start: Vector3(6, 0, 0), tilt: 0),
+    orbit: Orbit(start: Vector3(9, 0, 0), tilt: 0),
     radius: 0.5,
     spinRate: 1,
     obliquity: 0.2,

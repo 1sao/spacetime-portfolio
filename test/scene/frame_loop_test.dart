@@ -1,6 +1,6 @@
+import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +10,8 @@ import 'package:spacetime_portfolio/scene/framing/reading_screen_geometry.dart';
 import 'package:spacetime_portfolio/scene/framing/scroll_script_provider.dart';
 import 'package:spacetime_portfolio/scene/page_scroll.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_shown.dart';
+import 'package:spacetime_portfolio/scene/twinkle_step.dart';
+import 'package:spacetime_portfolio/space/clocks.dart';
 import 'package:spacetime_portfolio/space/frame_snapshot.dart';
 import 'package:spacetime_portfolio/space/scroll/section_span.dart';
 import 'package:spacetime_portfolio/space/system/system.dart';
@@ -18,6 +20,7 @@ import 'package:spacetime_portfolio/ui/sections/contact_section.dart';
 import 'package:spacetime_portfolio/ui/sections/credits_section.dart';
 import 'package:spacetime_portfolio/ui/sections/personal_section.dart';
 import 'package:spacetime_portfolio/ui/sections/work_section.dart';
+import 'package:spacetime_portfolio/viewport/lifecycle_resumed.dart';
 
 import '../fake_bodies.dart';
 import '../matchers.dart';
@@ -25,36 +28,114 @@ import '../pump_app.dart';
 import '../space/scroll/scripts.dart';
 
 void main() {
-  testWidgets('the scene stands still while the app is not resumed', (
+  testWidgets('the scene stands still once the app is not resumed', (
     tester,
   ) async {
-    final container = ProviderContainer.test(
-      overrides: [...fakeOverrides, sceneNeverLoads],
+    await pumpApp(
+      tester,
+      isLifecycleResumed: true,
+      overrides: [isSceneShownProvider.overrideWithBuild((_, _) => true)],
     );
-    // Disposed here, not in the container's own teardown, which runs after
-    // Flutter fails a test that ends with a ticker running.
-    try {
-      final binding = tester.binding
-        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      final currentFrame = container.startFrameLoop();
+    await tester.pump();
+    final container = tester.container();
+    final scroll = container.read(pageScrollControllerProvider);
+    final about = container.read(scrollScriptProvider).stations[1].middleOffset;
+    scroll.jumpTo(about);
+    await tester.pumpAndSettle();
+    // The scene moves until the visitor reads again.
+    scroll.jumpTo(about + 1);
+    await tester.pump();
+    expect(tester.hasRunningAnimations, isTrue);
 
-      await tester.runSceneFor(seconds: 1);
-      expect(currentFrame.value.elapsedSeconds, 1);
-
-      binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-      await tester.pump(const Duration(seconds: 5));
-      expect(currentFrame.value.elapsedSeconds, 1, reason: 'paused');
-
-      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-      await tester.runSceneFor(seconds: 1);
-      expect(
-        currentFrame.value.elapsedSeconds,
-        2,
-        reason: 'resumed where it stopped',
-      );
-    } finally {
-      container.dispose();
+    container.read(isLifecycleResumedProvider.notifier).state = false;
+    // Keep the page moving. Without this, the scene would also stop because
+    // the visitor reads.
+    for (var frame = 0; frame < 120; frame++) {
+      scroll.jumpTo(about + frame % 2);
+      await tester.pump(const Duration(milliseconds: 16));
     }
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('in a window with focus, only the disk turns on the Landing, '
+      'and nothing moves while the visitor reads', (tester) async {
+    await pumpApp(
+      tester,
+      isLifecycleResumed: true,
+      overrides: [isSceneShownProvider.overrideWithBuild((_, _) => true)],
+    );
+    await tester.pump(const Duration(seconds: 10));
+    final container = tester.container();
+    Clocks clocks() =>
+        container.read(frameSnapshotListenableProvider).value.clocks;
+    final before = clocks();
+    await tester.pump(const Duration(milliseconds: 16));
+    final after = clocks();
+    expect(after.holeSpinTime, greaterThan(before.holeSpinTime));
+    expect(after.orbitTime, before.orbitTime);
+    for (final body in fakeBodies.values) {
+      expect(after.spinTimeOf(body), before.spinTimeOf(body));
+    }
+
+    final scroll = container.read(pageScrollControllerProvider);
+    final work = container.read(scrollScriptProvider).stations[2].middleOffset;
+    scroll.jumpTo(work);
+    await tester.pump(const Duration(seconds: 10));
+    // Times out if the clock ticks on every frame.
+    await tester.pumpAndSettle();
+
+    scroll.jumpTo(work + 1);
+    expect(tester.hasRunningAnimations, isTrue, reason: 'scroll in a section');
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the disk stands still until the scene is shown', (tester) async {
+    await pumpApp(tester, isLifecycleResumed: true);
+    // Times out if the disk turns.
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a flight to the Landing starts at its first moment, also '
+      'just before a twinkle step', (tester) async {
+    await pumpApp(tester, isLifecycleResumed: true);
+    await tester.pump();
+    final container = tester.container();
+    final scroll = container.read(pageScrollControllerProvider);
+    scroll.jumpTo(
+      container.read(scrollScriptProvider).stations[1].middleOffset,
+    );
+    await tester.pumpAndSettle();
+    double orbitTime() =>
+        container.read(frameSnapshotListenableProvider).value.clocks.orbitTime;
+    final twinkleStep = container.read(twinkleStepProvider);
+    final stepBefore = twinkleStep.value;
+    while (twinkleStep.value == stepBefore) {
+      await tester.pump(const Duration(milliseconds: 1));
+    }
+    // While the visitor reads, the next step is 2/3 s after this one.
+    await tester.pump(const Duration(milliseconds: 660));
+
+    unawaited(
+      scroll.animateTo(
+        0,
+        duration: const Duration(seconds: 1),
+        curve: Curves.linear,
+      ),
+    );
+    final orbitTimeAtClick = orbitTime();
+    await tester.pump(const Duration(milliseconds: 8));
+    expect(orbitTime(), nearlyEquals(orbitTimeAtClick));
+    for (var frame = 0; frame < 10; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(
+      orbitTime(),
+      isNot(nearlyEquals(orbitTimeAtClick)),
+      reason: 'The flight starts before the page reaches the Landing.',
+    );
+    // End the scroll before the test does. pumpAndSettle would time out,
+    // because the disk turns on the Landing.
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('in a window without focus, a scroll flies the camera to '
@@ -74,10 +155,7 @@ void main() {
     }
     final gliding = currentFrame().camera.position;
     expect(gliding.distanceTo(atLanding), greaterThan(0), reason: 'moving');
-    final atAbout = container
-        .read(scrollScriptProvider)
-        .shotAt(about, spinDrift: 0)
-        .camera;
+    final atAbout = container.read(scrollScriptProvider).shotAt(about).camera;
     expect(
       gliding.distanceTo(atAbout.position),
       greaterThan(1),
@@ -97,7 +175,10 @@ void main() {
       'outgoing one turns on from where the current one was', (tester) async {
     await pumpApp(
       tester,
-      overrides: [isSceneShownProvider.overrideWithBuild((_, _) => true)],
+      overrides: [
+        isSceneShownProvider.overrideWithBuild((_, _) => true),
+        twinkleStepProvider.overrideWithValue(ValueNotifier(3)),
+      ],
     );
     await tester.pumpAndSettle();
     final container = tester.container();
@@ -107,10 +188,7 @@ void main() {
     final scroll = container.read(pageScrollControllerProvider);
     scroll.jumpTo(stations[1].middleOffset);
     await tester.pumpAndSettle();
-    // Long enough for the stars to have changed.
-    await tester.runSceneFor(seconds: 2);
     final beforeFade = currentFrame();
-    expect(beforeFade.twinkleStep, greaterThan(0));
 
     scroll.jumpTo(stations[2].middleOffset);
     while (currentFrame().outgoingFrame == null) {
@@ -118,7 +196,8 @@ void main() {
     }
     final frame = currentFrame();
     final (frame: outgoing, opacity: _) = frame.outgoingFrame!;
-    expect(outgoing.twinkleStep, frame.twinkleStep);
+    expect(outgoing.twinkleStep, 3);
+    expect(frame.twinkleStep, 3);
     expect(
       outgoing.camera.yaw,
       nearlyEquals(beforeFade.camera.yaw),
@@ -216,20 +295,5 @@ void main() {
         sectionsOnScreen(),
       );
     });
-  }
-}
-
-extension on ProviderContainer {
-  /// Starts the frame loop, and gives its current frame.
-  ValueListenable<FrameSnapshot> startFrameLoop() =>
-      listen(frameSnapshotListenableProvider, (_, _) {}).read();
-}
-
-extension on WidgetTester {
-  /// Pumps a first frame, which starts the ticker, then a frame [seconds]
-  /// later.
-  Future<void> runSceneFor({required double seconds}) async {
-    await pump();
-    await pump(Duration(microseconds: (seconds * 1e6).round()));
   }
 }

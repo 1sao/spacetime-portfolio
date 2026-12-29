@@ -76,7 +76,13 @@ imports none. So their tests need no widgets.
 5. **Never blend two art colors.** The scene is pixel art, and each layer has
    a few colors of its own. A blend gives a color that is not one of them.
    Blend the light or the density before the art color is picked. A
-   crossfade replaces art pixels, a few at a time.
+   crossfade replaces art pixels, a few at a time. One exception: in the
+   WebAssembly build, on a screen with a pixel ratio below 2, a device pixel
+   where two art pixels meet blends their colors. Without this, slow layers
+   move in visible steps. The JavaScript build keeps the steps, because the
+   blend needs an image of each layer in each frame, and that build copies
+   each image from the GPU and back, which takes longer than the rest of the
+   frame.
 
 ## Structure
 

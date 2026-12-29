@@ -4,6 +4,10 @@ import 'blending_material.dart';
 
 /// A card that shows its ripple over [child]. Under [child], pictures and
 /// colored areas would hide the ripple.
+///
+/// It does not clip [child], because a clip would need GPU programs of its own,
+/// and the page would stutter while they compile. A colored area at the card's
+/// top or bottom must round its own corners by [cornerRadiusOf].
 class TappableCard extends StatelessWidget {
   const TappableCard({super.key, this.color, required this.child});
 
@@ -12,13 +16,17 @@ class TappableCard extends StatelessWidget {
 
   final Widget child;
 
+  static double cornerRadiusOf(BuildContext context) {
+    final shape = CardTheme.of(context).shape! as RoundedRectangleBorder;
+    return (shape.borderRadius as BorderRadius).topLeft.x;
+  }
+
   @override
   Widget build(BuildContext context) {
     final cardTheme = CardTheme.of(context);
     return BlendingMaterial(
       color: color ?? cardTheme.color,
       shape: cardTheme.shape,
-      clipBehavior: .antiAlias,
       child: Stack(
         fit: .passthrough,
         children: [
@@ -26,7 +34,10 @@ class TappableCard extends StatelessWidget {
           Positioned.fill(
             child: Material(
               type: .transparency,
-              child: InkWell(onTap: () {}),
+              child: InkWell(
+                borderRadius: .circular(cornerRadiusOf(context)),
+                onTap: () {},
+              ),
             ),
           ),
         ],

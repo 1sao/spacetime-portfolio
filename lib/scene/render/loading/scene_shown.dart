@@ -1,14 +1,18 @@
-import 'package:flutter/scheduler.dart';
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../telemetry/error_reporter.dart';
 import '../scene_renderer_provider.dart';
+import 'next_drawn_frame.dart'
+    if (dart.library.js_interop) 'next_drawn_frame_web.dart';
 import 'scene_detail.dart';
 
 final isSceneShownProvider = NotifierProvider.autoDispose
     .family<SceneShownNotifier, bool, SceneDetail>(SceneShownNotifier.new);
 
 /// Whether the scene is shown with at least [detail]: whether the first frame
-/// after its renderer loads or fails has ended. That frame compiles the GPU
+/// after its renderer loads or fails is drawn. That frame compiles the GPU
 /// programs, which can stop the page for seconds. If the full scene fails to
 /// load, the hole is drawn, but it counts as [SceneDetail.full].
 class SceneShownNotifier extends Notifier<bool> {
@@ -34,7 +38,12 @@ class SceneShownNotifier extends Notifier<bool> {
       return;
     }
     if (ref.read(sceneDetailProvider).index < detail.index) return;
-    await SchedulerBinding.instance.endOfFrame;
+    try {
+      await nextDrawnFrame();
+    } on TimeoutException catch (error, stackTrace) {
+      if (!ref.mounted) return;
+      ref.read(errorReporterProvider).report(error, stackTrace);
+    }
     if (ref.mounted) state = true;
   }
 }

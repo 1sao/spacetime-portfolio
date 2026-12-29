@@ -18,8 +18,8 @@ const wideWindow = Size(1280, 800);
 /// A phone held upright, in logical pixels: the sections show as cards.
 const narrowWindow = Size(390, 844);
 
-/// A running scene asks for a frame every frame, so the page never settles
-/// unless the scene stands still (the app is not resumed).
+/// While the app is resumed, the scene moves for a moment after a scroll in a
+/// section. The page settles only after that.
 /// With [loadsBlankScene], the scene's shader reads blank images: baking the
 /// real ones on the test's CPU takes seconds.
 Future<void> pumpApp(

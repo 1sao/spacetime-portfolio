@@ -29,6 +29,7 @@ import 'package:spacetime_portfolio/space/system/turbulence.dart';
 import 'package:vector_math/vector_math_64.dart' show Sphere, Vector2, Vector3;
 
 import '../../blank_scene.dart';
+import '../../drawn_pixels.dart';
 import '../../striped_gas_textures.dart';
 
 void main() {
@@ -160,21 +161,22 @@ void main() {
     });
   });
 
-  testWidgets('a body inside the lensing sphere is drawn', (tester) async {
+  testWidgets('a body behind the camera has no mirror image at the edge of '
+      'the shadow', (tester) async {
     await tester.runAsync(() async {
       final renderer = await flatScene();
-      // Between the camera and the hole, so each ray to it enters the
-      // sphere first.
-      final camera = cameras['aimed at the hole']!;
-      final inside = Sphere.centerRadius(
-        camera.position.normalized() * (holeLensingRadius - 2.5),
-        1,
+      // Close up, so that the mirror image would be wider than a pixel.
+      final camera = Camera(
+        target: Vector3.zero(),
+        fromTarget: cameras['aimed at the hole']!.fromTarget,
+        focalLength: 6000,
       );
+      final behind = Sphere.centerRadius(camera.position * 1.5, 20);
       final pixels = await _render(
         renderer,
-        _frame(camera, [inside, ...bodies.skip(1)]),
+        _frame(camera, [behind, ...bodies.skip(1)]),
       );
-      expect(_centroid(pixels, _screen, bodyColors[0]), isNotNull);
+      expect(_centroid(pixels, _screen, bodyColors[0]), isNull);
     });
   });
 
@@ -346,7 +348,7 @@ void main() {
         final toCamera = camera.fromTarget.toVector3();
         await expectSeenThroughGlow(
           camera,
-          Sphere.centerRadius(camera.target + toCamera * 0.2, 5),
+          Sphere.centerRadius(camera.target + toCamera * 0.25, 4.7),
           behind: Sphere.centerRadius(toCamera * -1.5, 40),
         );
       });
@@ -356,7 +358,7 @@ void main() {
       await tester.runAsync(() async {
         // Low over the disk, so that each ray goes through much of it.
         final camera = Camera(
-          target: Vector3(8.6, 0, 0),
+          target: Vector3(9, 0, 0),
           fromTarget: const DirectionAndDistance(
             azimuth: 0,
             elevation: 0.02,
@@ -502,50 +504,32 @@ void _expectDisksAtProjection(
 }
 
 /// [frame] drawn as the site draws it, at a pixel ratio of 1.
-Future<ByteData> _renderPixelArt(
-  SceneRenderer renderer,
-  FrameSnapshot frame,
-) async {
-  final screen = frame.screen;
-  final size = Size(screen.width, screen.height);
-  final recorder = PictureRecorder();
-  renderer.paintPixelArt(
-    Canvas(recorder),
+Future<ByteData> _renderPixelArt(SceneRenderer renderer, FrameSnapshot frame) {
+  final size = Size(frame.screen.width, frame.screen.height);
+  return drawnPixels(
     size,
-    frame,
-    pixelRatio: 1,
-    hiddenRects: const [],
+    (canvas) => renderer.paintPixelArt(
+      canvas,
+      size,
+      frame,
+      pixelRatio: 1,
+      hiddenRects: const [],
+    ),
   );
-  final picture = recorder.endRecording();
-  final image = await picture.toImage(
-    screen.width.toInt(),
-    screen.height.toInt(),
-  );
-  picture.dispose();
-  final pixels = await image.toByteData();
-  image.dispose();
-  return pixels!;
 }
 
-Future<ByteData> _render(SceneRenderer renderer, FrameSnapshot frame) async {
-  final screen = frame.screen;
-  final recorder = PictureRecorder();
-  // The sky is one color, so the pixel ratio does not change the picture.
-  renderer.paint(
-    Canvas(recorder),
-    frame,
-    fullSizeGrid,
-    parts: [Rect.fromLTWH(0, 0, screen.width, screen.height)],
+Future<ByteData> _render(SceneRenderer renderer, FrameSnapshot frame) {
+  final size = Size(frame.screen.width, frame.screen.height);
+  return drawnPixels(
+    size,
+    // The sky is one color, so the pixel ratio does not change the picture.
+    (canvas) => renderer.paint(
+      canvas,
+      frame,
+      fullSizeGrid,
+      parts: [Offset.zero & size],
+    ),
   );
-  final picture = recorder.endRecording();
-  final image = await picture.toImage(
-    screen.width.toInt(),
-    screen.height.toInt(),
-  );
-  picture.dispose();
-  final pixels = await image.toByteData();
-  image.dispose();
-  return pixels!;
 }
 
 /// Where the center of [sphere]'s disk lands in [screen], in pixels, or

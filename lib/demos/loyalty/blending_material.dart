@@ -10,7 +10,6 @@ class BlendingMaterial extends Material {
     super.elevation,
     super.shape,
     super.borderRadius,
-    super.clipBehavior,
     super.child,
   }) : super(animationDuration: Duration.zero);
 }
