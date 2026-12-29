@@ -1,14 +1,11 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
-import '../../scene/page_scroll.dart';
-import '../../scene/pixel_art/pixel_art.dart';
-import '../../utils/coerce.dart';
-import '../pixel_panel.dart';
 import '../previews.dart';
+import 'portrait_gradient.dart';
 
-/// The owner's photo in a square frame, in front of a sky that scrolls slower
-/// than the page.
+/// The owner's photo in a diamond, with the head sticking out of its top.
 class Portrait extends StatelessWidget {
   const Portrait({super.key, required this.maxSize});
 
@@ -19,66 +16,64 @@ class Portrait extends StatelessWidget {
     width: maxSize,
     child: AspectRatio(
       aspectRatio: 1,
-      child: CustomPaint(
-        painter: const PixelPanelPainter(),
-        child: Padding(
-          padding: const .all(PixelPanelPainter.borderWidth),
-          child: Stack(
-            fit: .expand,
-            children: [
-              const _ParallaxSky(),
-              Image.asset(
-                'images/portrait.webp',
-                filterQuality: .medium,
-                excludeFromSemantics: true,
-              ),
-            ],
+      child: Stack(
+        fit: .expand,
+        children: [
+          const ClipPath(clipper: _DiamondClipper(), child: PortraitGradient()),
+          ClipPath(
+            clipper: const _DiamondBottomClipper(),
+            child: Image.asset(
+              'images/portrait.webp',
+              filterQuality: .medium,
+              excludeFromSemantics: true,
+            ),
           ),
-        ),
+        ],
       ),
     ),
   );
 }
 
-class _ParallaxSky extends ConsumerWidget {
-  const _ParallaxSky();
-
-  static const _movePerScrolledPixel = 0.06;
+class _DiamondClipper extends CustomClipper<Path> {
+  const _DiamondClipper();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final sky = Image.asset(
-      'images/portrait_sky.webp',
-      scale: 1 / artPixelSize,
-      filterQuality: .none,
-      excludeFromSemantics: true,
+  Path getClip(Size size) => size.diamond;
+
+  @override
+  bool shouldReclip(_DiamondClipper oldClipper) => false;
+}
+
+class _DiamondBottomClipper extends CustomClipper<Path> {
+  const _DiamondBottomClipper();
+
+  @override
+  Path getClip(Size size) =>
+      size.diamond..addRect(.fromLTRB(0, 0, size.width, size.diamondCenter.dy));
+
+  @override
+  bool shouldReclip(_DiamondBottomClipper oldClipper) => false;
+}
+
+extension on Size {
+  // Make the diamond smaller than the photo, to hide its top corner behind the
+  // head. Without this, the corner sticks out above the hair.
+  double get _diamondWidth => 0.9 * width;
+
+  /// Its bottom corner is at the photo's bottom edge.
+  Offset get diamondCenter => Offset(width / 2, height - _diamondWidth / 2);
+
+  Path get diamond {
+    final square = RRect.fromRectAndRadius(
+      .fromCircle(center: .zero, radius: _diamondWidth / 2 / math.sqrt2),
+      .circular(0.05 * _diamondWidth),
     );
-    final isMotionReduced = MediaQuery.disableAnimationsOf(context);
-    final pageOffset = ref.watch(pageScrollControllerProvider).pageOffset;
-    return ClipRect(
-      // Repaint only the sky as the page scrolls. Without this, the whole
-      // reading screen repaints.
-      child: RepaintBoundary(
-        child: OverflowBox(
-          alignment: .bottomCenter,
-          maxWidth: .infinity,
-          maxHeight: .infinity,
-          child: isMotionReduced
-              ? sky
-              : ValueListenableBuilder(
-                  valueListenable: pageOffset,
-                  builder: (context, offset, sky) => Transform.translate(
-                    offset: Offset(
-                      0,
-                      _movePerScrolledPixel * offset.coerceAtLeast(0),
-                    ),
-                    child: sky,
-                  ),
-                  child: sky,
-                ),
-        ),
-      ),
-    );
+    final toDiamond = Matrix4.translationValues(
+      diamondCenter.dx,
+      diamondCenter.dy,
+      0,
+    )..rotateZ(math.pi / 4);
+    return (Path()..addRRect(square)).transform(toDiamond.storage);
   }
 }
 
