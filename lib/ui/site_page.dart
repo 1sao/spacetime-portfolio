@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vector_math/vector_math_64.dart' show Vector2;
 
 import '../browser/firefox.dart';
+import '../browser/windows_trackpad.dart'
+    if (dart.library.js_interop) '../browser/windows_trackpad_web.dart';
 import '../debug/debug_panel.dart';
 import '../scene/page_scroll.dart';
 import '../scene/render/loading/scene_detail.dart';
@@ -72,7 +74,9 @@ class SitePage extends HookConsumerWidget {
                 child: SingleChildScrollView(
                   controller: ref.watch(pageScrollControllerProvider),
                   child: SmoothWheelScroll(
-                    isTrackpadReportedAsMouse: ref.watch(isFirefoxProvider),
+                    countsQuickEventsAsTrackpad: ref.watch(isFirefoxProvider),
+                    isCurrentEventFromTrackpad:
+                        isCurrentEventFromWindowsTrackpad,
                     child: Column(
                       children: [
                         const Landing(),
