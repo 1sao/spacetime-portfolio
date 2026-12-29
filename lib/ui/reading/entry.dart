@@ -19,12 +19,16 @@ class Entry extends HookConsumerWidget {
     required this.title,
     required this.details,
     required this.demo,
+    this.demoSide = .right,
     required this.children,
   });
 
   final String title;
   final String details;
-  final AppDemo demo;
+  final AppDemo? demo;
+
+  /// Has no effect where the demo is above the text.
+  final DemoSide demoSide;
   final List<Widget> children;
 
   static const _demoGap = 40.0;
@@ -43,25 +47,30 @@ class Entry extends HookConsumerWidget {
         Text(details, style: type.entryDetails),
       ],
     );
+    final text = Column(
+      crossAxisAlignment: .start,
+      spacing: SiteSpacing.paragraph,
+      children: [header, ...children],
+    );
+    final demo = this.demo;
     // Keep the demo's state when it moves between the row and the column.
     final demoViewKey = useMemoized(GlobalKey.new);
-    final demoView = AppDemoView(key: demoViewKey, demo: demo);
-    return switch (DemoPlacement.of(widthClass, demo.device)) {
-      .beside => Row(
-        crossAxisAlignment: .start,
-        spacing: _demoGap,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: .start,
-              spacing: SiteSpacing.paragraph,
-              children: [header, ...children],
-            ),
-          ),
-          demoView,
-        ],
-      ),
-      .above => Column(
+    if (demo == null) return text;
+    final placement = DemoPlacement.of(widthClass, demo.device, demoSide);
+    final demoView = AppDemoView(
+      key: demoViewKey,
+      demo: demo,
+      placement: placement,
+    );
+    Widget buildRow(List<Widget> demoAndText) => Row(
+      crossAxisAlignment: .start,
+      spacing: _demoGap,
+      children: demoAndText,
+    );
+    return switch (placement) {
+      .leftOfText => buildRow([demoView, Expanded(child: text)]),
+      .rightOfText => buildRow([Expanded(child: text), demoView]),
+      .aboveText => Column(
         crossAxisAlignment: .start,
         spacing: SiteSpacing.paragraph,
         children: [

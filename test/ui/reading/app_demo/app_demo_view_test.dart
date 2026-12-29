@@ -17,7 +17,10 @@ void main() {
   testWidgets('the demo view keeps its size when the demo builds', (
     tester,
   ) async {
-    await _pump(tester, const AppDemoView(demo: _TextDemo()));
+    await _pump(
+      tester,
+      const AppDemoView(demo: _TextDemo(), placement: .aboveText),
+    );
     final sizeBeforeBuild = tester.getSize(find.byType(AppDemoView));
     expect(find.text('Inside'), findsNothing);
 
@@ -34,7 +37,7 @@ void main() {
         child: Column(
           children: [
             Text('Beside'),
-            AppDemoView(demo: _TextDemo()),
+            AppDemoView(demo: _TextDemo(), placement: .aboveText),
           ],
         ),
       ),
@@ -61,7 +64,10 @@ void main() {
     "an app demo's scroll views do not take the page's primary scroll "
     'controller',
     (tester) async {
-      await _pump(tester, const AppDemoView(demo: _TextDemo()));
+      await _pump(
+        tester,
+        const AppDemoView(demo: _TextDemo(), placement: .aboveText),
+      );
       await tester.pump();
 
       final pageController = PrimaryScrollController.of(
@@ -73,7 +79,10 @@ void main() {
 
   testWidgets('a tap on the scale under the loyalty demo changes the brand '
       'of its app', (tester) async {
-    await _pump(tester, const AppDemoView(demo: LoyaltyDemo()));
+    await _pump(
+      tester,
+      const AppDemoView(demo: LoyaltyDemo(), placement: .aboveText),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Orion Pantry'), findsNothing);
 
@@ -87,7 +96,7 @@ void main() {
     final analytics = FakeAnalytics();
     await _pump(
       tester,
-      const AppDemoView(demo: _TextDemo()),
+      const AppDemoView(demo: _TextDemo(), placement: .aboveText),
       overrides: [analyticsProvider.overrideWithValue(analytics)],
     );
     await tester.pump();
@@ -132,7 +141,7 @@ void main() {
       tester,
       const Column(
         children: [
-          AppDemoView(demo: _TextDemo()),
+          AppDemoView(demo: _TextDemo(), placement: .aboveText),
           SizedBox(height: 3000),
         ],
       ),
@@ -287,7 +296,7 @@ Future<void> _pumpListDemo(
     tester,
     const Column(
       children: [
-        AppDemoView(demo: _ListDemo()),
+        AppDemoView(demo: _ListDemo(), placement: .aboveText),
         SizedBox(height: 3000),
       ],
     ),

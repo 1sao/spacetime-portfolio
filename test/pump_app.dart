@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:riverpod/misc.dart' show Override;
 import 'package:spacetime_portfolio/app.dart';
+import 'package:spacetime_portfolio/demos/website/site_screenshot_taker.dart';
 import 'package:spacetime_portfolio/router.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_textures.dart';
 import 'package:spacetime_portfolio/viewport/lifecycle_resumed.dart';
@@ -42,6 +44,7 @@ Future<void> pumpApp(
         loadsBlankScene
             ? sceneTexturesProvider.overrideWith(_loadBlankScene)
             : sceneNeverLoads,
+        _siteScreenshotNeverLoads,
         isLifecycleResumedProvider.overrideWithBuild(
           (_, _) => isLifecycleResumed,
         ),
@@ -55,6 +58,12 @@ Future<void> pumpApp(
 
 final sceneNeverLoads = sceneTexturesProvider.overrideWith(
   (ref) => Completer<SceneTextures>().future,
+);
+
+// Keep the site's screenshot waiting. Without this, it fails outside a browser,
+// so the page gets shorter during the test.
+final _siteScreenshotNeverLoads = siteScreenshotTakerProvider.overrideWithValue(
+  ({required maxSide}) => Completer<ui.Image>().future,
 );
 
 /// The app's state, for a test that [pumpApp] started.
