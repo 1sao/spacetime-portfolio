@@ -1,0 +1,85 @@
+// Checks in Chrome that the built site starts, that a reload starts it after
+// a failed download, and that the loading notice offers a reload when the
+// download fails again.
+//
+// Usage: dart run tool/check_start.dart [--chrome <path>]
+//
+// Run it after tool/build_site.dart.
+
+import 'dart:async';
+import 'dart:io';
+
+import 'package:args/args.dart';
+import 'package:puppeteer/puppeteer.dart' hide Request, Response;
+import 'package:shelf/shelf.dart';
+import 'package:shelf/shelf_io.dart' as shelf_io;
+import 'package:shelf_static/shelf_static.dart';
+
+const _siteDir = '.vercel/output/static';
+const _macChrome =
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+
+Future<void> main(List<String> arguments) async {
+  final parser = ArgParser()
+    ..addOption(
+      'chrome',
+      defaultsTo: _macChrome,
+      help: 'The Chrome binary. The default is the path on macOS.',
+    );
+  final options = parser.parse(arguments);
+  Directory.current = File.fromUri(Platform.script).parent.parent;
+
+  // The app's first file is main.dart.HASH.mjs. When it does not load, the
+  // page asks for no other, so each failed download is one failed start.
+  var downloadsToFail = 0;
+  final site = createStaticHandler(_siteDir, defaultDocument: 'index.html');
+  FutureOr<Response> respond(Request request) {
+    if (downloadsToFail > 0 && request.url.path.startsWith('main.dart.')) {
+      downloadsToFail--;
+      return Response.notFound('');
+    }
+    return site(request);
+  }
+
+  final server = await shelf_io.serve(respond, InternetAddress.loopbackIPv4, 0);
+  final browser = await puppeteer.launch(
+    executablePath: options.option('chrome'),
+    defaultViewport: const DeviceViewport(width: 1280, height: 800),
+    // Let WebGL draw on the CPU, because CI has no GPU.
+    args: ['--enable-unsafe-swiftshader'],
+  );
+  try {
+    for (final (failedDownloads, name, isDone) in [
+      (0, 'The site starts.', _hasStarted),
+      (1, 'After a failed download, a reload starts the site.', _hasStarted),
+      (2, 'After two, the notice offers a reload.', _offersReload),
+    ]) {
+      downloadsToFail = failedDownloads;
+      final page = await browser.newPage();
+      // Without this, Chrome takes the files of the last visit from its
+      // cache, and no download fails.
+      await page.setCacheEnabled(false);
+      await page.goto(
+        'http://${server.address.host}:${server.port}/',
+        wait: Until.domContentLoaded,
+      );
+      await page.waitForFunction(isDone, timeout: _timeout);
+      await page.close();
+      stdout.writeln(name);
+    }
+  } finally {
+    await browser.close();
+    await server.close(force: true);
+  }
+}
+
+const _timeout = Duration(minutes: 3);
+
+// The app removes the notice when it has drawn its scene.
+const _hasStarted =
+    "() => document.readyState === 'complete' && "
+    "!document.getElementById('loading-notice')";
+
+const _offersReload =
+    "() => document.querySelector('#loading-notice button')"
+    '?.checkVisibility()';

@@ -83,6 +83,38 @@
       animation: loading-notice-pulse 1.2s ease-in-out infinite alternate;
     }
 
+    /* Shows in place of the text above when the app's files do not load. */
+    #loading-notice p {
+      display: none;
+      margin: 24px;
+      font: 600 20px Saira, sans-serif;
+      text-align: center;
+      color: #a99d84;
+    }
+
+    #loading-notice button {
+      margin: 8px;
+      padding: 8px 16px;
+      border: 1px solid;
+      border-radius: 4px;
+      background: none;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    #loading-notice.has-failed {
+      pointer-events: auto;
+    }
+
+    #loading-notice.has-failed > div {
+      display: none;
+    }
+
+    #loading-notice.has-failed > p {
+      display: block;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       #loading-notice span {
         animation: none;
@@ -101,6 +133,10 @@
 <body>
   <div id="loading-notice" role="status">
     <div><span>Loading</span></div>
+    <p>
+      The site did not load.
+      <button type="button" onclick="location.reload()">Reload</button>
+    </p>
   </div>
   <!--
     You can customize the "flutter_bootstrap.js" script.
