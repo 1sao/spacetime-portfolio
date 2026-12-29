@@ -14,6 +14,7 @@ import '../../space/scroll/wobble_shot_decorator.dart';
 import '../../utils/combined_value.dart';
 import '../../viewport/lifecycle_resumed.dart';
 import '../../viewport/motion.dart';
+import '../framing/distance_off_screen.dart';
 import '../framing/scene_screen.dart';
 import '../framing/scroll_script_provider.dart';
 import '../is_visitor_reading.dart';
@@ -109,7 +110,11 @@ final shotDecoratorsProvider = Provider.autoDispose<List<ShotDecorator>>((ref) {
   );
 
   final tiltDown = ArrivalShotDecorator(
-    TiltDownArrival(ref.valueListenable(sceneScreenProvider)),
+    TiltDownArrival(
+      move: ref.valueListenable(
+        sceneScreenProvider.select((screen) => screen.landingDistanceOffScreen),
+      ),
+    ),
     isSceneShown: isSceneShown,
     isMotionReduced: isMotionReduced,
   );

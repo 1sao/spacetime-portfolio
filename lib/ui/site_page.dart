@@ -80,9 +80,9 @@ class SitePage extends HookConsumerWidget {
                     child: Column(
                       children: [
                         const Landing(),
-                        StackableRepaintBoundary(
-                          key: readingScreenKey,
+                        RepaintBoundary(
                           child: ReadingScreen(
+                            contentKey: readingScreenKey,
                             opaqueSurfaces: opaqueSurfaces,
                             pageHeight: pageHeight,
                           ),

@@ -22,7 +22,8 @@ const _programsPath = '$_buildDir/shader_programs.json';
 const _macChrome =
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
-// Only on Windows does the site draw the hole before the full scene.
+// Only on Windows can the site draw the hole before the full scene
+// (`drawsHoleFirst` in `web/shader_precompiler.js`).
 const _windowsUserAgent =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
     '(KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36';

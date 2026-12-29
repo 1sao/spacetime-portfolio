@@ -92,7 +92,7 @@ class _SlowShaderPrecompiler implements ShaderPrecompiler {
   final fullCompile = Completer<void>();
 
   @override
-  bool get isNeeded => true;
+  bool get drawsHoleFirst => true;
 
   @override
   Future<void> whenCompiled(SceneDetail detail) => switch (detail) {

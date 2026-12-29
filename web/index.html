@@ -20,6 +20,9 @@
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="I build stuff with Android, Compose Multiplatform, and Flutter.">
   <meta name="theme-color" content="#05060a">
+  <!-- Lays out the loading notice at a phone's width. Without this tag, it is
+       as wide as a desktop page until Flutter adds its own tag. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <!-- Link previews -->
   <meta property="og:type" content="website">
@@ -41,67 +44,121 @@
       background: #05060a;
     }
 
-    @font-face {
-      font-family: Saira;
-      src: url("assets/fonts/Saira.ttf");
-      font-weight: 100 900;
-      font-display: swap;
-    }
-
-    /* Covers the page until the app has drawn its scene. Only opacity
-       animates, so the compositor runs it while shader compilation blocks
-       the page. */
+    /* Covers the page until the app has drawn its scene. Only transform and
+       opacity animate, so the compositor keeps the tiles moving while shader
+       compilation blocks the main thread. */
     #loading-notice {
+      --row-delay: 40ms;
+      --row-leave-time: 500ms;
       position: fixed;
       inset: 0;
       z-index: 1;
       display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #181312;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow: hidden;
+      background: #120a1c;
       pointer-events: none;
     }
 
-    /* Hidden also from screen readers, if the app cannot remove it. */
-    #loading-notice.is-hidden {
-      opacity: 0;
-      visibility: hidden;
-      transition: opacity 300ms ease-out, visibility 0s 300ms;
+    /* A row of dim tiles, with lit tiles over them. Each set is one gradient,
+       because an element for each tile would keep the main thread busy while
+       the app loads. */
+    #loading-notice i {
+      --tile-stops: 0 36px, transparent 36px 40px;
+      position: relative;
+      flex: none;
+      height: 40px;
+      background: #120a1c;
     }
 
-    /* Shows the text only when the load is slow. */
-    #loading-notice > div {
+    #loading-notice i::before,
+    #loading-notice i::after {
+      content: "";
+      position: absolute;
+      inset: 0 0 4px;
+      background: repeating-linear-gradient(90deg, #221a36 var(--tile-stops));
+      animation: loading-notice-lift 1.4s step-end calc(var(--row) * 110ms)
+        infinite;
+    }
+
+    #loading-notice i::after {
+      background: repeating-linear-gradient(90deg, #412a55 var(--tile-stops));
       opacity: 0;
-      animation: loading-notice-appear 400ms ease-out 600ms forwards;
+      animation-name: loading-notice-lift, loading-notice-glow;
+    }
+
+    /* Hides the notice after its last row has left. The app removes the notice
+       when this transition ends. */
+    #loading-notice.is-hidden {
+      background: none;
+      visibility: hidden;
+      transition: visibility 0s
+        calc(var(--row-count) * var(--row-delay) + var(--row-leave-time));
+    }
+
+    #loading-notice.is-hidden i {
+      animation: loading-notice-leave var(--row-leave-time) ease-in
+        calc(var(--row) * var(--row-delay)) forwards;
     }
 
     #loading-notice span {
-      font: 600 20px Saira, sans-serif;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
-      color: #a99d84;
-      animation: loading-notice-pulse 1.2s ease-in-out infinite alternate;
+      position: absolute;
+      clip-path: inset(50%);
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      #loading-notice span {
-        animation: none;
+    @keyframes loading-notice-lift {
+      8%, 24% { transform: translateY(-4px); }
+      16% { transform: translateY(-8px); }
+      32% { transform: none; }
+    }
+
+    @keyframes loading-notice-glow {
+      8%, 24% { opacity: 0.5; }
+      16% { opacity: 1; }
+      32% { opacity: 0; }
+    }
+
+    @keyframes loading-notice-leave {
+      to {
+        transform: translateY(-100%);
+        opacity: 0;
       }
     }
 
-    @keyframes loading-notice-appear {
-      to { opacity: 1; }
-    }
+    @media (prefers-reduced-motion: reduce) {
+      #loading-notice {
+        --row-delay: 20ms;
+        --row-leave-time: 300ms;
+      }
 
-    @keyframes loading-notice-pulse {
-      to { opacity: 0.5; }
+      @keyframes loading-notice-lift {}
+
+      @keyframes loading-notice-leave {
+        to { opacity: 0; }
+      }
     }
   </style>
 </head>
 <body>
   <div id="loading-notice" role="status">
-    <div><span>Loading</span></div>
+    <span>Loading</span>
   </div>
+  <script>
+    {
+      const notice = document.getElementById('loading-notice');
+      const rowHeight = 40;
+      const rowCount = Math.ceil(innerHeight / rowHeight);
+      notice.style.setProperty('--row-count', rowCount);
+      for (let row = 0; row < rowCount; row++) {
+        const rowElement = document.createElement('i');
+        rowElement.style.setProperty('--row', row);
+        // Put each row before the one below it, so that a lifted tile shows
+        // over the row above.
+        notice.prepend(rowElement);
+      }
+    }
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

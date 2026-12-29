@@ -24,6 +24,11 @@ class LandingDragShotDecorator implements ShotDecorator {
   final _pendingEvents = ValueNotifier<List<_DragEvent>>(const []);
   final _state = ValueNotifier<_DragState>(const _Still());
 
+  /// Whether the pointer is down, as of the last frame.
+  late final CombinedValue<bool> isDragging = _state.map(
+    (state) => state is _Dragging,
+  );
+
   void startDrag() => _add(const _DragStart());
 
   /// [dx] and [dy] are in logical pixels on the screen.
@@ -44,6 +49,7 @@ class LandingDragShotDecorator implements ShotDecorator {
   @override
   void dispose() {
     isTickNeeded.dispose();
+    isDragging.dispose();
     _pendingEvents.dispose();
     _state.dispose();
   }
@@ -164,7 +170,7 @@ final class _Rewinding extends _DragState {
 
   @override
   _DragOffsets get offsets =>
-      _from.scaled(1 - easeInOutCubic(_elapsedSeconds / _durationSeconds));
+      _from.scaled(1 - easeInOutQuint(_elapsedSeconds / _durationSeconds));
 
   @override
   _DragState advance(double seconds, {required bool isMotionReduced}) {
@@ -289,11 +295,11 @@ const _maxElevation = 0.85;
 /// The spin time in which the disk makes one turn.
 const _diskTurnSpinTime = 2 * math.pi / holeDiskSpinRate;
 
-const _minRewindSeconds = 0.5;
+const _minRewindSeconds = 1.35;
 
 /// A rewind takes this much longer each time 1 + the orbit time that the
 /// drag added doubles.
-const _rewindSecondsPerDoubling = 0.25;
+const _rewindSecondsPerDoubling = 0.4;
 
-const _maxRewindSeconds = 1.2;
+const _maxRewindSeconds = 2.4;
 const _reducedMotionRewindSeconds = 0.3;

@@ -135,7 +135,7 @@ void main() {
     // part of the page.
     await pumpSite(tester, isResumed: false);
     scrollToEnd(tester);
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Privacy'));
     // Let the link's platform message, which runs outside fake time, push

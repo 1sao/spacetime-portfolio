@@ -56,7 +56,7 @@ class ArrivalShotDecorator implements ShotDecorator {
       if (secondsSinceLastFrame > 0) _hasStarted = true;
     }
     if (_isOver) return shot;
-    return arrival.shotAt(shot, remaining: 1 - easeOutCubic(_progress.value));
+    return arrival.shotAt(shot, remaining: 1 - easeInOutCubic(_progress.value));
   }
 
   bool _isSkippedAt(PositionedStation station) =>

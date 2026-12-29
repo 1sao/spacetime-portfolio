@@ -4,18 +4,17 @@ import 'package:vector_math/vector_math_64.dart';
 
 /// Slower than a smoothstep at both ends, and faster in the middle.
 /// [progress] outside 0 to 1 clamps.
-double easeInOutCubic(double progress) {
-  final clamped = progress.clamp(0.0, 1.0);
-  if (clamped < 0.5) return 4 * clamped * clamped * clamped;
-  final fromEnd = 2 - 2 * clamped;
-  return 1 - fromEnd * fromEnd * fromEnd / 2;
-}
+double easeInOutCubic(double progress) => _easeInOut(progress, power: 3);
 
-/// Fast at the start, and slower toward the end. [progress] outside 0 to 1
-/// clamps.
-double easeOutCubic(double progress) {
-  final fromEnd = 1 - progress.clamp(0.0, 1.0);
-  return 1 - fromEnd * fromEnd * fromEnd;
+/// Slower than [easeInOutCubic] at both ends, and faster in the middle.
+/// [progress] outside 0 to 1 clamps.
+double easeInOutQuint(double progress) => _easeInOut(progress, power: 5);
+
+double _easeInOut(double progress, {required int power}) {
+  final clamped = progress.clamp(0.0, 1.0);
+  return clamped < 0.5
+      ? math.pow(2 * clamped, power) / 2
+      : 1 - math.pow(2 - 2 * clamped, power) / 2;
 }
 
 extension ApproachedDouble on double {

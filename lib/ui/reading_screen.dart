@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -9,8 +10,12 @@ import 'package:material_ui/material_ui.dart';
 import '../content/content.dart';
 import '../providers.dart';
 import '../scene/framing/reading_screen_geometry.dart';
+import '../scene/render/loading/scene_detail.dart';
+import '../scene/render/loading/scene_shown.dart';
 import '../scene/render/opaque_surface.dart';
+import '../scene/shots/landing_drag_shot_decorator_provider.dart';
 import '../space/scroll/section_span.dart';
+import '../viewport/motion.dart';
 import '../viewport/reading_panel.dart';
 import '../viewport/window_size.dart';
 import 'colors.dart';
@@ -26,13 +31,19 @@ import 'sections/personal_section.dart';
 import 'sections/work_section.dart';
 import 'spacing.dart';
 import 'tab_skipped_selection_area.dart';
+import 'warmup/reading_screen_warm_up.dart';
 
 class ReadingScreen extends HookConsumerWidget {
   const ReadingScreen({
     super.key,
+    required this.contentKey,
     required this.opaqueSurfaces,
     required this.pageHeight,
   });
+
+  /// The key of the [StackableRepaintBoundary] around everything that the
+  /// reading screen draws.
+  final GlobalKey contentKey;
 
   final OpaqueSurfaceRegistry opaqueSurfaces;
 
@@ -56,15 +67,54 @@ class ReadingScreen extends HookConsumerWidget {
       upperBound: _riseHeight,
     );
 
+    final isSceneShown = ref.watch(isSceneShownProvider(SceneDetail.full));
+    final isDragging = useValueListenable(
+      ref.watch(landingDragShotDecoratorProvider).isDragging,
+    );
+    final isMotionReduced = ref.watch(isMotionReducedProvider);
+    final isAway =
+        isLandingStationShown &&
+        !isMotionReduced &&
+        (!isSceneShown || isDragging);
+    // 1 while the reading screen is below the view, and 0 in its place.
+    final drop = useAnimationController(initialValue: isAway ? 1 : 0);
+    useEffect(() {
+      void move() => isAway
+          ? drop.animateTo(1, duration: _leaveTime, curve: Curves.easeInOut)
+          : drop.animateTo(
+              0,
+              duration: _returnTime,
+              curve: Curves.easeOutCubic,
+            );
+      if (!isLandingStationShown) {
+        move();
+        return null;
+      }
+      return Timer(isAway ? _leaveDelay : _returnDelay, move).cancel;
+    }, [isAway, isLandingStationShown]);
+    // Enough to leave the view: while the Landing's station shows, the reading
+    // screen's top is in the lower half of the view.
+    final dropHeight = window.largeHeight / 2;
+    double shift() => drop.value * dropHeight - rise.value;
+
     // The scroll offsets at which [section]'s top and bottom reach the top
-    // of the view, without the lift that a hover gives the reading screen.
+    // of the view, without the shift of the reading screen.
     SectionSpan spanOf(SectionId section) {
+      final readingScreen = context.findRenderObject()!;
       final box =
           sectionKeys[section]!.currentContext!.findRenderObject()!
               as RenderBox;
+      final topInContent = box
+          .localToGlobal(
+            Offset.zero,
+            ancestor: contentKey.currentContext!.findRenderObject(),
+          )
+          .dy;
       final top =
-          RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset +
-          rise.value;
+          RenderAbstractViewport.of(readingScreen)
+              .getOffsetToReveal(readingScreen, 0)
+              .offset +
+          topInContent;
       return SectionSpan(top: top, bottom: top + box.size.height);
     }
 
@@ -118,10 +168,11 @@ class ReadingScreen extends HookConsumerWidget {
           )
         : null;
     return AnimatedBuilder(
-      animation: rise,
+      animation: Listenable.merge([rise, drop]),
       builder: (context, child) =>
-          Transform.translate(offset: Offset(0, -rise.value), child: child),
-      child: RepaintBoundary(
+          Transform.translate(offset: Offset(0, shift()), child: child),
+      child: StackableRepaintBoundary(
+        key: contentKey,
         child: window.widthClass.sectionLayout == SectionLayout.panel
             ? _Panel(
                 window: window,
@@ -139,6 +190,15 @@ class ReadingScreen extends HookConsumerWidget {
     );
   }
 }
+
+/// Longer than a click, so that a click does not move the reading screen.
+const _leaveDelay = Duration(milliseconds: 200);
+const _leaveTime = Duration(milliseconds: 500);
+
+/// Lets the bodies move toward their places first, in the arrival and after a
+/// drag. Without this, the reading screen is in place long before them.
+const _returnDelay = Duration(milliseconds: 1200);
+const _returnTime = Duration(milliseconds: 1200);
 
 class _Panel extends StatelessWidget {
   const _Panel({
@@ -317,6 +377,7 @@ extension on SectionId {
 
 @PagePreview('ReadingScreen')
 Widget readingScreenPreview() => ReadingScreen(
+  contentKey: GlobalKey(),
   opaqueSurfaces: OpaqueSurfaceRegistry(),
   pageHeight: ValueNotifier(null),
 );

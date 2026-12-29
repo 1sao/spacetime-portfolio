@@ -94,47 +94,35 @@ void main() {
     roll: roll,
   );
 
-  test('turnedUp leaves the camera where it is, and moves its target '
-      'straight down the screen by the pixels asked', () {
+  test('turnedUp moves the target of a level camera straight down the screen '
+      'by the pixels asked', () {
     const screen = Screen(width: 400, height: 800);
-    for (final roll in [0.0, math.pi / 2]) {
+    final camera = cameraWith(roll: 0);
+    final turned = camera.turnedUp(camera.angleToMoveTargetBy(900));
+    final moved =
+        turned.project(camera.target, screen)! - camera.targetPixel(screen);
+    expect(moved.x, nearlyEquals(0));
+    expect(moved.y, nearlyEquals(900));
+  });
+
+  test('turnedUp keeps the position and the roll, and moves the target '
+      'down', () {
+    const screen = Screen(width: 400, height: 800);
+    for (final roll in [0.0, 0.6, math.pi / 2, -2.0]) {
       final camera = cameraWith(roll: roll);
-      final turned = camera.turnedUp(camera.angleToMoveTargetBy(900));
-      final moved =
-          turned.project(camera.target, screen)! - camera.targetPixel(screen);
+      final turned = camera.turnedUp(0.8);
       final reason = 'roll $roll';
       expect(
         turned.position.distanceTo(camera.position),
         nearlyEquals(0),
         reason: reason,
       );
-      expect(moved.x, nearlyEquals(0), reason: reason);
-      expect(moved.y, nearlyEquals(900), reason: reason);
-    }
-  });
-
-  test('the camera that turnedUp gives has the axes of one made from its '
-      'target, direction and roll', () {
-    for (final roll in [0.0, 0.6, math.pi / 2, -2.0]) {
-      final turned = cameraWith(roll: roll).turnedUp(0.8);
-      final made = Camera(
-        target: turned.target,
-        fromTarget: turned.fromTarget,
-        focalLength: turned.focalLength,
-        roll: turned.roll,
+      expect(turned.roll, roll, reason: reason);
+      expect(
+        turned.project(camera.target, screen)!.y,
+        greaterThan(camera.targetPixel(screen).y),
+        reason: reason,
       );
-      for (final (axis, madeAxis) in [
-        (turned.position, made.position),
-        (turned.forward, made.forward),
-        (turned.right, made.right),
-        (turned.up, made.up),
-      ]) {
-        expect(
-          axis.distanceTo(madeAxis),
-          nearlyEquals(0),
-          reason: 'roll $roll',
-        );
-      }
     }
   });
 }

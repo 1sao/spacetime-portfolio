@@ -13,7 +13,6 @@ import 'package:spacetime_portfolio/scene/render/loading/scene_shown.dart';
 import 'package:spacetime_portfolio/scene/twinkle_step.dart';
 import 'package:spacetime_portfolio/space/clocks.dart';
 import 'package:spacetime_portfolio/space/frame_snapshot.dart';
-import 'package:spacetime_portfolio/space/scroll/section_span.dart';
 import 'package:spacetime_portfolio/space/system/system.dart';
 import 'package:spacetime_portfolio/ui/sections/about_section.dart';
 import 'package:spacetime_portfolio/ui/sections/contact_section.dart';
@@ -261,39 +260,38 @@ void main() {
 
     testWidgets('the page reports where its sections start and end, also '
         'after the text grows, $width', (tester) async {
-      await pumpApp(tester, window: window);
-      await tester.pump();
+      await pumpArrivedApp(tester, window: window);
       final container = tester.container();
 
-      List<SectionSpan> sectionsOnScreen() => [
+      List<double> edgesOnScreen() => [
         for (final type in [
           AboutSection,
           WorkSection,
           PersonalSection,
           ContactSection,
           CreditsSection,
-        ])
-          SectionSpan(
-            top: tester.getRect(find.byType(type)).top,
-            bottom: tester.getRect(find.byType(type)).bottom,
-          ),
+        ]) ...[
+          tester.getRect(find.byType(type)).top,
+          tester.getRect(find.byType(type)).bottom,
+        ],
       ];
 
-      final sectionsBefore = sectionsOnScreen();
-      expect(
-        container.read(measuredReadingScreenGeometryProvider)!.sections,
-        sectionsBefore,
-      );
+      void expectReportedEdges(List<double> edges) => expect([
+        for (final section
+            in container
+                .read(measuredReadingScreenGeometryProvider)!
+                .sections) ...[section.top, section.bottom],
+      ], edges.map(nearlyEquals));
+
+      final edgesBefore = edgesOnScreen();
+      expectReportedEdges(edgesBefore);
 
       tester.platformDispatcher.textScaleFactorTestValue = 1.5;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await tester.pump();
       await tester.pump();
-      expect(sectionsOnScreen(), isNot(sectionsBefore));
-      expect(
-        container.read(measuredReadingScreenGeometryProvider)!.sections,
-        sectionsOnScreen(),
-      );
+      expect(edgesOnScreen(), isNot(edgesBefore));
+      expectReportedEdges(edgesOnScreen());
     });
   }
 }

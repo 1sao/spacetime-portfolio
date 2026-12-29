@@ -45,12 +45,11 @@ void main() {
     expect(run.drag.isTickNeeded.value, isTrue);
 
     run.drag.endDrag();
-    for (var seconds = 0.0; seconds < 1.3; seconds += frameSeconds) {
+    while (run.drag.isTickNeeded.value) {
       run.frame(frameSeconds);
     }
     final rewound = run.frame(frameSeconds);
 
-    expect(run.drag.isTickNeeded.value, isFalse);
     expect(rewound.clocks.orbitTime, still.clocks.orbitTime);
     expect(rewound.clocks.spinTimeOf(work), still.clocks.spinTimeOf(work));
     expect(rewound.clocks.holeSpinTime, still.clocks.holeSpinTime);
@@ -106,7 +105,7 @@ void main() {
     final dragged = run.frame(0).clocks.orbitTime;
 
     run.drag.endDrag();
-    for (var step = 0; step < 20; step++) {
+    for (var step = 0; step < 60; step++) {
       run.frame(frameSeconds);
     }
     final rewinding = run.frame(frameSeconds).clocks.orbitTime;
@@ -132,7 +131,7 @@ void main() {
     }
 
     run.drag.endDrag();
-    for (var step = 0; step < 20; step++) {
+    for (var step = 0; step < 60; step++) {
       run.frame(frameSeconds);
     }
     final rewinding = run.frame(frameSeconds).clocks.orbitTime;
@@ -148,12 +147,11 @@ void main() {
     );
 
     run.drag.endDrag();
-    for (var seconds = 0.0; seconds < 1.3; seconds += frameSeconds) {
+    while (run.drag.isTickNeeded.value) {
       run.frame(frameSeconds);
     }
 
     expect(run.frame(frameSeconds).clocks.orbitTime, still.clocks.orbitTime);
-    expect(run.drag.isTickNeeded.value, isFalse);
   });
 
   test('on a Landing turned on its side, a sideways drag tilts the camera '

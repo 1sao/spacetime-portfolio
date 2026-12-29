@@ -9,7 +9,6 @@ import 'package:spacetime_portfolio/providers.dart';
 import 'package:spacetime_portfolio/scene/frame_loop.dart';
 import 'package:spacetime_portfolio/scene/framing/landing_station.dart';
 import 'package:spacetime_portfolio/scene/framing/scene_screen.dart';
-import 'package:spacetime_portfolio/scene/framing/scroll_script_provider.dart';
 import 'package:spacetime_portfolio/scene/page_scroll.dart';
 import 'package:spacetime_portfolio/scene/pixel_art/pixel_art.dart';
 import 'package:spacetime_portfolio/scene/render/layered_scene_renderer.dart';
@@ -224,11 +223,6 @@ void main() {
   });
 
   group('the reading screen below the Landing', () {
-    Future<void> pumpPage(WidgetTester tester) async {
-      await pumpApp(tester);
-      await tester.pump();
-    }
-
     ScrollPosition position(WidgetTester tester) =>
         tester.state<ScrollableState>(find.byType(Scrollable).first).position;
 
@@ -239,7 +233,7 @@ void main() {
 
     testWidgets('a tap on it scrolls until About is 40 px below the '
         "window's top, while the Landing shows", (tester) async {
-      await pumpPage(tester);
+      await pumpArrivedApp(tester);
 
       await tester.tapAt(tester.getCenter(_greeting));
       await tester.pumpAndSettle();
@@ -249,7 +243,7 @@ void main() {
 
     testWidgets('while a tap on it scrolls to About, the scene knows where '
         'the scroll ends', (tester) async {
-      await pumpPage(tester);
+      await pumpArrivedApp(tester);
 
       await tester.tapAt(tester.getCenter(_greeting));
       await tester.pump(const Duration(milliseconds: 100));
@@ -277,7 +271,7 @@ void main() {
     testWidgets('a tap on the sky beside the panel does nothing', (
       tester,
     ) async {
-      await pumpPage(tester);
+      await pumpArrivedApp(tester);
 
       final heading = tester.getCenter(_greeting);
       await tester.tapAt(Offset(1200, heading.dy));
@@ -288,7 +282,7 @@ void main() {
 
     testWidgets("a tap does nothing once the scene leaves the Landing's "
         'station', (tester) async {
-      await pumpPage(tester);
+      await pumpArrivedApp(tester);
       final offset = tester.landingEnd + 1;
 
       await scrollTo(tester, offset);
@@ -300,7 +294,7 @@ void main() {
 
     testWidgets("a drag selects no text while the Landing's station shows, "
         'and selects text once the scene leaves it', (tester) async {
-      await pumpPage(tester);
+      await pumpArrivedApp(tester);
       final end = tester.landingEnd;
 
       for (final (offset, isSelected) in [
@@ -420,7 +414,7 @@ void main() {
       expect(dragOf(tester).isTickNeeded.value, isTrue);
 
       await press.up();
-      for (var step = 0; step < 90; step++) {
+      for (var step = 0; step < 240; step++) {
         await tester.pump(const Duration(milliseconds: 16));
       }
 
@@ -451,7 +445,7 @@ void main() {
         );
 
         await drag.up();
-        for (var step = 0; step < 90; step++) {
+        for (var step = 0; step < 240; step++) {
           await tester.pump(const Duration(milliseconds: 16));
         }
       }
@@ -471,7 +465,7 @@ void main() {
           .container()
           .read(pageScrollControllerProvider)
           .jumpTo(tester.landingEnd + 1);
-      for (var step = 0; step < 90; step++) {
+      for (var step = 0; step < 240; step++) {
         await tester.pump(const Duration(milliseconds: 16));
       }
 
@@ -528,7 +522,7 @@ void main() {
       await pumpApp(tester);
       await tester.pump();
       tester.pagePosition.jumpTo(tester.pagePosition.maxScrollExtent);
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       await tester.pressTab();
 
@@ -602,9 +596,6 @@ extension on WidgetTester {
     ))
       if (paragraph.selections.isNotEmpty) paragraph,
   ];
-
-  double get landingEnd =>
-      container().read(scrollScriptProvider).landingEndScrollOffset;
 
   ScrollPosition get pagePosition =>
       container().read(pageScrollControllerProvider).position;

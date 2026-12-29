@@ -8,6 +8,9 @@ import 'package:riverpod/misc.dart' show Override;
 import 'package:spacetime_portfolio/app.dart';
 import 'package:spacetime_portfolio/demos/website/site_screenshot_taker.dart';
 import 'package:spacetime_portfolio/router.dart';
+import 'package:spacetime_portfolio/scene/framing/scroll_script_provider.dart';
+import 'package:spacetime_portfolio/scene/render/layered_scene_renderer.dart';
+import 'package:spacetime_portfolio/scene/render/loading/scene_detail.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_textures.dart';
 import 'package:spacetime_portfolio/viewport/lifecycle_resumed.dart';
 
@@ -56,6 +59,16 @@ Future<void> pumpApp(
   );
 }
 
+/// Pumps the app until the arrival is over, so the reading screen is in place.
+Future<void> pumpArrivedApp(
+  WidgetTester tester, {
+  Size window = wideWindow,
+}) async {
+  await pumpApp(tester, window: window, loadsBlankScene: true);
+  await tester.loadScene();
+  await tester.pumpAndSettle();
+}
+
 final sceneNeverLoads = sceneTexturesProvider.overrideWith(
   (ref) => Completer<SceneTextures>().future,
 );
@@ -66,8 +79,18 @@ final _siteScreenshotNeverLoads = siteScreenshotTakerProvider.overrideWithValue(
   ({required maxSide}) => Completer<ui.Image>().future,
 );
 
-/// The app's state, for a test that [pumpApp] started.
+/// The app's state and loading, for a test that [pumpApp] started.
 extension AppState on WidgetTester {
+  /// Loads the scene in real time. In the test's fake time, its shaders never
+  /// finish loading.
+  Future<void> loadScene() => runAsync(
+    () =>
+        container().read(layeredSceneRendererProvider(SceneDetail.full).future),
+  );
+
+  double get landingEnd =>
+      container().read(scrollScriptProvider).landingEndScrollOffset;
+
   Uri get currentUrl =>
       container().read(routerProvider).routerDelegate.currentConfiguration.uri;
 }

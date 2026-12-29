@@ -101,19 +101,21 @@ class Shot {
   Camera cameraAt(double orbitTime) =>
       orbitTime == clocks.orbitTime ? camera : _cameraAt(orbitTime);
 
-  Shot turnedBy(CameraTurn turn) {
-    if (turn == CameraTurn.none) return this;
-    return copyWith(
-      cameraAt: (orbitTime) => cameraAt(orbitTime).turnedAboutTarget(turn),
-      outgoingShot: switch (outgoingShot) {
-        (:final shot, :final opacity) => (
-          shot: shot.turnedBy(turn),
-          opacity: opacity,
-        ),
-        null => null,
-      },
-    );
-  }
+  Shot turnedBy(CameraTurn turn) => turn == CameraTurn.none
+      ? this
+      : mapCamera((camera) => camera.turnedAboutTarget(turn));
+
+  /// Applies [change] to this shot's camera and to [outgoingShot]'s.
+  Shot mapCamera(Camera Function(Camera camera) change) => copyWith(
+    cameraAt: (orbitTime) => change(cameraAt(orbitTime)),
+    outgoingShot: switch (outgoingShot) {
+      (:final shot, :final opacity) => (
+        shot: shot.mapCamera(change),
+        opacity: opacity,
+      ),
+      null => null,
+    },
+  );
 
   /// Applies [change] to this shot's clocks and to [outgoingShot]'s.
   Shot mapClocks(Clocks Function(Clocks clocks) change) => copyWith(

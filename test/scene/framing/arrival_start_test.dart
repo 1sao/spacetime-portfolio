@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spacetime_portfolio/content/site_content.dart';
+import 'package:spacetime_portfolio/scene/framing/distance_off_screen.dart';
 import 'package:spacetime_portfolio/scene/framing/focal_lengths.dart';
 import 'package:spacetime_portfolio/scene/framing/landing_station.dart';
 import 'package:spacetime_portfolio/space/camera/camera.dart';
@@ -30,7 +31,8 @@ void main() {
   ).shotAt(0);
 
   Shot tiltStart(Shot shot, Screen screen) =>
-      TiltDownArrival(ValueNotifier(screen)).shotAt(shot, remaining: 1);
+      TiltDownArrival(move: ValueNotifier(screen.landingDistanceOffScreen))
+          .shotAt(shot, remaining: 1);
 
   void expectSystemBelow(Screen screen, Shot shot) => expect(
     shot.camera.topOf([
