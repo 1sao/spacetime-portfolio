@@ -35,7 +35,8 @@ final class RingedLook extends BodyLook {
     this.ringColor = const Rgb(1, 0.8, 0.75),
     this.ringStripeColor = const Rgb.gray(1),
     this.ringLayout = (2.2, 0.3, 0.2, 0.1),
-    this.ringFrequencies = (20, 14, 21, 15),
+    this.ringRippleFrequency = 200,
+    this.ringStripeFrequency = 150,
     this.ringOpacity = 0.5,
     this.turbulence = Turbulence.none,
   });
@@ -79,13 +80,16 @@ final class RingedLook extends BodyLook {
     return math.max(middle + first + second + third, 1);
   }
 
-  /// The first three make ripples in the rings' opacity; the last one
-  /// makes the stripes of [ringStripeColor].
-  final (double, double, double, double) ringFrequencies;
+  /// How often the ripples in the rings' opacity repeat, in rad for each
+  /// planet radius.
+  final double ringRippleFrequency;
+
+  /// How often the stripes of [ringStripeColor] repeat, in rad for each planet
+  /// radius.
+  final double ringStripeFrequency;
 
   /// The opacity of the rings at their most opaque, seen face on. Seen at a
-  /// low angle, they are more opaque. Above 1, the ripples are fully opaque
-  /// over a wider part of the rings.
+  /// low angle, they are more opaque.
   final double ringOpacity;
 
   final Turbulence turbulence;
@@ -120,8 +124,9 @@ final class RingedLook extends BodyLook {
     ringStripeColor: Rgb(0.7, 0.5, 0.36),
     // Two rings with a gap, and wide ripples.
     ringLayout: (2, 0.4, 0, 0.32),
-    ringFrequencies: (1.4, 0, 0, 0.6),
-    ringOpacity: 1.7,
+    ringRippleFrequency: 14,
+    ringStripeFrequency: 6,
+    ringOpacity: 0.425,
     turbulence: Turbulence(
       flow: .vortices,
       maxBandShift: 0.52,

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:spacetime_portfolio/providers.dart';
 import 'package:spacetime_portfolio/scene/framing/landing_station.dart';
 import 'package:spacetime_portfolio/scene/pixel_art/art_pixel_grid.dart';
+import 'package:spacetime_portfolio/scene/pixel_art/layer_grower.dart';
 import 'package:spacetime_portfolio/scene/render/hole/hole_textures.dart';
 import 'package:spacetime_portfolio/scene/render/layered_scene_renderer.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_detail.dart';
@@ -28,8 +29,10 @@ void main() {
   late ProviderContainer container;
   late List<Body> bodies;
   late Camera camera;
+  late _PartCountingGrower grower;
 
   setUp(() {
+    grower = _PartCountingGrower();
     container = ProviderContainer.test(
       overrides: [
         sceneTexturesProvider.overrideWith((ref) async {
@@ -43,6 +46,7 @@ void main() {
           ref.onDispose(textures.dispose);
           return textures;
         }),
+        layerGrowerProvider.overrideWith((ref) => grower),
       ],
     );
     bodies = container.read(bodiesBySectionProvider).values.toList();
@@ -99,6 +103,30 @@ void main() {
       expect(
         await colorsWith(frameWith(_poseAt(toCamera * 15))),
         isNot(withoutBody),
+      );
+    });
+  });
+
+  testWidgets('a body in front of the hole is drawn only in its own box', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final renderer = await container.load(SceneDetail.full);
+      Future<int> partCountOf(FrameSnapshot frame) async {
+        grower.partCount = 0;
+        await _render(renderer.paint, frame);
+        return grower.partCount;
+      }
+
+      final toCamera = camera.position.normalized();
+      final holePartCount = await partCountOf(frameWithoutBodies());
+      expect(
+        await partCountOf(frameWith(_poseAt(toCamera * 15))),
+        holePartCount + 1,
+      );
+      expect(
+        await partCountOf(frameWith(_poseAt(toCamera * -15))),
+        greaterThan(holePartCount + 1),
       );
     });
   });
@@ -181,6 +209,21 @@ const _minLitRed = 60;
 const _maxRedLoss = 8;
 
 const _screen = Screen(width: 900, height: 600);
+
+class _PartCountingGrower implements LayerGrower {
+  var partCount = 0;
+
+  @override
+  void draw(
+    Canvas canvas,
+    LayerOnGrid layer,
+    List<Rect> parts,
+    FragmentShader shader,
+  ) {
+    partCount += parts.length;
+    const WholePixelGrower().draw(canvas, layer, parts, shader);
+  }
+}
 
 typedef _Paint = void Function(
   Canvas canvas,

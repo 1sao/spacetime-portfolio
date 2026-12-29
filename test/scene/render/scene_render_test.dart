@@ -161,24 +161,6 @@ void main() {
     });
   });
 
-  testWidgets('a body inside the lensing sphere is drawn', (tester) async {
-    await tester.runAsync(() async {
-      final renderer = await flatScene();
-      // Between the camera and the hole, so each ray to it enters the
-      // sphere first.
-      final camera = cameras['aimed at the hole']!;
-      final inside = Sphere.centerRadius(
-        camera.position.normalized() * (holeLensingRadius - 2.5),
-        1,
-      );
-      final pixels = await _render(
-        renderer,
-        _frame(camera, [inside, ...bodies.skip(1)]),
-      );
-      expect(_centroid(pixels, _screen, bodyColors[0]), isNotNull);
-    });
-  });
-
   testWidgets('a body behind the camera has no mirror image at the edge of '
       'the shadow', (tester) async {
     await tester.runAsync(() async {
@@ -366,7 +348,7 @@ void main() {
         final toCamera = camera.fromTarget.toVector3();
         await expectSeenThroughGlow(
           camera,
-          Sphere.centerRadius(camera.target + toCamera * 0.2, 5),
+          Sphere.centerRadius(camera.target + toCamera * 0.25, 4.7),
           behind: Sphere.centerRadius(toCamera * -1.5, 40),
         );
       });
@@ -376,7 +358,7 @@ void main() {
       await tester.runAsync(() async {
         // Low over the disk, so that each ray goes through much of it.
         final camera = Camera(
-          target: Vector3(8.6, 0, 0),
+          target: Vector3(9, 0, 0),
           fromTarget: const DirectionAndDistance(
             azimuth: 0,
             elevation: 0.02,

@@ -78,9 +78,9 @@ class BodyLayer {
   /// `uSurfaceCells`, for a Kepler planet.
   final UniformFloatSlot? _surfaceCells;
 
-  /// The boxes that [pose] is drawn in, in art pixels: its own box, and the
-  /// rest of the lensing sphere's box, for its bent rays. Both move as
-  /// [bodyOnGrid].
+  /// The parts of the screen to draw [pose] in, in art pixels: the box around
+  /// the body, and the area where the hole bends light, which can show the body
+  /// a second time.
   List<Rect> boxesOf(
     FrameSnapshot frame,
     BodyPose pose,
@@ -91,6 +91,8 @@ class BodyLayer {
     final body = frame
         .boxOfSphere(pose.sphere.center, pose.reach, grid)
         .shift(shift);
+    // Bent light shows only what is behind the hole.
+    if (pose.isInFrontOfHole(frame.camera)) return [body];
     final lensing = frame
         .boxOfSphere(Vector3.zero(), lensingRadius, grid)
         .shift(shift);
@@ -125,6 +127,12 @@ double _cellsOf(BodyPose pose, Camera camera, ArtPixelGrid grid) {
   return surfaceCellsAround(
     pose.sphere.radius * camera.focalLength * grid.scale / depth,
   );
+}
+
+extension on BodyPose {
+  /// Whether the whole body is on the camera's side of the hole.
+  bool isInFrontOfHole(Camera camera) =>
+      sphere.center.dot(camera.position.normalized()) >= reach;
 }
 
 extension on FrameSnapshot {

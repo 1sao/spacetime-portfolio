@@ -12,6 +12,10 @@ const int noPiece = -1;
 // The most that a ray turns, in rad, and still shows a body. Rays that turn
 // more pass within a few art pixels of the shadow's edge. A body there would be
 // a few bright pixels that flicker as the camera moves.
+//
+// Keep this below a quarter turn, 1.57. A ray that turns more comes back toward
+// the camera, and could show a second image of a body in front of the hole.
+// BodyLayer does not draw the area where that image would be.
 const float maxTurnToBody = 1.4;
 
 // The first point where a ray meets the body: on which piece, where that piece
@@ -33,28 +37,12 @@ BodyHit findBody(HolePass pass) {
   if (entry < pass.len) {
     return BodyHit(firstPiece, uCamera, pass.direction, entry);
   }
-  if (!pass.isBent) return missedBody();
-
-  // The hole pulls the ray only toward itself, so the path stays in the plane
-  // through the hole and the straight ray. Only a body in the lensing radius
-  // and near that plane can meet it.
-  vec3 normal = cross(pass.direction, pass.across);
-  bool canMeetPath = abs(dot(uBody.xyz, normal)) < uReachInLensingRadius;
-  vec3 point = uCamera + pass.direction * pass.len;
-  for (int k = 0; k < pathPoints; k++) {
-    if (!canMeetPath) break;
-    vec3 next = pathPoint(pass, k, uLensingRadius);
-    float len = distance(next, point);
-    // The points after the path's end are all its last point.
-    if (len < 1e-4 * holeUnit(uDiskOuter)) break;
-    vec3 direction = (next - point) / len;
-    entry = distanceToBody(point, direction);
-    if (entry < len) return BodyHit(k + 1, point, direction, entry);
-    point = next;
+  if (!pass.isBent || pass.isCaught || turnOf(pass) > maxTurnToBody) {
+    return missedBody();
   }
-  if (pass.isCaught || turnOf(pass) > maxTurnToBody) return missedBody();
 
-  point = pathPoint(pass, pathPoints - 1, uLensingRadius);
+  // Skip the short pieces, because no body is in the lensing sphere.
+  vec3 point = pathPoint(pass, pathPoints - 1, uLensingRadius);
   vec3 direction = directionAfter(pass);
   entry = distanceToBody(point, direction);
   if (entry == noHit) return missedBody();
