@@ -11,6 +11,7 @@ import 'app_demo/app_demo_view.dart';
 import 'app_demo/demo_placement.dart';
 import 'app_demo/placeholder_demo.dart';
 import 'body_text.dart';
+import 'follow_scroll.dart';
 import 'heading.dart';
 
 class Entry extends HookConsumerWidget {
@@ -65,9 +66,15 @@ class Entry extends HookConsumerWidget {
       spacing: SiteSpacing.columnGap,
       children: demoAndText,
     );
+    final followingDemo = FollowScroll(child: demoView);
+    // Make the text one group for screen readers. Without this, they read the
+    // demo between two paragraphs, and at another place after each scroll.
+    final textBesideDemo = Expanded(
+      child: Semantics(container: true, explicitChildNodes: true, child: text),
+    );
     return switch (placement) {
-      .leftOfText => buildRow([demoView, Expanded(child: text)]),
-      .rightOfText => buildRow([Expanded(child: text), demoView]),
+      .leftOfText => buildRow([followingDemo, textBesideDemo]),
+      .rightOfText => buildRow([textBesideDemo, followingDemo]),
       .aboveText => Column(
         crossAxisAlignment: .start,
         spacing: SiteSpacing.paragraph,
