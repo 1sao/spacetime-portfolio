@@ -29,6 +29,9 @@ abstract final class SiteSpacing {
   /// above it. Smaller bodies get less.
   static const titleRow = 52.0;
 
+  /// The space between two columns of a section.
+  static const columnGap = 40.0;
+
   /// The space between the entries of a section.
   static const entryGap = 56.0;
 

@@ -6,6 +6,7 @@ import '../../demos/speech/speech_demo.dart';
 import '../../demos/truck_tablet/truck_tablet_demo.dart';
 import '../reading/body_text.dart';
 import '../reading/entry.dart';
+import '../reading/question_row.dart';
 import '../reading/section_frame.dart';
 import '../reading/section_heading.dart';
 import '../spacing.dart';
@@ -61,21 +62,33 @@ class WorkSection extends StatelessWidget {
         details: '[Client] · [Years] · [Platforms]',
         demo: TruckTabletDemo(),
         children: [
-          BodyText(
-            '[The problem in the cab, and how the app solved it: what the '
-            'drivers had before, what went wrong on the road, and what the '
-            'tablets do now. One sentence on the part of it that I designed '
-            'or built almost alone.]',
+          QuestionRow(
+            '[Question]',
+            isOnlyBesideAnswer: true,
+            answer: BodyText(
+              '[The problem in the cab, and how the app solved it: what the '
+              'drivers had before, what went wrong on the road, and what the '
+              'tablets do now. One sentence on the part of it that I designed '
+              'or built almost alone.]',
+            ),
           ),
-          BodyText(
-            '[The bugs that took the longest to find: where they were, what '
-            'they broke for the drivers, and how I found them. Then what I '
-            'added so that the team sees the next one before a driver reports '
-            'it.]',
+          QuestionRow(
+            '[Question]',
+            isOnlyBesideAnswer: true,
+            answer: BodyText(
+              '[The bugs that took the longest to find: where they were, what '
+              'they broke for the drivers, and how I found them. Then what I '
+              'added so that the team sees the next one before a driver '
+              'reports it.]',
+            ),
           ),
-          BodyText(
-            '[What I did for the team besides the code, and what they do now '
-            'because of it.]',
+          QuestionRow(
+            '[Question]',
+            isOnlyBesideAnswer: true,
+            answer: BodyText(
+              '[What I did for the team besides the code, and what they do '
+              'now because of it.]',
+            ),
           ),
         ],
       ),

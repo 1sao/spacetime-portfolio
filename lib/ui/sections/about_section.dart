@@ -8,13 +8,13 @@ import '../reading/first_line.dart';
 import '../reading/heading.dart';
 import '../reading/portrait.dart';
 import '../reading/section_frame.dart';
+import '../spacing.dart';
 import '../type.dart';
 
 class AboutSection extends ConsumerWidget {
   const AboutSection({super.key});
 
   static const _maxPortraitSizeBesideText = 260.0;
-  static const _portraitGap = 40.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -48,13 +48,15 @@ class AboutSection extends ConsumerWidget {
     return switch (portraitPlacement) {
       .besideText => LayoutBuilder(
         builder: (context, constraints) {
+          final columnsWidth = constraints.maxWidth - SiteSpacing.columnGap;
           // Shrink the photo in a narrow panel. Without this, the heading
           // beside it takes two lines.
-          final portraitSize = ((constraints.maxWidth - _portraitGap) / 3)
-              .coerceAtMost(_maxPortraitSizeBesideText);
+          final portraitSize = (columnsWidth / 3).coerceAtMost(
+            _maxPortraitSizeBesideText,
+          );
           return Row(
             crossAxisAlignment: .start,
-            spacing: _portraitGap,
+            spacing: SiteSpacing.columnGap,
             children: [
               Expanded(child: text),
               Portrait(maxSize: portraitSize),

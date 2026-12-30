@@ -31,8 +31,6 @@ class Entry extends HookConsumerWidget {
   final DemoSide demoSide;
   final List<Widget> children;
 
-  static const _demoGap = 40.0;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final type = context.type;
@@ -64,7 +62,7 @@ class Entry extends HookConsumerWidget {
     );
     Widget buildRow(List<Widget> demoAndText) => Row(
       crossAxisAlignment: .start,
-      spacing: _demoGap,
+      spacing: SiteSpacing.columnGap,
       children: demoAndText,
     );
     return switch (placement) {
