@@ -17,7 +17,7 @@ enum DemoPlacement {
   aboveText;
 
   // TODO: Check the text beside the phone at a 1200 px window, where it is
-  // 268 px wide (about 30 characters a line).
+  // 332 px wide (about 38 characters a line).
   static DemoPlacement of(
     WidthClass widthClass,
     DeviceKind device,
