@@ -15,7 +15,6 @@ class SiteType extends ThemeExtension<SiteType> {
   const SiteType({
     required this.sectionHeading,
     required this.entryHeading,
-    required this.firstLine,
     required this.body,
     required this.entryDetails,
     required this.listLabel,
@@ -38,11 +37,6 @@ class SiteType extends ThemeExtension<SiteType> {
           weight: 650,
           width: 105,
           height: 1.2,
-          color: SiteColors.lampWhite,
-        ),
-        firstLine: _atkinson(
-          size: widthClass.isCompact ? 20 : 22,
-          height: 1.5,
           color: SiteColors.lampWhite,
         ),
         body: _atkinson(size: 18, height: 1.6),
@@ -101,7 +95,6 @@ class SiteType extends ThemeExtension<SiteType> {
 
   final TextStyle sectionHeading;
   final TextStyle entryHeading;
-  final TextStyle firstLine;
   final TextStyle body;
 
   /// Client, years and platforms under an entry heading.
@@ -122,7 +115,6 @@ class SiteType extends ThemeExtension<SiteType> {
   SiteType copyWith({
     TextStyle? sectionHeading,
     TextStyle? entryHeading,
-    TextStyle? firstLine,
     TextStyle? body,
     TextStyle? entryDetails,
     TextStyle? listLabel,
@@ -132,7 +124,6 @@ class SiteType extends ThemeExtension<SiteType> {
   }) => SiteType(
     sectionHeading: sectionHeading ?? this.sectionHeading,
     entryHeading: entryHeading ?? this.entryHeading,
-    firstLine: firstLine ?? this.firstLine,
     body: body ?? this.body,
     entryDetails: entryDetails ?? this.entryDetails,
     listLabel: listLabel ?? this.listLabel,
@@ -148,7 +139,6 @@ class SiteType extends ThemeExtension<SiteType> {
     return SiteType(
       sectionHeading: mix(sectionHeading, other.sectionHeading),
       entryHeading: mix(entryHeading, other.entryHeading),
-      firstLine: mix(firstLine, other.firstLine),
       body: mix(body, other.body),
       entryDetails: mix(entryDetails, other.entryDetails),
       listLabel: mix(listLabel, other.listLabel),

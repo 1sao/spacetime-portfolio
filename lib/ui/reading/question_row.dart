@@ -3,14 +3,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../demos/device_kind.dart';
 import '../../viewport/window_size.dart';
-import '../colors.dart';
 import '../previews.dart';
 import '../spacing.dart';
-import '../type.dart';
 import 'app_demo/device_fit.dart';
 import 'app_demo/device_frame.dart';
 import 'body_text.dart';
-import 'heading.dart';
+import 'question_heading.dart';
 
 /// A question beside its [answer]. In a window that is not
 /// [WidthClass.large], the question is above the answer, or left out if
@@ -25,21 +23,14 @@ class QuestionRow extends ConsumerWidget {
 
   final String question;
   final bool isOnlyBesideAnswer;
-  final BodyText answer;
+  final Widget answer;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final widthClass = ref.watch(
       windowSizeProvider.select((window) => window.widthClass),
     );
-    final heading = Heading(
-      question,
-      level: 4,
-      style: context.type.body.copyWith(
-        color: SiteColors.lampWhite,
-        fontWeight: .w600,
-      ),
-    );
+    final heading = QuestionHeading(question, level: 4);
     return switch (widthClass) {
       .large => Row(
         crossAxisAlignment: .start,

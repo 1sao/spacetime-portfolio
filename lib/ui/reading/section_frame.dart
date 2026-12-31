@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../previews.dart';
 import '../spacing.dart';
 import 'body_text.dart';
-import 'first_line.dart';
 import 'section_heading.dart';
 
 class SectionFrame extends StatelessWidget {
@@ -36,8 +35,5 @@ class SectionFrame extends StatelessWidget {
 @ReadingPreview('SectionFrame')
 Widget sectionFramePreview() => const SectionFrame(
   heading: SectionHeading(.about),
-  children: [
-    FirstLine('[One line: who I am and what I build.]'),
-    BodyText('[Where I work now, and what I look for next.]'),
-  ],
+  children: [BodyText('[Where I work now, and what I look for next.]')],
 );

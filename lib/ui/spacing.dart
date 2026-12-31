@@ -42,7 +42,5 @@ abstract final class SiteSpacing {
   /// The space between sections.
   static const sectionGap = 88.0;
 
-  static const firstLineMaxWidth = 480.0;
-
   static const bodyTextMaxWidth = 680.0;
 }

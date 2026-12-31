@@ -6,7 +6,6 @@ import '../../utils/coerce.dart';
 import '../../viewport/window_size.dart';
 import '../pixel_panel.dart';
 import '../reading/body_text.dart';
-import '../reading/first_line.dart';
 import '../reading/heading.dart';
 import '../reading/playground/logo_pile_view.dart';
 import '../reading/playground/overflow_hit_area.dart';
@@ -25,25 +24,25 @@ class AboutSection extends ConsumerWidget {
     );
     final text = SectionFrame(
       heading: Heading(
-        "Hi. I'm Ihor",
+        'Hi. I’m Ihor',
         level: 1,
         style: context.type.sectionHeading,
       ),
       children: [
-        const FirstLine('I make software. Often for mobile devices.'),
+        const BodyText('I make software, often for mobile devices.'),
         const BodyText(
-          '[Two or three sentences about my work: for how long I have done '
-          'it, the platforms, and the kind of teams. The tools that I use '
-          'most, and the one that I use more and more. Then one longer '
-          'sentence about what I care about in an app: for the people who use '
-          'it, and for the people who work on its code after me.]',
+          'I’ve been building apps since I was 16, some from scratch and '
+          'others in large, established codebases. I work mostly with Kotlin '
+          'and Jetpack Compose, and lately a lot with Kotlin Multiplatform '
+          'and Flutter. I care about apps that handle failures well, code '
+          'that’s easy to maintain, and giving people the best UI and UX I '
+          'can.',
         ),
         if (portraitPlacement == .betweenParagraphs)
           const Center(child: Portrait(maxSize: 360)),
         const BodyText(
-          '[Where I work now, and what I look for next. One more sentence '
-          'about what I do outside work, and where I go when I need a rest '
-          'from it.]',
+          'I’m a huge science and space nerd. I’m also into anime, video '
+          'games, philosophy, and hiking.',
         ),
       ],
     );

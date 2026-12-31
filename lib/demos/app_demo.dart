@@ -15,11 +15,11 @@ abstract class AppDemo {
   /// The size that the app's screen lays out at, in logical pixels.
   Size screenSizeFor(WindowSize window) => device.screenSize;
 
-  /// Shows between the device and [note].
+  /// Shows under the device, above the [note].
   Widget? get control => null;
 
   /// One short line under the device.
-  String get note;
+  String? get note => null;
 
   /// What the demo shows, for screen readers.
   String get semanticLabel;

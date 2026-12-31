@@ -20,6 +20,7 @@ import 'package:spacetime_portfolio/scene/shots/cursor_position.dart';
 import 'package:spacetime_portfolio/scene/shots/landing_drag_shot_decorator_provider.dart';
 import 'package:spacetime_portfolio/space/scroll/landing_drag_shot_decorator.dart';
 import 'package:spacetime_portfolio/space/system/system.dart';
+import 'package:spacetime_portfolio/ui/reading/entry.dart';
 import 'package:spacetime_portfolio/ui/reading/heading.dart';
 import 'package:spacetime_portfolio/ui/reading_screen.dart';
 import 'package:spacetime_portfolio/ui/sections/about_section.dart';
@@ -505,14 +506,14 @@ void main() {
   });
 
   group('the keyboard focus', () {
-    testWidgets('from the Landing, Tab goes to the first control on the '
-        'reading screen and scrolls it into view', (tester) async {
+    testWidgets('from the Landing, Tab goes to a control of the first entry '
+        'and scrolls it into view', (tester) async {
       await pumpApp(tester);
       await tester.pump();
 
       await tester.pressTab();
 
-      expect(tester.isFocused('Marineris'), isTrue);
+      expect(tester.isFocusIn(find.byType(Entry).first), isTrue);
       expect(tester.focusedRect.top, atLeastNearly(0));
       expect(tester.focusedRect.bottom, atMostNearly(wideWindow.height));
     });
@@ -526,7 +527,7 @@ void main() {
 
       await tester.pressTab();
 
-      expect(tester.isFocused('Marineris'), isTrue);
+      expect(tester.isFocusIn(find.byType(Entry).first), isTrue);
       expect(tester.focusedRect.top, atLeastNearly(0));
       expect(tester.focusedRect.bottom, atMostNearly(wideWindow.height));
     });
@@ -609,6 +610,16 @@ extension on WidgetTester {
 
   bool isFocused(String controlName) =>
       Focus.of(element(find.text(controlName))).hasPrimaryFocus;
+
+  bool isFocusIn(Finder finder) {
+    final ancestor = element(finder);
+    var isIn = false;
+    FocusManager.instance.primaryFocus!.context!.visitAncestorElements((it) {
+      isIn = it == ancestor;
+      return !isIn;
+    });
+    return isIn;
+  }
 }
 
 extension on Rect {

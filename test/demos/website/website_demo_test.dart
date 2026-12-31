@@ -7,10 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:spacetime_portfolio/browser/firefox.dart';
 import 'package:spacetime_portfolio/browser/web_kit.dart';
 import 'package:spacetime_portfolio/demos/website/site_screenshot_taker.dart';
-import 'package:spacetime_portfolio/demos/website/website_demo.dart';
 import 'package:spacetime_portfolio/demos/website/website_screen.dart';
 import 'package:spacetime_portfolio/scene/page_scroll.dart';
 import 'package:spacetime_portfolio/telemetry/error_reporter.dart';
+import 'package:spacetime_portfolio/ui/reading/app_demo/app_demo_view.dart';
 import 'package:spacetime_portfolio/ui/sections/personal_section.dart';
 import 'package:spacetime_portfolio/ui/theme.dart';
 import 'package:spacetime_portfolio/viewport/lifecycle_resumed.dart';
@@ -28,12 +28,12 @@ void main() {
           throw StateError('No canvas'),
       reporter: reporter,
     );
-    expect(find.text(const WebsiteDemo().note), findsOneWidget);
+    expect(find.byType(AppDemoView), findsOneWidget);
 
     await tester.pumpAndSettle();
 
     expect(find.text('This website'), findsOneWidget);
-    expect(find.text(const WebsiteDemo().note), findsNothing);
+    expect(find.byType(AppDemoView), findsNothing);
     expect(reporter.errors, hasLength(1));
   });
 

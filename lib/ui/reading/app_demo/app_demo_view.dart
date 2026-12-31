@@ -89,28 +89,33 @@ class AppDemoView extends HookConsumerWidget {
                 ),
                 // Turn the control and the note with the device, so that all
                 // three lie in one plane.
-                Transform(
-                  // Draw the text in a layer, then turn the layer. Without
-                  // this, text in perspective needs its own GPU program, and
-                  // the page freezes while that program compiles.
-                  filterQuality: .medium,
-                  alignment: .topCenter,
-                  origin: Offset(0, -(SiteSpacing.sm + deviceSize.height / 2)),
-                  transform: pose.transform(scale: scale),
-                  child: Column(
-                    spacing: SiteSpacing.sm,
-                    children: [
-                      ?demo.control,
-                      Text(
-                        demo.note,
-                        textAlign: .center,
-                        style: context.type.entryDetails.copyWith(
-                          color: SiteColors.fadedPrint,
-                        ),
-                      ),
-                    ],
+                if (demo.control != null || demo.note != null)
+                  Transform(
+                    // Draw the text in a layer, then turn the layer. Without
+                    // this, text in perspective needs its own GPU program, and
+                    // the page freezes while that program compiles.
+                    filterQuality: .medium,
+                    alignment: .topCenter,
+                    origin: Offset(
+                      0,
+                      -(SiteSpacing.sm + deviceSize.height / 2),
+                    ),
+                    transform: pose.transform(scale: scale),
+                    child: Column(
+                      spacing: SiteSpacing.sm,
+                      children: [
+                        ?demo.control,
+                        if (demo.note case final note?)
+                          Text(
+                            note,
+                            textAlign: .center,
+                            style: context.type.entryDetails.copyWith(
+                              color: SiteColors.fadedPrint,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
               ],
             ),
           );

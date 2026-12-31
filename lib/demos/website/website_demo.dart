@@ -23,9 +23,6 @@ class WebsiteDemo extends AppDemo {
   ).destination;
 
   @override
-  String get note => 'This page, live.';
-
-  @override
   String get semanticLabel =>
       'A tablet that shows this page, live, with the same tablet in it.';
 
