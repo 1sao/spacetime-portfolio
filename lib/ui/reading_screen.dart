@@ -21,6 +21,7 @@ import '../viewport/window_size.dart';
 import 'colors.dart';
 import 'corners.dart';
 import 'hooks.dart';
+import 'line_break_selection.dart';
 import 'pixel_panel.dart';
 import 'previews.dart';
 import 'reading/playground/overflow_hit_area.dart';
@@ -342,7 +343,7 @@ class _Selectable extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Stack(
     children: [
-      TabSkippedSelectionArea(child: child),
+      TabSkippedSelectionArea(child: LineBreakSelection(child: child)),
       if (cover case final cover?) Positioned.fill(child: cover),
     ],
   );

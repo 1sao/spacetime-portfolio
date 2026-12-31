@@ -2,8 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../content/site_content.dart';
 import 'colors.dart';
+import 'line_break_selection.dart';
 import 'reading/heading.dart';
-import 'reading/text_link.dart';
+import 'reading/link_span.dart';
 import 'site_page.dart';
 import 'spacing.dart';
 import 'tab_skipped_selection_area.dart';
@@ -60,36 +61,39 @@ class SitePrivacyPage extends StatelessWidget {
               ),
               child: DefaultTextStyle(
                 style: type.body,
-                child: Column(
-                  crossAxisAlignment: .start,
-                  spacing: SiteSpacing.paragraph,
-                  children: [
-                    const Text(
-                      'This site sets no cookies and stores nothing on your '
-                      "device. It doesn't know who you are.",
-                    ),
-                    for (final (:label, :details) in _collectedData)
+                child: LineBreakSelection(
+                  child: Column(
+                    crossAxisAlignment: .start,
+                    spacing: SiteSpacing.paragraph,
+                    children: [
+                      const Text(
+                        'This site sets no cookies and stores nothing on your '
+                        "device. It doesn't know who you are.",
+                      ),
+                      for (final (:label, :details) in _collectedData)
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(text: label, style: labelStyle),
+                              TextSpan(text: details),
+                            ],
+                          ),
+                        ),
+                      const Text(
+                        'Nothing is sold or used for ads. I use this only to '
+                        'see what works and fix what breaks (legitimate '
+                        'interest, GDPR Art. 6(1)(f)).',
+                      ),
                       Text.rich(
                         TextSpan(
                           children: [
-                            TextSpan(text: label, style: labelStyle),
-                            TextSpan(text: details),
+                            const TextSpan(text: 'Questions: '),
+                            LinkSpan(contactEmail.path, uri: contactEmail),
                           ],
                         ),
                       ),
-                    const Text(
-                      'Nothing is sold or used for ads. I use this only to '
-                      'see what works and fix what breaks (legitimate '
-                      'interest, GDPR Art. 6(1)(f)).',
-                    ),
-                    Wrap(
-                      crossAxisAlignment: .center,
-                      children: [
-                        const Text('Questions: '),
-                        TextLink(contactEmail.path, uri: contactEmail),
-                      ],
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
