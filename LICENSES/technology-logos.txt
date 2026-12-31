@@ -1,0 +1,57 @@
+Technology logos
+
+The logos in the About section belong to their owners. They show what the
+author of the site works with. The owners are not affiliated with the site,
+and do not endorse it. The site shows the logos small, and turns them.
+
+Android robot
+https://developer.android.com/distribute/marketing-tools/brand-guidelines
+
+The Android robot is reproduced or modified from work created and shared by
+Google and used according to terms described in the Creative Commons 3.0
+Attribution License: https://creativecommons.org/licenses/by/3.0/
+
+Android is a trademark of Google LLC.
+
+Jetpack Compose
+https://developer.android.com/compose
+
+The Jetpack Compose logo is by Google LLC.
+
+Kotlin Multiplatform
+https://kotlinlang.org/docs/kotlin-brand-assets.html
+
+The Kotlin Multiplatform logo is from the Kotlin brand assets, by JetBrains
+s.r.o. and the Kotlin Foundation.
+
+Flutter
+https://docs.flutter.dev/brand
+
+Flutter and the related logo are trademarks of Google LLC. We are not
+endorsed by or affiliated with Google LLC.
+
+Git
+https://git-scm.com/community/logos
+
+Git Logo by Jason Long is licensed under the Creative Commons Attribution 3.0
+Unported License: https://creativecommons.org/licenses/by/3.0/
+
+Git and the Git logo are either registered trademarks or trademarks of
+Software Freedom Conservancy, Inc., corporate home of the Git Project, in the
+United States and/or other countries.
+
+Swift
+https://developer.apple.com/swift/resources/
+
+Swift and the Swift logo are trademarks of Apple Inc.
+
+Dart
+https://dart.dev/brand
+
+Dart and the related logo are trademarks of Google LLC. We are not endorsed
+by or affiliated with Google LLC.
+
+Gradle
+https://gradle.com/brand/
+
+Gradle® and the Gradlephant logo are registered trademarks of Gradle, Inc.

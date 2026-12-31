@@ -1,8 +1,8 @@
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
+import '../../ui/shows_box.dart';
 import '../../viewport/window_size.dart';
 
 bool useIsPartlyInView(WidgetRef ref) {
@@ -27,14 +27,4 @@ bool useIsPartlyInView(WidgetRef ref) {
     return () => position.removeListener(update);
   }, [position, windowSize]);
   return isPartlyInView.value;
-}
-
-extension on ScrollPosition {
-  bool shows(RenderBox box) {
-    final viewport = RenderAbstractViewport.of(box);
-    final top = viewport.getOffsetToReveal(box, 0).offset;
-    final bottom =
-        viewport.getOffsetToReveal(box, 1).offset + viewportDimension;
-    return top < pixels + viewportDimension && bottom > pixels;
-  }
 }

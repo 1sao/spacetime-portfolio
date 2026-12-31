@@ -11,6 +11,13 @@ class Portrait extends StatelessWidget {
 
   final double maxSize;
 
+  /// The outline of the diamond and the head, for a portrait that fills
+  /// [bounds], as convex polygons.
+  static List<List<Offset>> convexOutlineIn(Rect bounds) => [
+    for (final part in [bounds.size.diamondCorners, bounds.size.headCorners])
+      [for (final corner in part) bounds.topLeft + corner],
+  ];
+
   @override
   Widget build(BuildContext context) => SizedBox(
     width: maxSize,
@@ -62,6 +69,36 @@ extension on Size {
 
   /// Its bottom corner is at the photo's bottom edge.
   Offset get diamondCenter => Offset(width / 2, height - _diamondWidth / 2);
+
+  /// Two for each rounded corner of the [diamond].
+  List<Offset> get diamondCorners => [
+    for (final (x, y) in const [
+      (-0.04, -0.96),
+      (0.04, -0.96),
+      (0.96, -0.04),
+      (0.96, 0.04),
+      (0.04, 0.96),
+      (-0.04, 0.96),
+      (-0.96, 0.04),
+      (-0.96, -0.04),
+    ])
+      diamondCenter + Offset(x, y) * (_diamondWidth / 2),
+  ];
+
+  /// Around the part of the photo above the [diamond].
+  List<Offset> get headCorners => [
+    for (final (x, y) in const [
+      (0.40, 0.095),
+      (0.58, 0.095),
+      (0.675, 0.16),
+      (0.735, 0.30),
+      (0.74, 0.40),
+      (0.26, 0.40),
+      (0.265, 0.30),
+      (0.33, 0.16),
+    ])
+      Offset(x * width, y * height),
+  ];
 
   Path get diamond {
     final square = RRect.fromRectAndRadius(

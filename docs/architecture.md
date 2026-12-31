@@ -112,7 +112,8 @@ imports none. So their tests need no widgets.
   WebAssembly, and Safari, Firefox and all browsers on iOS get JavaScript.
 - **Packages:** `material_ui`, not the SDK's `flutter/material.dart`;
   `go_router`; `vector_math_64`; `pixelarticons` for the icons of the
-  site's own links.
+  site's own links; and `forge2d` for the pile of logos, below 0.15,
+  because later versions add a separate WebAssembly file to load.
 - **Fonts:** all fonts are bundled, so no visit sends a request to Google.
   A glyph that they do not have shows as a box.
 - **State:** Riverpod 3, without code generation. The sections, the router
@@ -190,3 +191,5 @@ imports none. So their tests need no widgets.
 Each work by another author has its license text in `LICENSES/`, with the
 work's name and address in the first lines, and an entry in
 `lib/content/site_content.dart`. A test keeps the two in agreement.
+The logos of the technologies have no entry: their notices are only in
+`LICENSES/`.

@@ -37,6 +37,7 @@ abstract final class SiteSpacing {
 
   /// The space between the reading screen's edge and its text.
   static const readerPad = 40.0;
+  static const readerTopPad = 30.0;
 
   /// The space between sections.
   static const sectionGap = 88.0;

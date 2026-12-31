@@ -32,6 +32,9 @@ void main() {
   ) async {
     await pumpApp(
       tester,
+      // Too narrow to show the logos of the technologies. Without this, the
+      // scroll below also moves them, so an animation always runs.
+      window: narrowWindow,
       isLifecycleResumed: true,
       overrides: [isSceneShownProvider.overrideWithBuild((_, _) => true)],
     );

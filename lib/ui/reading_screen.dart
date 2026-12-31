@@ -23,6 +23,7 @@ import 'corners.dart';
 import 'hooks.dart';
 import 'pixel_panel.dart';
 import 'previews.dart';
+import 'reading/playground/overflow_hit_area.dart';
 import 'section_scroller.dart';
 import 'sections/about_section.dart';
 import 'sections/contact_section.dart';
@@ -231,7 +232,7 @@ class _Panel extends StatelessWidget {
           width: ReadingPanel.of(window.width).width,
           padding: const EdgeInsets.fromLTRB(
             SiteSpacing.readerPad,
-            30,
+            SiteSpacing.readerTopPad,
             SiteSpacing.readerPad,
             80,
           ),
@@ -321,7 +322,11 @@ class _PanelSurface extends StatelessWidget {
     borderRadius: borderRadius,
     child: CustomPaint(
       painter: const PixelPanelPainter(),
-      child: Container(width: width, padding: padding, child: child),
+      child: Container(
+        width: width,
+        padding: padding,
+        child: OverflowHitArea(child: child),
+      ),
     ),
   );
 }
