@@ -36,7 +36,10 @@ class LogoPile extends ChangeNotifier {
   // Split a slow frame into short steps. With long ones, logos sink into each
   // other and the pile shakes.
   static const _maxStepSeconds = 1 / 60;
-  static const _maxStepsPerFrame = 4;
+
+  // Shorten a longer frame, such as the first one after the tab was hidden, to
+  // this. Without this, the logos can stop in mid-air.
+  static const _maxFrameSeconds = 4 * _maxStepSeconds;
 
   // Nearly always, the logos come to rest sooner than this, even after a hard
   // throw.
@@ -139,9 +142,10 @@ class LogoPile extends ChangeNotifier {
   void release(TechLogo logo) => _bodies[logo]?.release();
 
   @visibleForTesting
-  void advance(double seconds) {
+  void advance(double secondsSinceLastFrame) {
     final surroundings = _surroundings;
     if (surroundings == null) return;
+    final seconds = secondsSinceLastFrame.coerceAtMost(_maxFrameSeconds);
     _dropNextLogoIfDue(seconds, surroundings);
     _stepWorld(seconds, surroundings);
     for (final body in _bodies.values) {
@@ -168,9 +172,7 @@ class LogoPile extends ChangeNotifier {
   }
 
   void _stepWorld(double seconds, Surroundings surroundings) {
-    final stepCount = (seconds / _maxStepSeconds).ceil().coerceAtMost(
-      _maxStepsPerFrame,
-    );
+    final stepCount = (seconds / _maxStepSeconds).ceil();
     for (var step = 0; step < stepCount; step++) {
       if (_holePosition case final hole?) {
         for (final body in _bodies.values) {
@@ -182,7 +184,7 @@ class LogoPile extends ChangeNotifier {
               );
         }
       }
-      _world.stepDt((seconds / stepCount).coerceAtMost(_maxStepSeconds));
+      _world.stepDt(seconds / stepCount);
     }
   }
 

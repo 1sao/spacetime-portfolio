@@ -152,6 +152,24 @@ void main() {
     pile.dispose();
   });
 
+  test('a logo in the air keeps falling after the tab was hidden', () {
+    const box = _Box(Size(856, 510));
+    final pile = _pileIn(box)..skipToRest();
+    const inTheAir = Offset(650, 380);
+    pile.grab(.git, pile.poseOf(.git)!.center);
+    for (var time = 0.0; time < 1; time += 1 / 60) {
+      pile
+        ..moveGrab(.git, inTheAir)
+        ..advance(1 / 60);
+    }
+    pile
+      ..release(.git)
+      ..advance(60)
+      ..skipToRest();
+    expect(pile.poseOf(.git)!.center.dy, greaterThan(inTheAir.dy + 40));
+    pile.dispose();
+  });
+
   test('the hole wakes the logos, and pulls one that falls near it', () {
     double fallNear({required bool hasHole}) {
       const box = _Box(Size(856, 510));
