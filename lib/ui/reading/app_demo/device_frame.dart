@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widget_previews.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,36 +7,48 @@ import '../../../demos/android/android_screen.dart';
 import '../../../demos/device_kind.dart';
 import '../../../demos/loyalty/loyalty_screen.dart';
 import '../../../demos/truck_tablet/launcher_screen.dart';
-import '../../../viewport/window_size.dart';
 import '../../previews.dart';
+import 'demo_placement.dart';
 
 /// How a drawn device faces the visitor.
 enum DevicePose {
   /// Straight at the visitor.
-  front(turn: 0, sideDepth: 0),
+  front(turn: 0, leftSideDepth: 0, rightSideDepth: 0),
 
-  /// Turned a little in perspective, so that its right side shows.
-  turned(turn: 0.12, sideDepth: 5);
+  /// Turned a little to the visitor's left, so that its right side shows.
+  turnedLeft(turn: 0.12, leftSideDepth: 0, rightSideDepth: 5),
 
-  const DevicePose({required this.turn, required this.sideDepth});
+  /// Turned a little to the visitor's right, so that its left side shows.
+  turnedRight(turn: -0.12, leftSideDepth: 5, rightSideDepth: 0);
+
+  const DevicePose({
+    required this.turn,
+    required this.leftSideDepth,
+    required this.rightSideDepth,
+  });
 
   /// The turn about the vertical axis, in radians. A positive turn shows
   /// the device's right side.
   final double turn;
 
+  /// How much of the device's left side shows, in logical pixels of a
+  /// [DeviceFrame] at its own size.
+  final double leftSideDepth;
+
   /// How much of the device's right side shows, in logical pixels of a
   /// [DeviceFrame] at its own size.
-  final double sideDepth;
+  final double rightSideDepth;
 
   /// How far the visitor's eye is from a [DeviceFrame] at its own size, in
   /// logical pixels.
   static const _eyeDistance = 1100.0;
 
-  static DevicePose of(SectionLayout layout, DeviceKind device) =>
-      switch ((layout, device)) {
-        (.panel, .phone) => turned,
-        _ => front,
-      };
+  /// How the device faces the screen
+  static DevicePose of(DemoPlacement placement) => switch (placement) {
+    .leftOfText => turnedRight,
+    .rightOfText => turnedLeft,
+    .aboveText => front,
+  };
 
   /// Turns a device by [turn] in perspective, or anything that lies in the
   /// device's plane. [scale] is the device's size on the screen over its
@@ -50,32 +64,46 @@ enum DevicePose {
   }
 }
 
-/// A drawn Android device in [pose] that shows [screen] at the device's
-/// real screen size. Its size is [sizeOf].
+/// A drawn Android device in [pose] that shows [screen] at [screenSize], in
+/// logical pixels. The device grows and shrinks with its screen. Its size is
+/// [sizeOf].
 class DeviceFrame extends StatelessWidget {
   const DeviceFrame({
     super.key,
     required this.device,
     required this.pose,
+    required this.screenSize,
     required this.screen,
   });
 
   final DeviceKind device;
   final DevicePose pose;
+  final Size screenSize;
   final Widget screen;
 
   /// The size of the drawing in logical pixels: the device's front, the side
   /// that shows in [pose] and the buttons.
-  static Size sizeOf(DeviceKind device, DevicePose pose) => Size(
-    device.bodySize.width + pose.sideDepth + device.buttonDepth,
-    device.bodySize.height,
-  );
+  static Size sizeOf(DeviceKind device, DevicePose pose, Size screenSize) {
+    final body = device.bodySizeAround(screenSize);
+    return Size(
+      body.width +
+          math.max(
+            pose.leftSideDepth,
+            pose.rightSideDepth + device.buttonDepth,
+          ),
+      body.height,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final body = device.bodySize;
+    final body = device.bodySizeAround(screenSize);
+    // Move the back to the right to show the device's right side, and the
+    // front to the right to show its left side.
+    final backOffsetX = pose.rightSideDepth;
+    final frontOffsetX = pose.leftSideDepth;
     return SizedBox.fromSize(
-      size: sizeOf(device, pose),
+      size: sizeOf(device, pose, screenSize),
       // Draw the device in a layer of its own, then turn the layer. This is
       // faster, even with no turn (measured in Chrome).
       child: Transform(
@@ -84,9 +112,9 @@ class DeviceFrame extends StatelessWidget {
         transform: pose.transform(scale: 1),
         child: Stack(
           children: [
-            if (pose.sideDepth > 0)
+            if (pose != .front)
               Positioned(
-                left: pose.sideDepth,
+                left: backOffsetX,
                 top: 0,
                 width: body.width,
                 height: body.height,
@@ -94,7 +122,7 @@ class DeviceFrame extends StatelessWidget {
               ),
             for (final (:top, :height) in device.buttons)
               Positioned(
-                right: 0,
+                left: backOffsetX + body.width - device.buttonDepth,
                 top: top,
                 width: 2 * device.buttonDepth,
                 height: height,
@@ -104,11 +132,14 @@ class DeviceFrame extends StatelessWidget {
               // Keep the demo's state, such as its scroll offsets, when the
               // pose changes the number of children.
               key: const ValueKey('front'),
-              left: 0,
+              left: frontOffsetX,
               top: 0,
               width: body.width,
               height: body.height,
-              child: _Front(device: device, screen: screen),
+              child: _Front(
+                device: device,
+                screen: AndroidScreen(size: screenSize, child: screen),
+              ),
             ),
           ],
         ),
@@ -160,9 +191,7 @@ class _Front extends StatelessWidget {
               ),
               child: ColoredBox(
                 color: _screenOffColor,
-                child: RepaintBoundary(
-                  child: AndroidScreen(size: device.screenSize, child: screen),
-                ),
+                child: RepaintBoundary(child: screen),
               ),
             ),
           ),
@@ -230,7 +259,7 @@ extension on DeviceKind {
     .tablet => 0,
   };
 
-  Size get bodySize =>
+  Size bodySizeAround(Size screenSize) =>
       Size(screenSize.width + 2 * bezel, screenSize.height + 2 * bezel);
 }
 
@@ -241,23 +270,42 @@ const _buttonColor = Color(0xFF474B52);
 const _cameraColor = Color(0xFF050506);
 const _screenOffColor = Color(0xFF0B0C0E);
 
-@Preview(group: 'DeviceFrame', name: 'Phone, turned', wrapper: onWideWindow)
-Widget turnedPhoneFramePreview() => const DeviceFrame(
+@Preview(
+  group: 'DeviceFrame',
+  name: 'Phone, turned left',
+  wrapper: onWideWindow,
+)
+Widget phoneTurnedLeftFramePreview() => DeviceFrame(
   device: .phone,
-  pose: .turned,
-  screen: LoyaltyScreen(hasBeenSeen: true),
+  pose: .turnedLeft,
+  screenSize: DeviceKind.phone.screenSize,
+  screen: const LoyaltyScreen(hasBeenSeen: true),
+);
+
+@Preview(
+  group: 'DeviceFrame',
+  name: 'Phone, turned right',
+  wrapper: onWideWindow,
+)
+Widget phoneTurnedRightFramePreview() => DeviceFrame(
+  device: .phone,
+  pose: .turnedRight,
+  screenSize: DeviceKind.phone.screenSize,
+  screen: const LoyaltyScreen(hasBeenSeen: true),
 );
 
 @Preview(group: 'DeviceFrame', name: 'Phone', wrapper: onWideWindow)
-Widget phoneFramePreview() => const DeviceFrame(
+Widget phoneFramePreview() => DeviceFrame(
   device: .phone,
   pose: .front,
-  screen: LoyaltyScreen(hasBeenSeen: true),
+  screenSize: DeviceKind.phone.screenSize,
+  screen: const LoyaltyScreen(hasBeenSeen: true),
 );
 
 @Preview(group: 'DeviceFrame', name: 'Tablet', wrapper: onWideWindow)
-Widget tabletFramePreview() => const DeviceFrame(
+Widget tabletFramePreview() => DeviceFrame(
   device: .tablet,
   pose: .front,
-  screen: LauncherScreen(hasBeenSeen: true),
+  screenSize: DeviceKind.tablet.screenSize,
+  screen: const LauncherScreen(hasBeenSeen: true),
 );

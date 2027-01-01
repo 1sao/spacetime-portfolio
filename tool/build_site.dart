@@ -174,7 +174,7 @@ Map<String, Object> vercelConfig({required Uri? sentryTunnel}) => {
       'methods': ['POST'],
       'dest': 'https://gateway.umami.is/api/send',
     },
-    // Serve the CV's files and the portrait's images from the Blob store.
+    // Serve the CV's files and the owner's photo from the Blob store.
     {'src': '/((?:cv|portrait)/.*)', 'dest': '$blobStoreUrl/\$1'},
     {'handle': 'filesystem'},
     // Serve the app's page for its routes, such as /licenses. A path with a

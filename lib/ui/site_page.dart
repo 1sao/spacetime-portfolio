@@ -5,8 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vector_math/vector_math_64.dart' show Vector2;
 
 import '../browser/firefox.dart';
+import '../browser/windows_trackpad.dart'
+    if (dart.library.js_interop) '../browser/windows_trackpad_web.dart';
 import '../debug/debug_panel.dart';
 import '../scene/page_scroll.dart';
+import '../scene/render/loading/scene_detail.dart';
+import '../scene/render/loading/scene_shown.dart';
 import '../scene/render/opaque_surface.dart';
 import '../scene/scene_view.dart';
 import '../scene/shots/cursor_position.dart';
@@ -17,6 +21,8 @@ import 'landing.dart';
 import 'page_focus_scope.dart';
 import 'reading_screen.dart';
 import 'smooth_wheel_scroll.dart';
+import 'warmup/fades_warm_up.dart';
+import 'warmup/reading_screen_warm_up.dart';
 
 class SitePage extends HookConsumerWidget {
   const SitePage({super.key});
@@ -28,10 +34,12 @@ class SitePage extends HookConsumerWidget {
     final window = ref.watch(windowSizeProvider);
     final opaqueSurfaces = useMemoized(OpaqueSurfaceRegistry.new);
     final pageHeight = useValueNotifier<double?>(null);
+    final readingScreenKey = useMemoized(GlobalKey.new);
     final impressions = ref.watch(pageImpressionsProvider);
-    // Count the page as hidden while another page, such as SitePrivacyPage,
-    // covers it: SitePage stays built under that page.
+    // Count the page as hidden while the loading notice covers it, or another
+    // page, such as SitePrivacyPage: SitePage stays built under that page.
     final isPageVisible =
+        ref.watch(isSceneShownProvider(SceneDetail.hole)) &&
         ref.watch(isLifecycleResumedProvider) &&
         (ModalRoute.isCurrentOf(context) ?? true);
     useEffect(() {
@@ -46,6 +54,8 @@ class SitePage extends HookConsumerWidget {
         body: _CursorArea(
           child: Stack(
             children: [
+              ReadingScreenWarmUp(readingScreenKey: readingScreenKey),
+              const FadesWarmUp(),
               Positioned(
                 top: 0,
                 left: 0,
@@ -64,13 +74,18 @@ class SitePage extends HookConsumerWidget {
                 child: SingleChildScrollView(
                   controller: ref.watch(pageScrollControllerProvider),
                   child: SmoothWheelScroll(
-                    isTrackpadReportedAsMouse: ref.watch(isFirefoxProvider),
+                    countsQuickEventsAsTrackpad: ref.watch(isFirefoxProvider),
+                    isCurrentEventFromTrackpad:
+                        isCurrentEventFromWindowsTrackpad,
                     child: Column(
                       children: [
                         const Landing(),
-                        ReadingScreen(
-                          opaqueSurfaces: opaqueSurfaces,
-                          pageHeight: pageHeight,
+                        RepaintBoundary(
+                          child: ReadingScreen(
+                            contentKey: readingScreenKey,
+                            opaqueSurfaces: opaqueSurfaces,
+                            pageHeight: pageHeight,
+                          ),
                         ),
                       ],
                     ),

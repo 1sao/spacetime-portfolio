@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:spacetime_portfolio/scene/framing/focal_lengths.dart';
+import 'package:spacetime_portfolio/scene/pixel_art/layer_grower.dart';
 import 'package:spacetime_portfolio/scene/pixel_art/sky/sky_layer.dart';
 import 'package:spacetime_portfolio/scene/render/looks.dart';
 import 'package:spacetime_portfolio/space/camera/camera.dart';
@@ -11,6 +12,7 @@ import 'package:spacetime_portfolio/space/frame_snapshot.dart';
 import 'package:vector_math/vector_math_64.dart' show Vector2, Vector3;
 
 import '../../blank_scene.dart';
+import '../../drawn_pixels.dart';
 
 void main() {
   testWidgets('a resize within a width class keeps the stars', (tester) async {
@@ -22,6 +24,7 @@ void main() {
         const HoleLook(),
         path: textures.hole.path,
         sky: textures.sky,
+        grower: const WholePixelGrower(),
       );
       addTearDown(layer.dispose);
 
@@ -31,7 +34,7 @@ void main() {
       final starsBefore = await layer.starPixelsOn(before);
       final starsAfter = await layer.starPixelsOn(after);
       final zoom =
-          FocalLengths.of(after).landing / FocalLengths.of(before).landing;
+          FocalLengths.of(after).stations / FocalLengths.of(before).stations;
 
       final moved = starsBefore.where((star) {
         final expected = (star - before.middle) * zoom + after.middle;
@@ -64,26 +67,17 @@ extension on SkyLayer {
       camera: Camera.lookingAt(
         Vector3(0, 0, 100),
         from: Vector3(0, 0, 50),
-        focalLength: focalLengths.landing,
+        focalLength: focalLengths.stations,
       ),
       bodies: const [],
       config: FrameConfig(skyFocalLength: focalLengths.sky),
     );
-    final recorder = PictureRecorder();
-    paint(
-      Canvas(recorder),
-      frame,
-      fullSizeGrid,
-      parts: [Rect.fromLTWH(0, 0, screen.width, screen.height)],
+    final size = Size(screen.width, screen.height);
+    final pixels = await drawnPixels(
+      size,
+      (canvas) =>
+          paint(canvas, frame, fullSizeGrid, parts: [Offset.zero & size]),
     );
-    final picture = recorder.endRecording();
-    final image = await picture.toImage(
-      screen.width.toInt(),
-      screen.height.toInt(),
-    );
-    picture.dispose();
-    final pixels = (await image.toByteData())!;
-    image.dispose();
     return [
       for (var y = 0; y < screen.height; y++)
         for (var x = 0; x < screen.width; x++)

@@ -15,6 +15,7 @@ dependencies:
   flutter_riverpod: ^3.4.3
   flutter_web_plugins:
     sdk: flutter
+  forge2d: ^0.14.2
   go_router: ^18.1.3
   hooks_riverpod: ^3.5.0
   http: ^1.7.0
@@ -41,6 +42,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   shaders:
+    - shaders/grown_layer.frag
     - shaders/hole_layer.frag
     - shaders/sky_layer.frag
     - shaders/kepler_layer.frag
@@ -53,6 +55,7 @@ flutter:
   assets:
     - LICENSES/
     - images/
+    - images/tech_logos/
     # Only for flutter test, which compiles the shaders again only when a listed
     # asset changes. It ignores `platforms`, and the site is never built for
     # Linux, so no build includes these files.

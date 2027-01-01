@@ -136,7 +136,6 @@ void main() {
             '/$cvHtmlPath',
             '/$cvPdfPath',
             '/$portraitPhotoPath',
-            '/$portraitSkyPath',
           ])
             path: destinationOf(path),
         },
@@ -147,7 +146,6 @@ void main() {
           '/$cvHtmlPath': '$blobStoreUrl/\$1',
           '/$cvPdfPath': '$blobStoreUrl/\$1',
           '/$portraitPhotoPath': '$blobStoreUrl/\$1',
-          '/$portraitSkyPath': '$blobStoreUrl/\$1',
         },
       );
     });

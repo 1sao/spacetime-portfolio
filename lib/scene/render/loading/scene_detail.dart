@@ -10,7 +10,7 @@ final sceneDetailProvider = NotifierProvider<SceneDetailNotifier, SceneDetail>(
   SceneDetailNotifier.new,
 );
 
-/// The scene's detail. Where the shaders need precompiling, it starts at
+/// The scene's detail. If the hole is drawn first, it starts at
 /// [SceneDetail.hole], and becomes [SceneDetail.full] when the bodies'
 /// renderer loads or fails. A pick in the debug panel replaces it.
 class SceneDetailNotifier extends Notifier<SceneDetail> {
@@ -19,7 +19,7 @@ class SceneDetailNotifier extends Notifier<SceneDetail> {
     final preference = ref.watch(sceneDetailPreferenceProvider);
     if (preference != null) return preference;
     final precompiler = ref.watch(shaderPrecompilerProvider);
-    if (!precompiler.isNeeded) return .full;
+    if (!precompiler.drawsHoleFirst) return .full;
     unawaited(_upgrade(ref, precompiler));
     return .hole;
   }

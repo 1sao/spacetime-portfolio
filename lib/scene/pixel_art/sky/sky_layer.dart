@@ -11,6 +11,7 @@ import '../../render/shader/panorama_uniforms.dart';
 import '../../render/shader/samplers.dart';
 import '../../render/shader/uniform_values.dart';
 import '../art_pixel_grid.dart';
+import '../layer_grower.dart';
 import 'sky_panorama.dart';
 import 'sky_textures.dart';
 import 'star_shapes.dart';
@@ -25,10 +26,16 @@ class SkyLayer {
     HoleLook look, {
     required Image path,
     required SkyTextures sky,
-  }) : this._(program.fragmentShader(), look, path, sky);
+    required LayerGrower grower,
+  }) : this._(program.fragmentShader(), look, path, sky, grower);
 
-  SkyLayer._(this.fragmentShader, HoleLook look, this._holePath, this._sky)
-    : _camera = CameraUniforms(fragmentShader),
+  SkyLayer._(
+    this.fragmentShader,
+    HoleLook look,
+    this._holePath,
+    this._sky,
+    this._grower,
+  ) : _camera = CameraUniforms(fragmentShader),
       _cells = fragmentShader.getUniformVec3('uStarCells'),
       _emptyChances = fragmentShader.getUniformVec3('uStarEmptyChances'),
       _denseChances = fragmentShader.getUniformVec3('uStarDenseChances'),
@@ -69,6 +76,7 @@ class SkyLayer {
 
   final Image _holePath;
   final SkyTextures _sky;
+  final LayerGrower _grower;
   final CameraUniforms _camera;
   final UniformVec3Slot _cells;
   final UniformVec3Slot _emptyChances;
@@ -88,14 +96,14 @@ class SkyLayer {
     // Start from black, for the screen's edges that the layer's grid does not
     // reach.
     canvas.drawColor(const Color(0xFF000000), .src);
-    // Put the layer's art pixels on the panorama, so that each star and the
-    // nebula keep their pixels as the camera turns, and move by device
-    // pixels.
+    // Snap the layer to the panorama's origin, so that each star and the nebula
+    // keep their art pixels as the camera turns.
     final skyOnGrid = grid.snap(SkyPanorama.originOn(frame));
     _panorama.set(frame);
     _set(frame, grid, drawnToSnapped: skyOnGrid.drawnToSnapped);
-    skyOnGrid.draw(
+    _grower.draw(
       canvas,
+      skyOnGrid,
       skyOnGrid.partsToDraw(const [Rect.largest], shownIn: parts),
       fragmentShader,
     );

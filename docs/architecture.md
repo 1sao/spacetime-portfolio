@@ -21,8 +21,8 @@ Credits, which frames the hole.
 
 ```
 lib/
-  content/     the sections, the contact email, the paths of the portrait's
-               images and the credits: data only
+  content/     the sections, the contact email, the photo's path and the
+               credits: data only
   cv/          the CV: its parts, the paths of its files and its loading
   space/       plain Dart: the clocks and the per-frame snapshot
     system/    the orbits, the bodies and their looks
@@ -77,7 +77,13 @@ imports none. So their tests need no widgets.
 5. **Never blend two art colors.** The scene is pixel art, and each layer has
    a few colors of its own. A blend gives a color that is not one of them.
    Blend the light or the density before the art color is picked. A
-   crossfade replaces art pixels, a few at a time.
+   crossfade replaces art pixels, a few at a time. One exception: in the
+   WebAssembly build, on a screen with a pixel ratio below 2, a device pixel
+   where two art pixels meet blends their colors. Without this, slow layers
+   move in visible steps. The JavaScript build keeps the steps, because the
+   blend needs an image of each layer in each frame, and that build copies
+   each image from the GPU and back, which takes longer than the rest of the
+   frame.
 
 ## Structure
 
@@ -107,7 +113,8 @@ imports none. So their tests need no widgets.
   WebAssembly, and Safari, Firefox and all browsers on iOS get JavaScript.
 - **Packages:** `material_ui`, not the SDK's `flutter/material.dart`;
   `go_router`; `vector_math_64`; `pixelarticons` for the icons of the
-  site's own links.
+  site's own links; and `forge2d` for the pile of logos, below 0.15,
+  because later versions add a separate WebAssembly file to load.
 - **Fonts:** all fonts are bundled, so no visit sends a request to Google.
   A glyph that they do not have shows as a box.
 - **State:** Riverpod 3, without code generation. The sections, the router
@@ -156,9 +163,9 @@ imports none. So their tests need no widgets.
   so commit it as `web/shader_programs.json`.
   Record it again after a change to the shaders or to Flutter's version,
   because an old recording compiles programs that the app does not use.
-- **CV and portrait:** the CV's HTML and PDF, the owner's photo and the sky
-  behind it are in a public Vercel Blob store, and Vercel forwards `/cv/` and
-  `/portrait/` to it. So a new CV or photo needs no commit and no deployment.
+- **CV and portrait:** the CV's HTML and PDF and the owner's photo are in
+  a public Vercel Blob store, and Vercel forwards `/cv/` and `/portrait/` to
+  it. So a new CV or photo needs no commit and no deployment.
 - **Umami and Sentry:** the site sends events to `/insights` and crash
   reports to `/tunnel`, and Vercel forwards them. Ad blockers stop many
   requests to the services' own addresses. The app does not load Sentry's
@@ -171,8 +178,8 @@ imports none. So their tests need no widgets.
 - **The text of every section is on the reading screen,** with headings, so
   screen readers and the keyboard need no scene. The scene is decorative.
 - **To screen readers, an app demo is a picture** with one label. Its text
-  is not selectable. Only two things in it move by themselves: the time in
-  its status bar, and one short animation when the visitor first sees it.
+  is not selectable. Demos usually do not move, except in response to the
+  visitor.
 - **With reduced motion,** the camera, the bodies and the demos do not move
   by themselves, and every station change is a crossfade.
 - **Search engines see almost no text,** because Flutter draws it on a
@@ -186,3 +193,5 @@ imports none. So their tests need no widgets.
 Each work by another author has its license text in `LICENSES/`, with the
 work's name and address in the first lines, and an entry in
 `lib/content/site_content.dart`. A test keeps the two in agreement.
+The logos of the technologies have no entry: their notices are only in
+`LICENSES/`.

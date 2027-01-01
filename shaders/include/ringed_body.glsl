@@ -14,7 +14,8 @@ Ringed ringedLook(Look look) {
     look.element7.rgb,
     look.element8.rgb,
     look.element9 * ringedRadius,
-    look.element10,
+    look.element10.x / ringedRadius,
+    look.element10.y / ringedRadius,
     look.element0.w,
     Gas(
       look.element2.w,

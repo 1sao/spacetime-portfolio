@@ -32,7 +32,8 @@ struct Ringed {
   // The middle radius of the rings, then three widths, in the planet's
   // space.
   vec4 ringLayout;
-  vec4 ringFrequencies;
+  float ringRippleFrequency;
+  float ringStripeFrequency;
   float ringOpacity;
   Gas gas;
 };
@@ -112,27 +113,6 @@ float fadedCos(float a, float footprintAngle) {
   return cos(a) * fade;
 }
 
-// The product of 0.5 + 0.5 cos(a) for the three angles a, averaged over
-// the footprint, where a changes by footprintAngles. The product is a sum
-// of waves at the sums and differences of the three frequencies, and each
-// wave fades by its own frequency.
-float averagedRipples(vec3 a, vec3 footprintAngles) {
-  vec3 w = footprintAngles;
-  float pairs =
-    fadedCos(a.x + a.y, w.x + w.y) + fadedCos(a.x - a.y, w.x - w.y) +
-    fadedCos(a.x + a.z, w.x + w.z) + fadedCos(a.x - a.z, w.x - w.z) +
-    fadedCos(a.y + a.z, w.y + w.z) + fadedCos(a.y - a.z, w.y - w.z);
-  float triples =
-    fadedCos(a.x + a.y + a.z, w.x + w.y + w.z) +
-    fadedCos(a.x + a.y - a.z, w.x + w.y - w.z) +
-    fadedCos(a.x - a.y + a.z, w.x - w.y + w.z) +
-    fadedCos(-a.x + a.y + a.z, -w.x + w.y + w.z);
-  return (
-    1.0 + fadedCos(a.x, w.x) + fadedCos(a.y, w.y) + fadedCos(a.z, w.z) +
-    0.5 * pairs + 0.25 * triples
-  ) / 8.0;
-}
-
 // The color and opacity of the rings at ringRadius from the center,
 // averaged over footprint, the width of ring plane that the pixel covers.
 // The opacity inside a band is raised to opacityPower.
@@ -152,17 +132,16 @@ vec4 rings(
     look.ringColor,
     look.ringStripeColor,
     0.5 - 0.5 * fadedCos(
-      look.ringFrequencies.w * ringRadius,
-      look.ringFrequencies.w * footprint
+      look.ringStripeFrequency * ringRadius,
+      look.ringStripeFrequency * footprint
     )
   ) * uLight;
   c.rgb = pow(c.rgb, vec3(0.75));
-  vec3 phases = look.ringFrequencies.xyz * ringRadius - 0.5 * ringedPi;
-  vec3 footprintAngles = look.ringFrequencies.xyz * footprint;
-  c.a = pow(
-    max(averagedRipples(phases, footprintAngles) * look.ringOpacity, 0.0),
-    opacityPower
+  float ripple = 0.5 + 0.5 * fadedCos(
+    look.ringRippleFrequency * ringRadius - 0.5 * ringedPi,
+    look.ringRippleFrequency * footprint
   );
+  c.a = pow(max(ripple * look.ringOpacity, 0.0), opacityPower);
   // The share of the footprint inside a band. It stays outside the pow, so
   // that the band edges stay smooth.
   c.a *= clamp(0.5 - ringDistance / footprint, 0.0, 1.0);

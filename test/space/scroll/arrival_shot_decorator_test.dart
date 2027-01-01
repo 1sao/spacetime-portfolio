@@ -24,7 +24,7 @@ void main() {
     expect(run.remainingAfter(seconds: 1), inExclusiveRange(0, 1));
 
     run.remainingAfter(seconds: 2);
-    final shot = run.script.shotAt(0, spinDrift: 0);
+    final shot = run.script.shotAt(0);
     expect(run.decorated(shot, seconds: frameSeconds), same(shot));
     expect(run.arrival.isTickNeeded.value, isFalse);
   });
@@ -32,6 +32,12 @@ void main() {
   test("the arrival's first frame does not advance it, however long it "
       'is', () {
     final run = _ArrivalRun(isSceneShown: true);
+    expect(run.remainingAt(0, seconds: 5), 1);
+  });
+
+  test("a frame between two ticks does not count as the arrival's first "
+      'one', () {
+    final run = _ArrivalRun(isSceneShown: true)..remainingAt(0, seconds: 0);
     expect(run.remainingAt(0, seconds: 5), 1);
   });
 
@@ -89,7 +95,7 @@ class _ArrivalRun {
   }
 
   double remainingAt(double page, {required double seconds}) {
-    final shot = script.shotAt(page, spinDrift: 0);
+    final shot = script.shotAt(page);
     return decorated(shot, seconds: seconds).camera.fromTarget.azimuth -
         shot.camera.fromTarget.azimuth;
   }

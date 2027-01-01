@@ -5,14 +5,20 @@ import '../spacing.dart';
 import '../type.dart';
 
 class BodyText extends StatelessWidget {
-  const BodyText(this.text, {super.key});
+  const BodyText(String this.text, {super.key}) : spans = null;
 
-  final String text;
+  const BodyText.rich(List<InlineSpan> this.spans, {super.key}) : text = null;
+
+  final String? text;
+  final List<InlineSpan>? spans;
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
     constraints: const BoxConstraints(maxWidth: SiteSpacing.bodyTextMaxWidth),
-    child: Text(text, style: context.type.body),
+    child: Text.rich(
+      TextSpan(text: text, children: spans),
+      style: context.type.body,
+    ),
   );
 }
 

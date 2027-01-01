@@ -108,22 +108,21 @@ class Camera {
     roll: roll,
   );
 
-  /// This camera turned up by [angle], in rad, about its own right axis. Its
-  /// target moves, and its elevation can pass [maxElevation].
+  /// This camera at the same position, turned by [angle], in rad, toward the
+  /// top of the screen. What it looked at moves down the screen.
   Camera turnedUp(double angle) {
-    final (cos, sin) = (math.cos(angle), math.sin(angle));
-    final turnedForward = forward * cos + up * sin;
-    final turnedFromTarget = turnedForward * -fromTarget.distance;
-    return Camera._(
-      target: position - turnedFromTarget,
-      fromTarget: DirectionAndDistance.of(turnedFromTarget),
+    final turned = turnedAboutTarget(
+      CameraTurn(
+        azimuth: angle * math.sin(roll),
+        elevation: -angle * math.cos(roll),
+      ),
+    );
+    return Camera(
+      target: target + position - turned.position,
+      fromTarget: turned.fromTarget,
       focalLength: focalLength,
       screenPoint: screenPoint,
-      roll: _rollOf(right, forward: turnedForward),
-      position: position,
-      forward: turnedForward,
-      right: right,
-      up: up * cos - forward * sin,
+      roll: roll,
     );
   }
 
@@ -161,13 +160,6 @@ class Camera {
   /// A sphere away from the middle of the view looks a little larger.
   double projectedRadius(Vector3 center, double radius) =>
       radius * focalLength / (center - position).dot(forward);
-}
-
-/// The roll of a camera with this [right] and [forward].
-double _rollOf(Vector3 right, {required Vector3 forward}) {
-  final levelRight = forward.cross(Vector3(0, 1, 0)).normalized();
-  final levelUp = levelRight.cross(forward);
-  return math.atan2(right.dot(levelUp), right.dot(levelRight));
 }
 
 /// The screen a [Camera] projects onto, in logical pixels.

@@ -17,9 +17,15 @@ window.shaderPrecompiler = (() => {
   // Only Windows has Direct3D, and only Chromium browsers get the build that
   // is recorded.
   const isNeeded = /Windows.*Chrome\//.test(navigator.userAgent);
+  // TODO: Remove the step that draws the scene without the bodies while their
+  // programs compile, or turn it on again. Keep `SceneDetail.hole`, which the
+  // scene shows if the bodies fail to load. The step is off because the bodies
+  // show sooner when all the programs compile at once, but the loading notice
+  // then waits for all of them.
+  const drawsHoleFirst = false;
   const compiles = isNeeded ? startCompiles() : {};
   return {
-    isNeeded,
+    drawsHoleFirst: isNeeded && drawsHoleFirst,
     hole: whenCompiled('hole'),
     full: whenCompiled('full'),
   };
@@ -43,6 +49,11 @@ window.shaderPrecompiler = (() => {
     const info = gl.getExtension('WEBGL_debug_renderer_info');
     const renderer = info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL);
     if (!parallel || !renderer?.includes('Direct3D')) return {};
+
+    if (!drawsHoleFirst) {
+      const all = compile([...programs.hole, ...programs.full]);
+      return { hole: all, full: all };
+    }
 
     // One step after the other, so that the hole's step gets all the threads.
     const hole = compile(programs.hole);

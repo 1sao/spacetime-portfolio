@@ -77,7 +77,7 @@ Future<void> main(List<String> arguments) async {
     ..addMultiOption(
       'setup',
       splitCommas: false,
-      help: 'A URL query for the app, such as lensing=12. One table each.',
+      help: 'A URL query for the app, such as lensing=6. One table each.',
     )
     ..addOption(
       'segments',

@@ -8,7 +8,7 @@ class _NoShaderPrecompiler implements ShaderPrecompiler {
   const _NoShaderPrecompiler();
 
   @override
-  bool get isNeeded => false;
+  bool get drawsHoleFirst => false;
 
   @override
   Future<void> whenCompiled(SceneDetail detail) async {}

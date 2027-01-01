@@ -54,6 +54,8 @@ class _RenderOpaqueSurface extends RenderProxyBox {
     _registry = registry;
   }
 
+  // Shrink the surface by its corner radius, so the scene is drawn behind the
+  // rounded corners, and also where the hover lift uncovers it.
   Rect rectIn(RenderObject scene) => MatrixUtils.transformRect(
     getTransformTo(scene),
     Offset.zero & size,

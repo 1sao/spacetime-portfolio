@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:spacetime_portfolio/router.dart';
+import 'package:spacetime_portfolio/scene/render/loading/scene_shown.dart';
 import 'package:spacetime_portfolio/telemetry/analytics.dart';
 import 'package:spacetime_portfolio/telemetry/page_impressions.dart';
 import 'package:spacetime_portfolio/ui/site_privacy_page.dart';
@@ -13,12 +14,19 @@ import 'fake_analytics.dart';
 void main() {
   late FakeAnalytics analytics;
 
-  Future<void> pumpSite(WidgetTester tester, {bool isResumed = true}) async {
+  Future<void> pumpSite(
+    WidgetTester tester, {
+    bool isResumed = true,
+    bool isSceneShown = true,
+  }) async {
     analytics = FakeAnalytics();
     await pumpApp(
       tester,
       isLifecycleResumed: isResumed,
-      overrides: [analyticsProvider.overrideWithValue(analytics)],
+      overrides: [
+        analyticsProvider.overrideWithValue(analytics),
+        isSceneShownProvider.overrideWithBuild((_, _) => isSceneShown),
+      ],
     );
     await tester.pump();
   }
@@ -43,6 +51,14 @@ void main() {
 
   testWidgets('a page in the background reports nothing', (tester) async {
     await pumpSite(tester, isResumed: false);
+    await tester.pump(second * 5);
+    expect(analytics.shown, isEmpty);
+  });
+
+  testWidgets('a page under the loading notice reports nothing', (
+    tester,
+  ) async {
+    await pumpSite(tester, isSceneShown: false);
     await tester.pump(second * 5);
     expect(analytics.shown, isEmpty);
   });
@@ -119,7 +135,7 @@ void main() {
     // part of the page.
     await pumpSite(tester, isResumed: false);
     scrollToEnd(tester);
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Privacy'));
     // Let the link's platform message, which runs outside fake time, push

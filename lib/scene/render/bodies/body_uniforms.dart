@@ -17,9 +17,6 @@ class BodyUniforms {
   BodyUniforms(FragmentShader shader, this._look, this._lighting)
     : _sphere = shader.getUniformVec4('uBody'),
       _spinAxis = shader.getUniformVec3('uSpinAxis'),
-      _reachInLensingRadius = shader.getSingleUniformFloat(
-        'uReachInLensingRadius',
-      ),
       _mainLight = shader.getUniformVec4('uMainLight'),
       _nightSideReach = shader.getSingleUniformFloat('uNightSideReach'),
       _fillLightStrength = shader.getSingleUniformFloat('uFillLightStrength'),
@@ -34,11 +31,6 @@ class BodyUniforms {
 
   final UniformVec4Slot _sphere;
   final UniformVec3Slot _spinAxis;
-
-  /// How far the body is drawn from its center if any of it is within the
-  /// lensing radius, else 0. Only then does the shader look for the body
-  /// along the bent paths inside the lensing sphere.
-  final UniformFloatSlot _reachInLensingRadius;
   final UniformVec4Slot _mainLight;
   final UniformFloatSlot _nightSideReach;
   final UniformFloatSlot _fillLightStrength;
@@ -47,9 +39,14 @@ class BodyUniforms {
 
   void set(BodyPose pose, Camera camera) {
     final BodyPose(:sphere, :reach, :spinAxis) = pose;
+    assert(
+      !sphere.isInLensingRadius(reach),
+      'The shader does not draw the part of a body inside the lensing sphere, '
+      'of radius $lensingRadius. This body is drawn up to $reach from '
+      '${sphere.center}.',
+    );
     _sphere.setSphere(sphere);
     _spinAxis.setVector(spinAxis);
-    _reachInLensingRadius.set(sphere.isInLensingRadius(reach) ? reach : 0);
     _lookElements.setTurn(_look, pose);
     final light = BodyLight.of(
       sphere.center,
@@ -107,7 +104,7 @@ extension _LookElements on List<UniformVec4Slot> {
         look.ringColor.withW(look.turbulence.maxFlowLength),
         look.ringStripeColor.withW(0),
         look.ringLayout,
-        look.ringFrequencies,
+        (look.ringRippleFrequency, look.ringStripeFrequency, 0.0, 0.0),
       ],
       KeplerLook() => [
         look.air.withW(look.seaLevel),

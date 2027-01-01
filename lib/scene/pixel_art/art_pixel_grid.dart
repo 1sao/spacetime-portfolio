@@ -1,11 +1,5 @@
 import 'dart:ui';
 
-import 'package:vector_math/vector_math_64.dart' show Matrix4;
-
-// TODO: Measure the frame time of a save layer for each layer, against one
-//  save layer for the whole scene with an offGridShare of 0. Most of a
-//  frame's cost is per layer, not per art pixel.
-
 /// The screen's grid of art pixels.
 ///
 /// A layer that snaps to the grid keeps its art pixels as it moves. It is
@@ -74,12 +68,12 @@ class ArtPixelGrid {
 /// A layer of the scene, snapped to an [ArtPixelGrid].
 class LayerOnGrid {
   const LayerOnGrid._(
-    this._grid, {
+    this.grid, {
     required this.drawnToSnapped,
     required this.moveAfterDrawing,
   });
 
-  final ArtPixelGrid _grid;
+  final ArtPixelGrid grid;
 
   /// The move, in logical pixels, from the anchor to the middle of its art
   /// pixel.
@@ -90,7 +84,7 @@ class LayerOnGrid {
 
   /// What the layer draws of [boxes] to show in [shownIn], once it moves.
   List<Rect> partsToDraw(List<Rect> boxes, {required List<Rect> shownIn}) {
-    final wholeArtPixels = _grid._wholeArtPixelsIn(moveAfterDrawing);
+    final wholeArtPixels = grid._wholeArtPixelsIn(moveAfterDrawing);
     return [
       for (final part in shownIn.map((part) => part.shift(-wholeArtPixels)))
         for (final box in boxes)
@@ -98,66 +92,12 @@ class LayerOnGrid {
     ];
   }
 
-  /// Draws [partsToDraw] with [shader], grows them to the screen and moves
-  /// them by the whole art pixels of [moveAfterDrawing], and by the rest as far
-  /// as [ArtPixelGrid.offGridShare] goes.
-  void draw(Canvas canvas, List<Rect> partsToDraw, FragmentShader shader) {
-    if (partsToDraw.isEmpty) return;
-    final onGridPart = _grid._wholeArtPixelsIn(moveAfterDrawing) / _grid.scale;
+  /// The part of [moveAfterDrawing] that the layer makes on the screen, in
+  /// logical pixels: all its whole art pixels, and [ArtPixelGrid.offGridShare]
+  /// of the rest.
+  Offset get offsetOnScreen {
+    final onGridPart = grid._wholeArtPixelsIn(moveAfterDrawing) / grid.scale;
     final offGridPart = moveAfterDrawing - onGridPart;
-    canvas.drawGrown(
-      partsToDraw,
-      shader,
-      _grid,
-      offset: onGridPart + offGridPart * _grid.offGridShare,
-    );
-  }
-}
-
-extension _GrownLayer on Canvas {
-  /// Draws [parts] with [shader], with each art pixel as a square of [grid],
-  /// and moves them by [offset].
-  void drawGrown(
-    List<Rect> parts,
-    FragmentShader shader,
-    ArtPixelGrid grid, {
-    required Offset offset,
-  }) {
-    final ArtPixelGrid(:pixelRatio, :devicePixelsPerArtPixel) = grid;
-    // Move by whole device pixels. Without this, the art pixels differ in
-    // size.
-    double toWholeDevicePixels(double value) =>
-        (value * pixelRatio).round() / pixelRatio;
-    final factor = devicePixelsPerArtPixel.toDouble();
-    final bounds = parts.reduce((all, part) => all.expandToInclude(part));
-    this
-      ..saveLayer(
-        bounds.topLeft / pixelRatio & bounds.size / pixelRatio,
-        Paint()
-          ..imageFilter = ImageFilter.matrix(
-            (Matrix4.diagonal3Values(factor, factor, 1)..setTranslationRaw(
-                  toWholeDevicePixels(offset.dx),
-                  toWholeDevicePixels(offset.dy),
-                  0,
-                ))
-                .storage,
-            filterQuality: .none,
-          ),
-      )
-      // One device pixel of the layer is one art pixel.
-      ..scale(1 / pixelRatio)
-      ..drawParts(parts, shader)
-      ..restore();
-  }
-
-  void drawParts(Iterable<Rect> parts, FragmentShader shader) {
-    // Draw without antialiasing, so that parts that share an edge leave no
-    // seam.
-    final paint = Paint()
-      ..shader = shader
-      ..isAntiAlias = false;
-    for (final part in parts) {
-      drawRect(part, paint);
-    }
+    return onGridPart + offGridPart * grid.offGridShare;
   }
 }

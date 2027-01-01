@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../utils/combined_value.dart';
 import '../camera/camera_turn.dart';
 import '../easing.dart';
+import '../system/system.dart';
 import 'scroll_script.dart';
 import 'shot_decorator.dart';
 
@@ -22,6 +23,11 @@ class LandingDragShotDecorator implements ShotDecorator {
   /// The events that the next frame applies.
   final _pendingEvents = ValueNotifier<List<_DragEvent>>(const []);
   final _state = ValueNotifier<_DragState>(const _Still());
+
+  /// Whether the pointer is down, as of the last frame.
+  late final CombinedValue<bool> isDragging = _state.map(
+    (state) => state is _Dragging,
+  );
 
   void startDrag() => _add(const _DragStart());
 
@@ -43,6 +49,7 @@ class LandingDragShotDecorator implements ShotDecorator {
   @override
   void dispose() {
     isTickNeeded.dispose();
+    isDragging.dispose();
     _pendingEvents.dispose();
     _state.dispose();
   }
@@ -72,7 +79,8 @@ class LandingDragShotDecorator implements ShotDecorator {
         .copyWith(
           clocks: shot.clocks.advance(
             orbitTime: offsets.orbitTime,
-            spinTime: offsets.spinTime,
+            bodySpinTime: offsets.bodySpinTime,
+            holeSpinTime: offsets.holeSpinTime,
           ),
         )
         .turnedBy(offsets.turn);
@@ -96,7 +104,10 @@ class LandingDragShotDecorator implements ShotDecorator {
         (_Dragging(:final offsets), _DragEnd()) =>
           offsets.isNone
               ? const _Still()
-              : _Rewinding(offsets, isMotionReduced: isMotionReduced.value),
+              : _Rewinding(
+                  offsets.withFewDiskTurns,
+                  isMotionReduced: isMotionReduced.value,
+                ),
         _ => state,
       };
 }
@@ -159,7 +170,7 @@ final class _Rewinding extends _DragState {
 
   @override
   _DragOffsets get offsets =>
-      _from.scaled(1 - easeInOutCubic(_elapsedSeconds / _durationSeconds));
+      _from.scaled(1 - easeInOutQuint(_elapsedSeconds / _durationSeconds));
 
   @override
   _DragState advance(double seconds, {required bool isMotionReduced}) {
@@ -174,21 +185,28 @@ final class _Rewinding extends _DragState {
 class _DragOffsets {
   const _DragOffsets({
     required this.orbitTime,
-    required this.spinTime,
+    required this.bodySpinTime,
+    required this.holeSpinTime,
     required this.turn,
   });
 
   static const none = _DragOffsets(
     orbitTime: 0,
-    spinTime: 0,
+    bodySpinTime: 0,
+    holeSpinTime: 0,
     turn: CameraTurn.none,
   );
 
   final double orbitTime;
-  final double spinTime;
+  final double bodySpinTime;
+  final double holeSpinTime;
   final CameraTurn turn;
 
-  bool get isNone => orbitTime == 0 && spinTime == 0 && turn == CameraTurn.none;
+  bool get isNone =>
+      orbitTime == 0 &&
+      bodySpinTime == 0 &&
+      holeSpinTime == 0 &&
+      turn == CameraTurn.none;
 
   /// [move] is an unrolled move on the screen, in logical pixels.
   _DragOffsets movedBy(({double dx, double dy}) move) {
@@ -196,7 +214,8 @@ class _DragOffsets {
     final pathLength = math.sqrt(dx * dx + dy * dy);
     return _DragOffsets(
       orbitTime: orbitTime + pathLength * _orbitTimePerPixel,
-      spinTime: spinTime + pathLength * _spinTimePerPixel,
+      bodySpinTime: bodySpinTime + pathLength * _bodySpinTimePerPixel,
+      holeSpinTime: holeSpinTime,
       turn: CameraTurn(
         azimuth: turn.azimuth - dx * _azimuthPerPixel,
         elevation: (turn.elevation + dy * _elevationPerPixel).clamp(
@@ -209,13 +228,27 @@ class _DragOffsets {
 
   _DragOffsets ranOn(double seconds) => _DragOffsets(
     orbitTime: orbitTime + seconds * _heldOrbitTimePerSecond,
-    spinTime: spinTime + seconds * _heldSpinTimePerSecond,
+    bodySpinTime: bodySpinTime + seconds * _heldBodySpinTimePerSecond,
+    holeSpinTime: holeSpinTime + seconds * _heldHoleSpinTimePerSecond,
     turn: turn,
   );
 
+  /// Drops whole turns of the disk, which does not show. Without this, the disk
+  /// would flicker in the rewind after a long hold, because it turns too far
+  /// in each frame.
+  _DragOffsets get withFewDiskTurns => holeSpinTime < 2 * _diskTurnSpinTime
+      ? this
+      : _DragOffsets(
+          orbitTime: orbitTime,
+          bodySpinTime: bodySpinTime,
+          holeSpinTime: _diskTurnSpinTime + holeSpinTime % _diskTurnSpinTime,
+          turn: turn,
+        );
+
   _DragOffsets scaled(double factor) => _DragOffsets(
     orbitTime: orbitTime * factor,
-    spinTime: spinTime * factor,
+    bodySpinTime: bodySpinTime * factor,
+    holeSpinTime: holeSpinTime * factor,
     turn: turn * factor,
   );
 }
@@ -240,13 +273,16 @@ class _DragEnd extends _DragEvent {
 }
 
 const _orbitTimePerPixel = 0.006;
-const _spinTimePerPixel = 0.02;
+const _bodySpinTimePerPixel = 0.02;
 
-/// While the pointer stays down, the clock also runs on at these rates.
+/// While the pointer is down, orbit time and the bodies' spin time also grow at
+/// these rates, with or without a move.
 const _heldOrbitTimePerSecond = 0.35;
+const _heldBodySpinTimePerSecond = 0.8;
 
-/// While the pointer stays down, the clock also runs on at these rates.
-const _heldSpinTimePerSecond = 0.8;
+/// Turns the disk at 2.8 rad/s while the pointer is down, on top of its slow
+/// spin at rest.
+const _heldHoleSpinTimePerSecond = 2.8 / holeDiskSpinRate;
 
 /// In rad per logical pixel.
 const _azimuthPerPixel = 0.0045;
@@ -256,11 +292,14 @@ const _elevationPerPixel = 0.0035;
 const _minElevation = -0.45;
 const _maxElevation = 0.85;
 
-const _minRewindSeconds = 0.5;
+/// The spin time in which the disk makes one turn.
+const _diskTurnSpinTime = 2 * math.pi / holeDiskSpinRate;
+
+const _minRewindSeconds = 1.35;
 
 /// A rewind takes this much longer each time 1 + the orbit time that the
 /// drag added doubles.
-const _rewindSecondsPerDoubling = 0.25;
+const _rewindSecondsPerDoubling = 0.4;
 
-const _maxRewindSeconds = 1.2;
+const _maxRewindSeconds = 2.4;
 const _reducedMotionRewindSeconds = 0.3;

@@ -71,6 +71,8 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 100));
     final atStart = cameraForward();
+    // The clock's first tick has no time, and the arrival starts at the next.
+    await tester.pump(const Duration(milliseconds: 16));
     await tester.pump(const Duration(milliseconds: 16));
     await tester.pump(const Duration(milliseconds: 500));
 
@@ -90,7 +92,7 @@ class _SlowShaderPrecompiler implements ShaderPrecompiler {
   final fullCompile = Completer<void>();
 
   @override
-  bool get isNeeded => true;
+  bool get drawsHoleFirst => true;
 
   @override
   Future<void> whenCompiled(SceneDetail detail) => switch (detail) {

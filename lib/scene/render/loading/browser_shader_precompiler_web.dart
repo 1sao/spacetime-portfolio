@@ -13,7 +13,7 @@ class _BrowserShaderPrecompiler implements ShaderPrecompiler {
   final _ShaderPrecompilerScript _script;
 
   @override
-  bool get isNeeded => _script.isNeeded;
+  bool get drawsHoleFirst => _script.drawsHoleFirst;
 
   @override
   Future<void> whenCompiled(SceneDetail detail) => switch (detail) {
@@ -26,7 +26,7 @@ class _BrowserShaderPrecompiler implements ShaderPrecompiler {
 external _ShaderPrecompilerScript get _shaderPrecompiler;
 
 extension type _ShaderPrecompilerScript(JSObject _) implements JSObject {
-  external bool get isNeeded;
+  external bool get drawsHoleFirst;
   external JSPromise<JSAny?> get hole;
   external JSPromise<JSAny?> get full;
 }

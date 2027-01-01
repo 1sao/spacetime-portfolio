@@ -50,13 +50,13 @@ class ArrivalShotDecorator implements ShotDecorator {
   }) {
     if (_isSkippedAt(shot.station)) _progress.value = 1;
     if (isSceneShown.value) {
-      // The time since the last frame includes the scene's first frame,
-      // which can take seconds.
+      // Start at the first tick, but do not count its time, because it
+      // includes the scene's first frame, which can take seconds.
       if (_hasStarted) _advance(secondsSinceLastFrame);
-      _hasStarted = true;
+      if (secondsSinceLastFrame > 0) _hasStarted = true;
     }
     if (_isOver) return shot;
-    return arrival.shotAt(shot, remaining: 1 - easeOutCubic(_progress.value));
+    return arrival.shotAt(shot, remaining: 1 - easeInOutCubic(_progress.value));
   }
 
   bool _isSkippedAt(PositionedStation station) =>

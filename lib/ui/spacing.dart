@@ -29,16 +29,18 @@ abstract final class SiteSpacing {
   /// above it. Smaller bodies get less.
   static const titleRow = 52.0;
 
+  /// The space between two columns of a section.
+  static const columnGap = 40.0;
+
   /// The space between the entries of a section.
   static const entryGap = 56.0;
 
   /// The space between the reading screen's edge and its text.
-  static const readerPad = 72.0;
+  static const readerPad = 40.0;
+  static const readerTopPad = 30.0;
 
   /// The space between sections.
   static const sectionGap = 88.0;
-
-  static const firstLineMaxWidth = 480.0;
 
   static const bodyTextMaxWidth = 680.0;
 }

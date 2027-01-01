@@ -11,6 +11,7 @@ import 'app_demo/app_demo_view.dart';
 import 'app_demo/demo_placement.dart';
 import 'app_demo/placeholder_demo.dart';
 import 'body_text.dart';
+import 'follow_scroll.dart';
 import 'heading.dart';
 
 class Entry extends HookConsumerWidget {
@@ -19,15 +20,17 @@ class Entry extends HookConsumerWidget {
     required this.title,
     required this.details,
     required this.demo,
+    this.demoSide = .right,
     required this.children,
   });
 
   final String title;
   final String details;
-  final AppDemo demo;
-  final List<Widget> children;
+  final AppDemo? demo;
 
-  static const _demoGap = 40.0;
+  /// Has no effect where the demo is above the text.
+  final DemoSide demoSide;
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,25 +46,36 @@ class Entry extends HookConsumerWidget {
         Text(details, style: type.entryDetails),
       ],
     );
+    final text = Column(
+      crossAxisAlignment: .start,
+      spacing: SiteSpacing.paragraph,
+      children: [header, ...children],
+    );
+    final demo = this.demo;
     // Keep the demo's state when it moves between the row and the column.
     final demoViewKey = useMemoized(GlobalKey.new);
-    final demoView = AppDemoView(key: demoViewKey, demo: demo);
-    return switch (DemoPlacement.of(widthClass, demo.device)) {
-      .beside => Row(
-        crossAxisAlignment: .start,
-        spacing: _demoGap,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: .start,
-              spacing: SiteSpacing.paragraph,
-              children: [header, ...children],
-            ),
-          ),
-          demoView,
-        ],
-      ),
-      .above => Column(
+    if (demo == null) return text;
+    final placement = DemoPlacement.of(widthClass, demo.device, demoSide);
+    final demoView = AppDemoView(
+      key: demoViewKey,
+      demo: demo,
+      placement: placement,
+    );
+    Widget buildRow(List<Widget> demoAndText) => Row(
+      crossAxisAlignment: .start,
+      spacing: SiteSpacing.columnGap,
+      children: demoAndText,
+    );
+    final followingDemo = FollowScroll(child: demoView);
+    // Make the text one group for screen readers. Without this, they read the
+    // demo between two paragraphs, and at another place after each scroll.
+    final textBesideDemo = Expanded(
+      child: Semantics(container: true, explicitChildNodes: true, child: text),
+    );
+    return switch (placement) {
+      .leftOfText => buildRow([followingDemo, textBesideDemo]),
+      .rightOfText => buildRow([textBesideDemo, followingDemo]),
+      .aboveText => Column(
         crossAxisAlignment: .start,
         spacing: SiteSpacing.paragraph,
         children: [
