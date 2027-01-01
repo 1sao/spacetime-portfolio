@@ -60,13 +60,19 @@ void main() {
     ).cameraAt(0);
   });
 
-  FrameSnapshot frame(List<BodyPose> poses) => FrameSnapshot(
+  FrameSnapshot frame(
+    List<BodyPose> poses, {
+    bool drawsOffScreenBodies = false,
+  }) => FrameSnapshot(
     elapsedSeconds: 0,
     clocks: const Clocks(scrollTime: 0)
         .advance(bodySpinTime: 1, holeSpinTime: 1),
     screen: _screen,
     camera: camera,
-    config: const FrameConfig(skyFocalLength: 400),
+    config: FrameConfig(
+      skyFocalLength: 400,
+      drawsOffScreenBodies: drawsOffScreenBodies,
+    ),
     bodies: poses,
   );
 
@@ -128,6 +134,45 @@ void main() {
         await partCountOf(frameWith(_poseAt(toCamera * -15))),
         greaterThan(holePartCount + 1),
       );
+    });
+  });
+
+  testWidgets('a body outside the screen that draws to compile its shader '
+      'does not change the picture', (tester) async {
+    await tester.runAsync(() async {
+      final renderer = await container.load(SceneDetail.full);
+      Future<(int, Uint8List)> draw({
+        required BodyPose pose,
+        required bool drawsOffScreenBodies,
+      }) async {
+        grower.partCount = 0;
+        final pixels = await _render(
+          renderer.paint,
+          frame(
+            List.filled(bodies.length, pose),
+            drawsOffScreenBodies: drawsOffScreenBodies,
+          ),
+        );
+        return (grower.partCount, pixels.buffer.asUint8List());
+      }
+
+      final toCamera = camera.position.normalized();
+      final poses = {
+        'behind the camera': outOfSight(),
+        'below the screen': _poseAt(toCamera * 15 - camera.up * 30),
+      };
+      for (final MapEntry(key: name, value: pose) in poses.entries) {
+        final (partCount, pixels) = await draw(
+          pose: pose,
+          drawsOffScreenBodies: false,
+        );
+        final (partCountWithBodies, pixelsWithBodies) = await draw(
+          pose: pose,
+          drawsOffScreenBodies: true,
+        );
+        expect(partCountWithBodies, partCount + bodies.length, reason: name);
+        expect(pixelsWithBodies, pixels, reason: name);
+      }
     });
   });
 
