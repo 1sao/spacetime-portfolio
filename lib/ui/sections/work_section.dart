@@ -118,6 +118,7 @@ class WorkSection extends StatelessWidget {
         title: 'Assistive voice app',
         details: 'Uptarget.co · 2020–2021 · Android',
         demo: const SpeechDemo(),
+        demoSide: .left,
         children: [
           const BodyText(
             'This app is for people whose speech is hard to understand. It '
