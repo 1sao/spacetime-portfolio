@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:spacetime_portfolio/content/site_content.dart';
 import 'package:spacetime_portfolio/cv/cv_files.dart';
 
 import '../../tool/build_site.dart';
@@ -105,7 +106,8 @@ void main() {
       );
     });
 
-    test('forwards the Sentry, Umami and CV paths before it serves files', () {
+    test('forwards the Sentry, Umami, CV and portrait paths before it serves '
+        'files', () {
       final routes = routesOf(
         vercelConfig(sentryTunnel: Uri.parse('https://sentry.example/')),
       );
@@ -123,7 +125,8 @@ void main() {
       }
 
       // telemetry.js loads Umami's script, Umami posts its events, the
-      // crash reports post to /tunnel, and the app loads the CV.
+      // crash reports post to /tunnel, and the app loads the CV and the
+      // portrait.
       expect(
         {
           for (final path in [
@@ -132,6 +135,7 @@ void main() {
             '/insights/api/send',
             '/$cvHtmlPath',
             '/$cvPdfPath',
+            '/$portraitPhotoPath',
           ])
             path: destinationOf(path),
         },
@@ -139,8 +143,9 @@ void main() {
           '/tunnel': 'https://sentry.example/',
           '/insights/script.js': 'https://cloud.umami.is/script.js',
           '/insights/api/send': 'https://gateway.umami.is/api/send',
-          '/$cvHtmlPath': '$cvStoreUrl/cv/\$1',
-          '/$cvPdfPath': '$cvStoreUrl/cv/\$1',
+          '/$cvHtmlPath': '$blobStoreUrl/\$1',
+          '/$cvPdfPath': '$blobStoreUrl/\$1',
+          '/$portraitPhotoPath': '$blobStoreUrl/\$1',
         },
       );
     });

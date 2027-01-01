@@ -11,6 +11,7 @@ import '../reading/playground/logo_pile_view.dart';
 import '../reading/playground/logo_pile_with_speech.dart';
 import '../reading/playground/overflow_hit_area.dart';
 import '../reading/portrait.dart';
+import '../reading/portrait_photo.dart';
 import '../reading/section_frame.dart';
 import '../spacing.dart';
 import '../type.dart';
@@ -22,6 +23,7 @@ class AboutSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final portraitPlacement = _PortraitPlacement.of(
       ref.watch(windowSizeProvider.select((window) => window.widthClass)),
+      hasPhotoFailed: ref.watch(portraitPhotoProvider).hasError,
     );
     final text = SectionFrame(
       heading: Heading(
@@ -57,7 +59,7 @@ class AboutSection extends ConsumerWidget {
         ),
         text: text,
       ),
-      .betweenParagraphs => text,
+      .betweenParagraphs || .hidden => text,
     };
   }
 }
@@ -130,9 +132,14 @@ class AboutPlayArea extends HookWidget {
 
 enum _PortraitPlacement {
   besideText,
-  betweenParagraphs;
+  betweenParagraphs,
+  hidden;
 
-  static _PortraitPlacement of(WidthClass widthClass) => switch (widthClass) {
+  static _PortraitPlacement of(
+    WidthClass widthClass, {
+    required bool hasPhotoFailed,
+  }) => switch (widthClass) {
+    _ when hasPhotoFailed => hidden,
     .large => besideText,
     .compact || .medium || .expanded => betweenParagraphs,
   };

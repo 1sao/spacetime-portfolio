@@ -18,6 +18,10 @@ const List<Section> sections = [
 
 final contactEmail = Uri(scheme: 'mailto', path: 'ihorpakharenko@gmail.com');
 
+/// The path of the owner's photo, on the site and in the Vercel Blob store
+/// that it comes from.
+const portraitPhotoPath = 'portrait/photo.webp';
+
 const List<Credit> credits = [
   Credit(
     workName: 'Black Hole',

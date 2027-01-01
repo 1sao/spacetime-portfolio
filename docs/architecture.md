@@ -21,7 +21,8 @@ Credits, which frames the hole.
 
 ```
 lib/
-  content/     the sections, the contact email and the credits: data only
+  content/     the sections, the contact email, the photo's path and the
+               credits: data only
   cv/          the CV: its parts, the paths of its files and its loading
   space/       plain Dart: the clocks and the per-frame snapshot
     system/    the orbits, the bodies and their looks
@@ -162,8 +163,9 @@ imports none. So their tests need no widgets.
   so commit it as `web/shader_programs.json`.
   Record it again after a change to the shaders or to Flutter's version,
   because an old recording compiles programs that the app does not use.
-- **CV:** its HTML and PDF are in a public Vercel Blob store, and Vercel
-  forwards `/cv/` to it. So a new CV needs no commit and no deployment.
+- **CV and portrait:** the CV's HTML and PDF and the owner's photo are in
+  a public Vercel Blob store, and Vercel forwards `/cv/` and `/portrait/` to
+  it. So a new CV or photo needs no commit and no deployment.
 - **Umami and Sentry:** the site sends events to `/insights` and crash
   reports to `/tunnel`, and Vercel forwards them. Ad blockers stop many
   requests to the services' own addresses. The app does not load Sentry's

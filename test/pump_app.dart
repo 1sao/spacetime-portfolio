@@ -12,6 +12,7 @@ import 'package:spacetime_portfolio/scene/framing/scroll_script_provider.dart';
 import 'package:spacetime_portfolio/scene/render/layered_scene_renderer.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_detail.dart';
 import 'package:spacetime_portfolio/scene/render/loading/scene_textures.dart';
+import 'package:spacetime_portfolio/ui/reading/portrait_photo.dart';
 import 'package:spacetime_portfolio/viewport/lifecycle_resumed.dart';
 
 import 'blank_scene.dart';
@@ -48,6 +49,7 @@ Future<void> pumpApp(
             ? sceneTexturesProvider.overrideWith(_loadBlankScene)
             : sceneNeverLoads,
         _siteScreenshotNeverLoads,
+        _portraitPhotoNeverLoads,
         isLifecycleResumedProvider.overrideWithBuild(
           (_, _) => isLifecycleResumed,
         ),
@@ -77,6 +79,12 @@ final sceneNeverLoads = sceneTexturesProvider.overrideWith(
 // so the page gets shorter during the test.
 final _siteScreenshotNeverLoads = siteScreenshotTakerProvider.overrideWithValue(
   ({required maxSide}) => Completer<ui.Image>().future,
+);
+
+// Keep the photo waiting. Without this, it fails to load, so the portrait goes
+// during the test.
+final _portraitPhotoNeverLoads = portraitPhotoProvider.overrideWith(
+  (ref) => Completer<ui.Image>().future,
 );
 
 /// The app's state and loading, for a test that [pumpApp] started.

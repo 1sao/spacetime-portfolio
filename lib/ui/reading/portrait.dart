@@ -1,13 +1,15 @@
 import 'dart:math' as math;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../previews.dart';
 import 'laser_eyes.dart';
 import 'portrait_gradient.dart';
+import 'portrait_photo.dart';
 
 /// The owner's photo in a diamond, with the head sticking out of its top.
-class Portrait extends StatelessWidget {
+class Portrait extends ConsumerWidget {
   const Portrait({super.key, required this.maxSize, this.areEyesLit = false});
 
   final double maxSize;
@@ -46,7 +48,7 @@ class Portrait extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context, WidgetRef ref) => SizedBox(
     width: maxSize,
     child: AspectRatio(
       aspectRatio: 1,
@@ -56,10 +58,9 @@ class Portrait extends StatelessWidget {
           const ClipPath(clipper: _DiamondClipper(), child: PortraitGradient()),
           ClipPath(
             clipper: const _DiamondBottomClipper(),
-            child: Image.asset(
-              'images/portrait.webp',
+            child: RawImage(
+              image: ref.watch(portraitPhotoProvider).value,
               filterQuality: .medium,
-              excludeFromSemantics: true,
             ),
           ),
           LaserEyes(areLit: areEyesLit, pupils: _pupils),

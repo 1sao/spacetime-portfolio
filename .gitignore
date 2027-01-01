@@ -56,8 +56,10 @@ app.*.map.json
 /notes/
 /CLAUDE.local.md
 
-# A copy of the CV for local runs; the live site gets it from its store
+# Copies of the CV and the portrait for local runs; the live site gets them
+# from their store
 /web/cv/
+/web/portrait/
 
 # Vercel: the project link, its env files, the build's output and the
 # CLI's packages
