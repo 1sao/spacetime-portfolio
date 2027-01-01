@@ -60,7 +60,10 @@ class _GradientPainter extends CustomPainter {
         _movePerScrolledPixel * pageOffset.value.coerceAtLeast(0) / scale;
     final bottomCenter = size.bottomCenter(Offset.zero) / scale;
     canvas
-      ..clipRect(Offset.zero & size)
+      // Clip with a hard edge, which the portrait's diamond hides. Without
+      // this, the first scroll in Safari stutters, because a smooth edge
+      // between two pixels needs shaders that are slow to compile.
+      ..clipRect(Offset.zero & size, doAntiAlias: false)
       ..drawColor(_cold[1], .src)
       ..scale(scale);
     for (final (fromBottomCenter, light) in _lights) {
