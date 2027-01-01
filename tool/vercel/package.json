@@ -2,6 +2,6 @@
   "private": true,
   "description": "The Vercel CLI that .github/workflows/site.yml deploys with, locked by package-lock.json.",
   "dependencies": {
-    "vercel": "69.1.0"
+    "vercel": "69.10.0"
   }
 }
