@@ -22,7 +22,9 @@ import 'page_focus_scope.dart';
 import 'reading_screen.dart';
 import 'smooth_wheel_scroll.dart';
 import 'warmup/fades_warm_up.dart';
+import 'warmup/laser_eyes_warm_up.dart';
 import 'warmup/reading_screen_warm_up.dart';
+import 'warmup/speech_box_warm_up.dart';
 
 class SitePage extends HookConsumerWidget {
   const SitePage({super.key});
@@ -56,6 +58,10 @@ class SitePage extends HookConsumerWidget {
             children: [
               ReadingScreenWarmUp(readingScreenKey: readingScreenKey),
               const FadesWarmUp(),
+              if (window.widthClass == .large) ...const [
+                LaserEyesWarmUp(),
+                SpeechBoxWarmUp(),
+              ],
               Positioned(
                 top: 0,
                 left: 0,

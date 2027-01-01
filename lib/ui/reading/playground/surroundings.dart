@@ -14,32 +14,20 @@ class Surroundings {
     : _solids = _area._solids,
       body = _world.createBody(BodyDef()) {
     for (final solid in _solids) {
-      body.createFixtureFromShape(
-        PolygonShape()..setAsBox(
-          solid.width / 2,
-          solid.height / 2,
-          Vector2(solid.center.dx, solid.center.dy),
-          0,
-        ),
-        friction: friction,
-      );
+      body.createFixtureFromShape(solid.toShape(), friction: friction);
     }
     for (final part in _area.obstacleParts) {
       body.createFixture(
         FixtureDef(
-          PolygonShape()
-            ..set([for (final corner in part) Vector2(corner.dx, corner.dy)]),
+          PolygonShape()..set([for (final corner in part) corner.toVector2()]),
           friction: friction,
-          filter: Filter()..categoryBits = obstacleBit,
+          filter: Filter()..categoryBits = Obstacle.portrait.categoryBit,
         ),
       );
     }
   }
 
   static const friction = 0.5;
-
-  /// The collision category of the obstacle.
-  static const obstacleBit = 2;
 
   final World _world;
   final PlayArea _area;
@@ -49,29 +37,56 @@ class Surroundings {
   double get floor => _area.size.height;
   double get right => _area.size.width;
 
-  Vector2 get dropPoint => Vector2(_area.dropPoint.dx, _area.dropPoint.dy);
+  Vector2 get dropPoint => _area.dropPoint.toVector2();
 
   /// Whether the [point] is inside the text, a wall or the floor.
   bool contains(Vector2 point) =>
-      _solids.any((it) => it.contains(Offset(point.x, point.y)));
+      _solids.any((it) => it.contains(point.toOffset()));
 
-  bool obstacleOverlaps(Body logo) => body.fixtures
-      .where((it) => it.filterData.categoryBits == obstacleBit)
-      .any(
-        (part) => logo.fixtures.any(
-          (logoPart) => Collision().testOverlap(
-            part.shape,
-            0,
-            logoPart.shape,
-            0,
-            body.transform,
-            logo.transform,
-            Distance(),
-          ),
-        ),
-      );
+  set speechBox(Rect? box) {
+    body.partsOf(.speechBox).toList().forEach(body.destroyFixture);
+    if (box == null) return;
+    body.createFixture(
+      FixtureDef(
+        box.toShape(),
+        friction: friction,
+        filter: Filter()..categoryBits = Obstacle.speechBox.categoryBit,
+      ),
+    );
+  }
 
   void remove() => _world.destroyBody(body);
+}
+
+/// Something that a logo can lie behind. The logo passes through the obstacle
+/// until the two do not overlap, and then bounces off it.
+enum Obstacle {
+  portrait(categoryBit: 2),
+  speechBox(categoryBit: 4);
+
+  const Obstacle({required this.categoryBit});
+
+  /// The physics engine's collision category.
+  final int categoryBit;
+}
+
+extension ObstacleParts on Body {
+  Iterable<Fixture> partsOf(Obstacle obstacle) => fixtures.where(
+    (it) => it.filterData.categoryBits == obstacle.categoryBit,
+  );
+}
+
+extension OffsetVector on Offset {
+  Vector2 toVector2() => Vector2(dx, dy);
+}
+
+extension VectorOffset on Vector2 {
+  Offset toOffset() => Offset(x, y);
+}
+
+extension RectShape on Rect {
+  PolygonShape toShape() =>
+      PolygonShape()..setAsBox(width / 2, height / 2, center.toVector2(), 0);
 }
 
 extension on PlayArea {

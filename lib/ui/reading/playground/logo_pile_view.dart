@@ -22,16 +22,18 @@ import 'use_scroll_push.dart';
 class LogoPileView extends HookConsumerWidget {
   const LogoPileView({
     super.key,
+    required this.pile,
     required this.size,
     required this.floorGapWidth,
     required this.portrait,
     required this.textKey,
   });
 
+  final LogoPile pile;
   final Size size;
   final double floorGapWidth;
 
-  /// Where the portrait lies, from the top left corner of this.
+  /// Where the portrait lies, from the top left corner of this widget.
   final Rect portrait;
 
   /// The key of the widget that has the text.
@@ -39,8 +41,8 @@ class LogoPileView extends HookConsumerWidget {
 
   // Large enough for logos to get stuck in the gaps of the floor. Smaller logos
   // would sink into the gaps.
-  static const _logoHeight = 48.0;
-  static const heightBelowFloor = _logoHeight;
+  static const logoHeight = 48.0;
+  static const heightBelowFloor = logoHeight;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -50,8 +52,6 @@ class LogoPileView extends HookConsumerWidget {
     final isMotionReduced = MediaQuery.disableAnimationsOf(context);
     final textScaler = MediaQuery.textScalerOf(context);
 
-    final pile = useMemoized(() => LogoPile(logoHeight: _logoHeight));
-    useEffect(() => pile.dispose, const []);
     useEffect(
       () {
         // Wait for the layout of the text.
@@ -99,7 +99,7 @@ class LogoPileView extends HookConsumerWidget {
           left: 0,
           right: 0,
           bottom: heightBelowFloor,
-          height: _logoHeight,
+          height: logoHeight,
           child: const SizedBox(),
         ),
         Flow(
@@ -112,7 +112,7 @@ class LogoPileView extends HookConsumerWidget {
                 onGrab: (position) => pile.grab(logo, inBox(position)),
                 onMove: (position) => pile.moveGrab(logo, inBox(position)),
                 onRelease: () => pile.release(logo),
-                child: TechLogoImage(logo, height: _logoHeight),
+                child: TechLogoImage(logo, height: logoHeight),
               ),
           ],
         ),
