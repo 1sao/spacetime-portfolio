@@ -37,7 +37,7 @@ class LogoBody {
     _passThrough(Obstacle.values.toSet());
   }
 
-  static const _bounciness = 0.65;
+  static const _bounciness = 0.8;
   static const _pushedMass = 0.7;
 
   final World _world;

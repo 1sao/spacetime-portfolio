@@ -8,6 +8,7 @@ import '../../../utils/coerce.dart';
 import 'drop_schedule.dart';
 import 'hole_pull.dart';
 import 'logo_body.dart';
+import 'logo_hop.dart';
 import 'play_area.dart';
 import 'surroundings.dart';
 import 'tech_logos.dart';
@@ -45,7 +46,7 @@ class LogoPile extends ChangeNotifier {
   // throw.
   static const _maxSecondsToRest = 8.0;
 
-  final _world = World(Vector2(0, _gravity));
+  final _world = World(Vector2(0, _gravity))..setContactListener(LogoHop());
   Surroundings? _surroundings;
   Rect? _speechBox;
   final _bodies = <TechLogo, LogoBody>{};
