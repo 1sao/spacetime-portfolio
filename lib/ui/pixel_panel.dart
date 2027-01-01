@@ -24,7 +24,7 @@ class PixelPanelPainter extends CustomPainter {
   bool shouldRepaint(PixelPanelPainter oldDelegate) => false;
 }
 
-extension on Canvas {
+extension PixelArtCanvas on Canvas {
   /// Draws [rect] without the [SiteSpacing.pixel] at each corner.
   void drawWithoutCorners(Rect rect, Color color) {
     const horizontal = EdgeInsets.symmetric(horizontal: SiteSpacing.pixel);
@@ -35,7 +35,7 @@ extension on Canvas {
   }
 }
 
-extension on Color {
+extension PixelArtColor on Color {
   Paint get hardEdgedFill => Paint()
     ..color = this
     ..isAntiAlias = false;

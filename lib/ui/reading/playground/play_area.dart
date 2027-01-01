@@ -25,13 +25,16 @@ class PlayArea {
   PlayArea operator /(double unit) => PlayArea(
     size: size / unit,
     floorGapWidth: floorGapWidth / unit,
-    textLines: [
-      for (final line in textLines) line.topLeft / unit & line.size / unit,
-    ],
+    textLines: [for (final line in textLines) line / unit],
     obstacleParts: [
       for (final part in obstacleParts)
         [for (final corner in part) corner / unit],
     ],
     dropPoint: dropPoint / unit,
   );
+}
+
+extension RectDivision on Rect {
+  /// The same rectangle in a unit of length that is [unit] times as long.
+  Rect operator /(double unit) => topLeft / unit & size / unit;
 }

@@ -68,9 +68,16 @@ class FrameSnapshot {
 
 /// How the scene draws a frame, apart from what the frame shows.
 class FrameConfig {
-  const FrameConfig({required this.skyFocalLength});
+  const FrameConfig({
+    required this.skyFocalLength,
+    this.drawsOffScreenBodies = false,
+  });
 
   /// The focal length that the stars are placed for, which can differ from
   /// the camera's. While it stays the same, so do the stars.
   final double skyFocalLength;
+
+  /// Whether a body outside the screen also draws. It stays invisible, but its
+  /// shader compiles.
+  final bool drawsOffScreenBodies;
 }

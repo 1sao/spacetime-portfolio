@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../scene/page_scroll.dart';
 import '../../scene/pixel_art/sky/sky_look.dart';
 import '../../utils/coerce.dart';
+import 'soft_light.dart';
 
 /// Soft lights in the sky's colors, which scroll slower than the page.
 class PortraitGradient extends ConsumerWidget {
@@ -43,13 +42,13 @@ class _GradientPainter extends CustomPainter {
   static const _repeatHeight = 640.0;
 
   static final _lights = [
-    _Light(const Offset(-62, -80), const Size(95, 80), _warm[4]),
-    _Light(const Offset(82, -170), const Size(85, 75), _cold[3]),
-    _Light(const Offset(-110, -245), const Size(100, 70), _warm[3]),
-    _Light(const Offset(70, -340), const Size(105, 75), _warm[4]),
-    _Light(const Offset(-90, -425), const Size(90, 75), _cold[3]),
-    _Light(const Offset(100, -510), const Size(100, 75), _cold[4]),
-    _Light(const Offset(-80, -600), const Size(110, 75), _warm[4]),
+    (const Offset(-62, -80), SoftLight(const Size(95, 80), _warm[4])),
+    (const Offset(82, -170), SoftLight(const Size(85, 75), _cold[3])),
+    (const Offset(-110, -245), SoftLight(const Size(100, 70), _warm[3])),
+    (const Offset(70, -340), SoftLight(const Size(105, 75), _warm[4])),
+    (const Offset(-90, -425), SoftLight(const Size(90, 75), _cold[3])),
+    (const Offset(100, -510), SoftLight(const Size(100, 75), _cold[4])),
+    (const Offset(-80, -600), SoftLight(const Size(110, 75), _warm[4])),
   ];
   static final _cold = skyRamps.cold.artColors;
   static final _warm = skyRamps.warm.artColors;
@@ -61,11 +60,14 @@ class _GradientPainter extends CustomPainter {
         _movePerScrolledPixel * pageOffset.value.coerceAtLeast(0) / scale;
     final bottomCenter = size.bottomCenter(Offset.zero) / scale;
     canvas
-      ..clipRect(Offset.zero & size)
+      // Clip with a hard edge, which the portrait's diamond hides. Without
+      // this, the first scroll in Safari stutters, because a smooth edge
+      // between two pixels needs shaders that are slow to compile.
+      ..clipRect(Offset.zero & size, doAntiAlias: false)
       ..drawColor(_cold[1], .src)
       ..scale(scale);
-    for (final light in _lights) {
-      final center = bottomCenter + light.fromBottomCenter;
+    for (final (fromBottomCenter, light) in _lights) {
+      final center = bottomCenter + fromBottomCenter;
       final y = (center.dy + moved) % _repeatHeight;
       light
         ..paint(canvas, Offset(center.dx, y))
@@ -76,40 +78,4 @@ class _GradientPainter extends CustomPainter {
   @override
   bool shouldRepaint(_GradientPainter oldDelegate) =>
       pageOffset != oldDelegate.pageOffset;
-}
-
-/// A soft ellipse of light, which fades out at twice its [radii].
-class _Light {
-  _Light(this.fromBottomCenter, this.radii, Color color)
-    : _paint = Paint()
-        ..shader = RadialGradient(
-          colors: [
-            for (var stop = 0; stop < _stopCount; stop++)
-              color.withValues(
-                alpha: _strengthAt(_reach * stop / (_stopCount - 1)),
-              ),
-          ],
-        ).createShader(_unitCircle);
-
-  final Offset fromBottomCenter;
-  final Size radii;
-  final Paint _paint;
-
-  static const _reach = 2.0;
-  static const _stopCount = 9;
-  static final _unitCircle = Rect.fromCircle(center: .zero, radius: _reach);
-
-  // Fade along a bell curve. With a straight fade, the light has a visible
-  // tip and edge.
-  static double _strengthAt(double distance) =>
-      distance < _reach ? math.exp(-distance * distance) : 0;
-
-  void paint(Canvas canvas, Offset center) {
-    canvas
-      ..save()
-      ..translate(center.dx, center.dy)
-      ..scale(radii.width, radii.height)
-      ..drawOval(_unitCircle, _paint)
-      ..restore();
-  }
 }

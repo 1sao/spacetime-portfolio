@@ -8,6 +8,7 @@ import '../pixel_panel.dart';
 import '../reading/body_text.dart';
 import '../reading/heading.dart';
 import '../reading/playground/logo_pile_view.dart';
+import '../reading/playground/logo_pile_with_speech.dart';
 import '../reading/playground/overflow_hit_area.dart';
 import '../reading/portrait.dart';
 import '../reading/portrait_photo.dart';
@@ -114,23 +115,11 @@ class AboutPlayArea extends HookWidget {
                 final portrait =
                     inMargins.topRight - Offset(portraitSize, 0) &
                     .square(portraitSize);
-                return Stack(
-                  children: [
-                    LogoPileView(
-                      size: constraints.biggest,
-                      floorGapWidth: marginsInBorder.left,
-                      portrait: portrait,
-                      textKey: textKey,
-                    ),
-                    Positioned.fromRect(
-                      rect: portrait,
-                      // Without this, the photo takes the pointer from the
-                      // logos beside the head, also where it is transparent.
-                      child: const IgnorePointer(
-                        child: Portrait(maxSize: _maxPortraitSize),
-                      ),
-                    ),
-                  ],
+                return LogoPileWithSpeech(
+                  size: constraints.biggest,
+                  floorGapWidth: marginsInBorder.left,
+                  portrait: portrait,
+                  textKey: textKey,
                 );
               },
             ),

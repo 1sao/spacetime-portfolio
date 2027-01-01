@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:forge2d/forge2d.dart';
 
 import 'logo_outline.dart';
@@ -6,7 +7,7 @@ import 'tech_logos.dart';
 
 /// A logo in the physics engine. Lengths are in logo heights.
 class LogoBody {
-  /// Drops the [logo] from behind the obstacle, to the left or the right.
+  /// Drops the [logo] from behind the portrait, to the left or the right.
   LogoBody.drop(
     this._world,
     TechLogo logo, {
@@ -30,19 +31,19 @@ class LogoBody {
           ]),
           friction: Surroundings.friction,
           restitution: _bounciness,
-          filter: Filter()..maskBits = ~Surroundings.obstacleBit,
         ),
       );
     }
+    _passThrough(Obstacle.values.toSet());
   }
 
-  static const _bounciness = 0.65;
+  static const _bounciness = 0.8;
   static const _pushedMass = 0.7;
 
   final World _world;
   final Body _body;
   MouseJoint? _grab;
-  var _isBehindObstacle = true;
+  var _passedObstacles = <Obstacle>{};
 
   Vector2 get position => _body.position;
   double get angle => _body.angle;
@@ -97,15 +98,44 @@ class LogoBody {
     _body.setSurface(friction: Surroundings.friction, bounciness: _bounciness);
   }
 
-  /// Makes the logo bounce off the obstacle, if the two do not overlap. A logo
-  /// drops from behind the obstacle, so at first it passes through.
-  void collideWithObstacleWhenClear(Surroundings surroundings) {
-    if (!_isBehindObstacle || surroundings.obstacleOverlaps(_body)) return;
-    _isBehindObstacle = false;
+  /// Makes the logo bounce off each obstacle that it does not overlap. A logo
+  /// drops from behind the portrait, so at first it passes through.
+  void collideWithObstaclesWhenClear(Surroundings surroundings) {
+    if (_passedObstacles.isEmpty) return;
+    _passThrough({
+      for (final obstacle in _passedObstacles)
+        if (surroundings.body.partsOf(obstacle).any((it) => overlaps(it.shape)))
+          obstacle,
+    });
+  }
+
+  /// Lets the logo stay where it is when the speech box opens over it.
+  void passThroughSpeechBoxUntilClear(Surroundings surroundings) {
+    _passThrough({..._passedObstacles, .speechBox});
+    collideWithObstaclesWhenClear(surroundings);
+  }
+
+  void _passThrough(Set<Obstacle> obstacles) {
+    if (setEquals(obstacles, _passedObstacles)) return;
+    _passedObstacles = obstacles;
+    final passedBits = obstacles.fold(0, (bits, it) => bits | it.categoryBit);
     for (final fixture in _body.fixtures) {
-      fixture.filterData = Filter();
+      fixture.filterData = Filter()..maskBits = ~passedBits;
     }
   }
+
+  /// The [shape] is in the coordinates of the world.
+  bool overlaps(Shape shape) => _body.fixtures.any(
+    (part) => Collision().testOverlap(
+      shape,
+      0,
+      part.shape,
+      0,
+      Transform.zero(),
+      _body.transform,
+      Distance(),
+    ),
+  );
 
   void remove() {
     release();

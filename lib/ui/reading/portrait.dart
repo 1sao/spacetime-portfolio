@@ -4,14 +4,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../previews.dart';
+import 'laser_eyes.dart';
 import 'portrait_gradient.dart';
 import 'portrait_photo.dart';
 
 /// The owner's photo in a diamond, with the head sticking out of its top.
 class Portrait extends ConsumerWidget {
-  const Portrait({super.key, required this.maxSize});
+  const Portrait({super.key, required this.maxSize, this.areEyesLit = false});
 
   final double maxSize;
+  final bool areEyesLit;
+
+  static const _pupils = [
+    FractionalOffset(0.396, 0.3875),
+    FractionalOffset(0.604, 0.368),
+  ];
 
   /// The outline of the diamond and the head, for a portrait that fills
   /// [bounds], as convex polygons.
@@ -19,6 +26,26 @@ class Portrait extends ConsumerWidget {
     for (final part in [bounds.size.diamondCorners, bounds.size.headCorners])
       [for (final corner in part) bounds.topLeft + corner],
   ];
+
+  /// The bounds of the diamond, for a portrait that fills [bounds].
+  static Rect diamondIn(Rect bounds) => .fromCircle(
+    center: bounds.topLeft + bounds.size.diamondCenter,
+    radius: bounds.size._diamondWidth / 2,
+  );
+
+  /// The diamond's shape in its [bounds].
+  static Path diamondPathIn(Rect bounds) {
+    final square = RRect.fromRectAndRadius(
+      .fromCircle(center: .zero, radius: bounds.width / 2 / math.sqrt2),
+      .circular(0.05 * bounds.width),
+    );
+    final toDiamond = Matrix4.translationValues(
+      bounds.center.dx,
+      bounds.center.dy,
+      0,
+    )..rotateZ(math.pi / 4);
+    return (Path()..addRRect(square)).transform(toDiamond.storage);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => SizedBox(
@@ -36,6 +63,7 @@ class Portrait extends ConsumerWidget {
               filterQuality: .medium,
             ),
           ),
+          LaserEyes(areLit: areEyesLit, pupils: _pupils),
         ],
       ),
     ),
@@ -101,19 +129,12 @@ extension on Size {
       Offset(x * width, y * height),
   ];
 
-  Path get diamond {
-    final square = RRect.fromRectAndRadius(
-      .fromCircle(center: .zero, radius: _diamondWidth / 2 / math.sqrt2),
-      .circular(0.05 * _diamondWidth),
-    );
-    final toDiamond = Matrix4.translationValues(
-      diamondCenter.dx,
-      diamondCenter.dy,
-      0,
-    )..rotateZ(math.pi / 4);
-    return (Path()..addRRect(square)).transform(toDiamond.storage);
-  }
+  Path get diamond =>
+      Portrait.diamondPathIn(Portrait.diamondIn(Offset.zero & this));
 }
 
 @ReadingPreview('Portrait')
 Widget portraitPreview() => const Portrait(maxSize: 360);
+
+@ReadingPreview('Portrait with laser eyes')
+Widget litPortraitPreview() => const Portrait(maxSize: 360, areEyesLit: true);

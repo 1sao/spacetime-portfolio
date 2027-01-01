@@ -8,6 +8,7 @@ import '../../../utils/coerce.dart';
 import 'drop_schedule.dart';
 import 'hole_pull.dart';
 import 'logo_body.dart';
+import 'logo_hop.dart';
 import 'play_area.dart';
 import 'surroundings.dart';
 import 'tech_logos.dart';
@@ -45,8 +46,9 @@ class LogoPile extends ChangeNotifier {
   // throw.
   static const _maxSecondsToRest = 8.0;
 
-  final _world = World(Vector2(0, _gravity));
+  final _world = World(Vector2(0, _gravity))..setContactListener(LogoHop());
   Surroundings? _surroundings;
+  Rect? _speechBox;
   final _bodies = <TechLogo, LogoBody>{};
   Offset? _holePosition;
 
@@ -65,12 +67,12 @@ class LogoPile extends ChangeNotifier {
   LogoPose? poseOf(TechLogo logo) => switch (_bodies[logo]) {
     null => null,
     LogoBody(:final position, :final angle) => (
-      center: Offset(position.x, position.y) * logoHeight,
+      center: position.toOffset() * logoHeight,
       angle: angle,
     ),
   };
 
-  /// Replaces the walls, the floor, the text and the obstacle with those of the
+  /// Replaces the walls, the floor, the text and the portrait with those of the
   /// [area]. Lets go of a held logo, and moves all logos with the floor.
   void fit(PlayArea area) {
     TechLogo.values.forEach(release);
@@ -78,11 +80,31 @@ class LogoPile extends ChangeNotifier {
     oldSurroundings?.remove();
     final surroundings = Surroundings(_world, area / logoHeight);
     _surroundings = surroundings;
+    if (_speechBox case final box?) speechBox = box;
     if (oldSurroundings == null) return;
     for (final body in _bodies.values) {
       body.moveDown(surroundings.floor - oldSurroundings.floor);
     }
     _secondsUndisturbed = 0;
+  }
+
+  /// The logos bounce off this box. Those that it covers when it opens stay
+  /// there until something moves them out. Null while there is no box.
+  set speechBox(Rect? box) {
+    final isOpening = _speechBox == null && box != null;
+    _speechBox = box;
+    final surroundings = _surroundings;
+    if (surroundings == null) return;
+    surroundings.speechBox = box == null ? null : box / logoHeight;
+    if (isOpening) {
+      for (final body in _bodies.values) {
+        body.passThroughSpeechBoxUntilClear(surroundings);
+      }
+    }
+    // Run the physics again. Without this, logos that lay on the box hang in
+    // the air after it closes.
+    _secondsUndisturbed = 0;
+    if (_bodies.isNotEmpty) start();
   }
 
   /// Drops the logos that have not dropped yet, and runs until all lie still.
@@ -128,16 +150,24 @@ class LogoPile extends ChangeNotifier {
     start();
   }
 
+  TechLogo? get heldLogo => TechLogo.values
+      .where((logo) => _bodies[logo]?.isGrabbed ?? false)
+      .firstOrNull;
+
+  bool isLogoIn(Rect space, TechLogo logo) =>
+      _bodies[logo]?.overlaps((space / logoHeight).toShape()) ?? false;
+
   void grab(TechLogo logo, Offset point) {
     final surroundings = _surroundings;
     final body = _bodies[logo];
     if (surroundings == null || body == null) return;
-    body.grab(_toWorld(point), surroundings: surroundings);
+    body.grab((point / logoHeight).toVector2(), surroundings: surroundings);
     start();
+    notifyListeners();
   }
 
   void moveGrab(TechLogo logo, Offset point) =>
-      _bodies[logo]?.moveGrab(_toWorld(point));
+      _bodies[logo]?.moveGrab((point / logoHeight).toVector2());
 
   void release(TechLogo logo) => _bodies[logo]?.release();
 
@@ -149,7 +179,7 @@ class LogoPile extends ChangeNotifier {
     _dropNextLogoIfDue(seconds, surroundings);
     _stepWorld(seconds, surroundings);
     for (final body in _bodies.values) {
-      body.collideWithObstacleWhenClear(surroundings);
+      body.collideWithObstaclesWhenClear(surroundings);
     }
     _takeBackLostLogos(surroundings);
     _stopTrembling(seconds);
@@ -172,15 +202,19 @@ class LogoPile extends ChangeNotifier {
   }
 
   void _stepWorld(double seconds, Surroundings surroundings) {
+    final hole = switch (_holePosition) {
+      null => null,
+      final position => (position / logoHeight).toVector2(),
+    };
     final stepCount = (seconds / _maxStepSeconds).ceil();
     for (var step = 0; step < stepCount; step++) {
-      if (_holePosition case final hole?) {
+      if (hole != null) {
         for (final body in _bodies.values) {
           body.gravity =
               _world.gravity +
               holePull(
-                _toWorld(hole) - body.massCenter,
-                edgeToHole: _toWorld(hole).x - surroundings.right,
+                hole - body.massCenter,
+                edgeToHole: hole.x - surroundings.right,
               );
         }
       }
@@ -207,9 +241,6 @@ class LogoPile extends ChangeNotifier {
       body.isAwake = false;
     }
   }
-
-  Vector2 _toWorld(Offset point) =>
-      Vector2(point.dx / logoHeight, point.dy / logoHeight);
 
   void _tick(Duration sinceStart) {
     final sinceLastTick = sinceStart - _lastTick;

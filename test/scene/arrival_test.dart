@@ -35,6 +35,17 @@ void main() {
     expect(tester.holeSpinTime, 0);
   });
 
+  testWidgets('bodies outside the screen draw until the scene is shown, so '
+      'that their shaders do not compile during the arrival', (tester) async {
+    await pumpApp(tester, loadsBlankScene: true);
+    expect(tester.frame.config.drawsOffScreenBodies, isTrue);
+    await tester.loadScene();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(tester.frame.config.drawsOffScreenBodies, isFalse);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('a scroll during the flight to a section does not make the '
       'camera jump while the bodies line up', (tester) async {
     await tester.startArrival();

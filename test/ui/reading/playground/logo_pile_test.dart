@@ -215,6 +215,47 @@ void main() {
     }
     pile.dispose();
   });
+
+  test('a logo on the speech box stays on it when the box changes its height, '
+      'and falls when it closes', () {
+    const box = _Box(Size(856, 510));
+    Rect speechBox({required double height}) => .fromCenter(
+      center: box.portrait.centerRight,
+      width: box.portrait.width,
+      height: height,
+    );
+    final pile = _pileIn(box)..skipToRest();
+    double yOfGit() => pile.poseOf(.git)!.center.dy;
+    void runFor(double seconds) {
+      for (var time = 0.0; time < seconds; time += 1 / 60) {
+        pile.advance(1 / 60);
+      }
+    }
+
+    pile
+      ..speechBox = speechBox(height: 100)
+      ..grab(.git, pile.poseOf(.git)!.center);
+    // Around the portrait, because the box is in the way.
+    for (final point in [
+      box.portrait.bottomLeft + const Offset(-20, 30),
+      box.portrait.topLeft + const Offset(-20, 0),
+      box.portrait.topRight,
+    ]) {
+      pile.moveGrab(.git, point);
+      runFor(1);
+    }
+    pile.release(.git);
+    runFor(5);
+    for (final height in const [140.0, 100.0]) {
+      pile.speechBox = speechBox(height: height);
+      runFor(5);
+      expect(yOfGit(), lessThan(speechBox(height: height).top));
+    }
+    pile.speechBox = null;
+    runFor(5);
+    expect(yOfGit(), greaterThan(speechBox(height: 100).bottom));
+    pile.dispose();
+  });
 }
 
 const _floorGapWidth = 36.0;

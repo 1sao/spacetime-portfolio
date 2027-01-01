@@ -113,11 +113,16 @@ class LayeredSceneRenderer implements SceneRenderer {
       final pose = bodies[index];
       final bodyOnGrid =
           frame.snappedLayerOf(pose.sphere.center, grid) ?? grid.unsnapped;
-      final bodyParts = bodyOnGrid.partsToDraw(
+      var bodyParts = bodyOnGrid.partsToDraw(
         layer.boxesOf(frame, pose, grid, bodyOnGrid: bodyOnGrid),
         shownIn: parts,
       );
-      if (bodyParts.isEmpty) continue;
+      if (bodyParts.isEmpty) {
+        if (!frame.config.drawsOffScreenBodies) continue;
+        // Draw one pixel to compile the shader as soon as possible. The
+        // body is not there, so the pixel is transparent.
+        bodyParts = const [_cornerPixel];
+      }
       layer.set(
         frame,
         pose,
@@ -131,6 +136,8 @@ class LayeredSceneRenderer implements SceneRenderer {
     }
   }
 }
+
+const _cornerPixel = Rect.fromLTWH(0, 0, 1, 1);
 
 extension on FrameSnapshot {
   /// The layer whose anchor is at [anchor]. Null if the anchor is behind the

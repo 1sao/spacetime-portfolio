@@ -8,6 +8,7 @@ import 'package:spacetime_portfolio/ui/reading/playground/overflow_hit_area.dart
 import 'package:spacetime_portfolio/ui/reading/playground/tech_logos.dart';
 import 'package:spacetime_portfolio/ui/reading/portrait.dart';
 import 'package:spacetime_portfolio/ui/sections/about_section.dart';
+import 'package:spacetime_portfolio/ui/theme.dart';
 import 'package:spacetime_portfolio/viewport/window_size.dart';
 
 import '../../pump_app.dart';
@@ -17,10 +18,12 @@ void main() {
   setUpAll(loadSiteFonts);
 
   testWidgets('a logo cannot be dragged over the text', (tester) async {
-    await tester.pumpFallenLogosBeside(
-      Text('text ' * 250, style: const TextStyle(fontSize: 18, height: 1.6)),
+    final paragraph = Text(
+      'text ' * 250,
+      style: const TextStyle(fontSize: 18, height: 1.6),
     );
-    final text = tester.getRect(find.byType(Text));
+    await tester.pumpFallenLogosBeside(paragraph);
+    final text = tester.getRect(find.byWidget(paragraph));
 
     final drag = await tester.startGesture(tester.getCenter(_logo));
     await drag.moveTo(text.centerRight + const Offset(50, 0));
@@ -181,6 +184,7 @@ extension on WidgetTester {
       ProviderScope(
         overrides: [windowSizeProvider.overrideWithBuild((_, _) => window)],
         child: MaterialApp(
+          theme: siteTheme(window.widthClass),
           home: SingleChildScrollView(
             padding: const .all(_margin),
             child: OverflowHitArea(

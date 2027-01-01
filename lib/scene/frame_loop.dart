@@ -10,6 +10,9 @@ import 'framing/focal_lengths.dart';
 import 'framing/scene_screen.dart';
 import 'framing/scroll_script_provider.dart';
 import 'page_scroll.dart';
+import 'ref_value_listenable.dart';
+import 'render/loading/scene_detail.dart';
+import 'render/loading/scene_shown.dart';
 import 'scene_clock.dart';
 import 'shots/shot_decorators_provider.dart';
 import 'twinkle_step.dart';
@@ -26,6 +29,9 @@ final frameSnapshotListenableProvider =
       final screen = ref.watch(sceneScreenProvider);
       final skyFocalLength = ref.watch(
         focalLengthsProvider.select((focalLengths) => focalLengths.sky),
+      );
+      final isSceneShown = ref.valueListenable(
+        isSceneShownProvider(SceneDetail.full),
       );
       final bodiesInPageOrder = ref
           .watch(bodiesBySectionProvider)
@@ -50,7 +56,13 @@ final frameSnapshotListenableProvider =
           bodiesInPageOrder,
           elapsedSeconds: elapsedSeconds,
           screen: screen,
-          config: FrameConfig(skyFocalLength: skyFocalLength),
+          config: FrameConfig(
+            skyFocalLength: skyFocalLength,
+            // Draw every body while the loading notice shows, so that its
+            // shader compiles then. Without this, the arrival stutters when the
+            // first body of a kind comes into view.
+            drawsOffScreenBodies: !isSceneShown.value,
+          ),
           twinkleStep: twinkleStep.value,
         );
       }

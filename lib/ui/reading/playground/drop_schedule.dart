@@ -3,7 +3,7 @@ import 'tech_logos.dart';
 /// Decides when each logo drops: one [LogoWave] after the other.
 class DropSchedule {
   static const _secondsBetweenDrops = 0.35;
-  static const _secondsBetweenWaves = 3.0;
+  static const _secondsBetweenWaves = 4.5;
 
   var _secondsToNextDrop = 0.0;
 
